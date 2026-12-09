@@ -1,0 +1,431 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "torch_version": "2.11.0+cu128",
+  "generations": 10,
+  "model_params": 1125248,
+  "conditions": {
+    "naive_recursive": {
+      "logs": [
+        {
+          "gen": 0,
+          "val_loss": 2.9574,
+          "val_ppl": 19.25,
+          "top1_acc": 39.66,
+          "top5_acc": 67.26,
+          "unique_chars": 614,
+          "entropy_bits": 6.742,
+          "distinct2": 28.88,
+          "distinct3": 58.43,
+          "avg_quality": 99.41
+        },
+        {
+          "gen": 1,
+          "val_loss": 3.5581,
+          "val_ppl": 35.1,
+          "top1_acc": 35.85,
+          "top5_acc": 63.15,
+          "unique_chars": 509,
+          "entropy_bits": 6.584,
+          "distinct2": 22.81,
+          "distinct3": 48.15,
+          "avg_quality": 98.95
+        },
+        {
+          "gen": 2,
+          "val_loss": 4.1309,
+          "val_ppl": 62.24,
+          "top1_acc": 33.57,
+          "top5_acc": 60.41,
+          "unique_chars": 472,
+          "entropy_bits": 6.504,
+          "distinct2": 19.52,
+          "distinct3": 40.92,
+          "avg_quality": 97.64
+        },
+        {
+          "gen": 3,
+          "val_loss": 4.6131,
+          "val_ppl": 100.8,
+          "top1_acc": 32.26,
+          "top5_acc": 58.99,
+          "unique_chars": 423,
+          "entropy_bits": 6.437,
+          "distinct2": 17.09,
+          "distinct3": 33.98,
+          "avg_quality": 96.02
+        },
+        {
+          "gen": 4,
+          "val_loss": 5.0021,
+          "val_ppl": 148.72,
+          "top1_acc": 31.05,
+          "top5_acc": 57.45,
+          "unique_chars": 394,
+          "entropy_bits": 6.335,
+          "distinct2": 15.13,
+          "distinct3": 28.78,
+          "avg_quality": 96.26
+        },
+        {
+          "gen": 5,
+          "val_loss": 5.3459,
+          "val_ppl": 209.74,
+          "top1_acc": 30.3,
+          "top5_acc": 56.46,
+          "unique_chars": 387,
+          "entropy_bits": 6.324,
+          "distinct2": 14.31,
+          "distinct3": 26.4,
+          "avg_quality": 94.4
+        },
+        {
+          "gen": 6,
+          "val_loss": 5.5729,
+          "val_ppl": 263.21,
+          "top1_acc": 29.39,
+          "top5_acc": 55.31,
+          "unique_chars": 368,
+          "entropy_bits": 6.322,
+          "distinct2": 13.11,
+          "distinct3": 23.22,
+          "avg_quality": 94.48
+        },
+        {
+          "gen": 7,
+          "val_loss": 5.8885,
+          "val_ppl": 360.88,
+          "top1_acc": 28.57,
+          "top5_acc": 54.14,
+          "unique_chars": 354,
+          "entropy_bits": 6.237,
+          "distinct2": 12.21,
+          "distinct3": 20.7,
+          "avg_quality": 92.59
+        },
+        {
+          "gen": 8,
+          "val_loss": 6.1456,
+          "val_ppl": 466.67,
+          "top1_acc": 27.6,
+          "top5_acc": 52.73,
+          "unique_chars": 348,
+          "entropy_bits": 6.228,
+          "distinct2": 11.76,
+          "distinct3": 19.45,
+          "avg_quality": 90.55
+        },
+        {
+          "gen": 9,
+          "val_loss": 6.4192,
+          "val_ppl": 613.51,
+          "top1_acc": 26.79,
+          "top5_acc": 51.44,
+          "unique_chars": 345,
+          "entropy_bits": 6.167,
+          "distinct2": 11.15,
+          "distinct3": 17.81,
+          "avg_quality": 89.16
+        },
+        {
+          "gen": 10,
+          "val_loss": 6.5364,
+          "val_ppl": 689.77,
+          "top1_acc": 26.28,
+          "top5_acc": 50.86,
+          "unique_chars": 340,
+          "entropy_bits": 6.192,
+          "distinct2": 10.94,
+          "distinct3": 17.18,
+          "avg_quality": 91.93
+        }
+      ],
+      "snapshots": {
+        "gen0": "僕に話したのです」\n「じゃ、下宿の話をないから」\n　山嵐は今日は強い事を云い出した。\n十四\n\n「山嵐が祝勝手になるのから、何だか云い出た。おれの言葉は二十五円ぐらいなら親しく引き上がって、おれのために逢って、赤シャツが何遍も知ったから相手を出したが、こいよ",
+        "gen5": "僕に話したのです」\n「じゃ、下宿直はいりに行く前に、はいつはいつは大きな声を出すのです。私はその時の言葉を出すのでもころが、それを書いて、それを私の時の言葉を私の言葉を見るように、それを私の顔に見た。\n「そる時はあなたの方はどうしても私の眼を見た。\n「私は",
+        "gen10": "僕に話したのです」\n「じゃ、下宿を出すのです。そうしてそれを私の言葉を私の言葉を私の言葉を見た。\n「あなたは死ぬまですか」\n「私は死ぬまですか」\n「私はあなたの方をいう事もないのができないのが解釈していないように思った。\n「私はあなたの方は私の生きて、その"
+      }
+    },
+    "plain_rsi_best_of_3": {
+      "logs": [
+        {
+          "gen": 0,
+          "val_loss": 2.9574,
+          "val_ppl": 19.25,
+          "top1_acc": 39.66,
+          "top5_acc": 67.26,
+          "unique_chars": 614,
+          "entropy_bits": 6.742,
+          "distinct2": 28.88,
+          "distinct3": 58.43,
+          "avg_quality": 99.41
+        },
+        {
+          "gen": 1,
+          "val_loss": 3.5735,
+          "val_ppl": 35.64,
+          "top1_acc": 35.57,
+          "top5_acc": 63.28,
+          "unique_chars": 510,
+          "entropy_bits": 6.589,
+          "distinct2": 23.45,
+          "distinct3": 49.73,
+          "avg_quality": 99.45
+        },
+        {
+          "gen": 2,
+          "val_loss": 4.1547,
+          "val_ppl": 63.73,
+          "top1_acc": 33.49,
+          "top5_acc": 60.65,
+          "unique_chars": 451,
+          "entropy_bits": 6.544,
+          "distinct2": 20.12,
+          "distinct3": 41.77,
+          "avg_quality": 99.05
+        },
+        {
+          "gen": 3,
+          "val_loss": 4.6495,
+          "val_ppl": 104.53,
+          "top1_acc": 32.28,
+          "top5_acc": 58.93,
+          "unique_chars": 434,
+          "entropy_bits": 6.508,
+          "distinct2": 18.23,
+          "distinct3": 36.44,
+          "avg_quality": 97.93
+        },
+        {
+          "gen": 4,
+          "val_loss": 5.0284,
+          "val_ppl": 152.69,
+          "top1_acc": 31.03,
+          "top5_acc": 57.25,
+          "unique_chars": 418,
+          "entropy_bits": 6.547,
+          "distinct2": 16.98,
+          "distinct3": 34.18,
+          "avg_quality": 98.2
+        },
+        {
+          "gen": 5,
+          "val_loss": 5.3622,
+          "val_ppl": 213.2,
+          "top1_acc": 30.03,
+          "top5_acc": 56.1,
+          "unique_chars": 402,
+          "entropy_bits": 6.473,
+          "distinct2": 15.54,
+          "distinct3": 29.89,
+          "avg_quality": 99.02
+        },
+        {
+          "gen": 6,
+          "val_loss": 5.6459,
+          "val_ppl": 283.13,
+          "top1_acc": 29.23,
+          "top5_acc": 54.81,
+          "unique_chars": 383,
+          "entropy_bits": 6.469,
+          "distinct2": 14.4,
+          "distinct3": 27.05,
+          "avg_quality": 99.12
+        },
+        {
+          "gen": 7,
+          "val_loss": 5.9043,
+          "val_ppl": 366.63,
+          "top1_acc": 28.68,
+          "top5_acc": 53.58,
+          "unique_chars": 365,
+          "entropy_bits": 6.472,
+          "distinct2": 13.6,
+          "distinct3": 25.09,
+          "avg_quality": 98.61
+        },
+        {
+          "gen": 8,
+          "val_loss": 6.1457,
+          "val_ppl": 466.71,
+          "top1_acc": 27.88,
+          "top5_acc": 52.79,
+          "unique_chars": 370,
+          "entropy_bits": 6.421,
+          "distinct2": 13.25,
+          "distinct3": 23.69,
+          "avg_quality": 99.3
+        },
+        {
+          "gen": 9,
+          "val_loss": 6.3968,
+          "val_ppl": 599.94,
+          "top1_acc": 27.02,
+          "top5_acc": 51.56,
+          "unique_chars": 365,
+          "entropy_bits": 6.43,
+          "distinct2": 12.71,
+          "distinct3": 21.78,
+          "avg_quality": 99.36
+        },
+        {
+          "gen": 10,
+          "val_loss": 6.5477,
+          "val_ppl": 697.62,
+          "top1_acc": 26.83,
+          "top5_acc": 51.29,
+          "unique_chars": 362,
+          "entropy_bits": 6.433,
+          "distinct2": 12.28,
+          "distinct3": 20.33,
+          "avg_quality": 99.69
+        }
+      ],
+      "snapshots": {
+        "gen0": "僕に話したのです」\n「じゃ、下宿の話をないから」\n　山嵐は今日は強い事を云い出した。\n十四\n\n「山嵐が祝勝手になるのから、何だか云い出た。おれの言葉は二十五円ぐらいなら親しく引き上がって、おれのために逢って、赤シャツが何遍も知ったから相手を出したが、こいよ",
+        "gen5": "僕に話したのです」\n「じゃ、下宿の五年のあるいは、あるいは、この日相手取って、一つ二十五年と間ばかりで、三十五月ぐらいな気が付けたの毒になってい。それから、私は先生をこういう事をいう意味をいた。\n「そんなに取って、あなたは手紙を書物の間に立つ事があった。そ",
+        "gen10": "僕に話したのです」\n「じゃ、下宿を出たのは、この日大きな字にな声を出したのはいって、ありますから、この頃はまたもいつでもよりもよそれを忘れてしまったのです。\n　私は叔父の病気をしたのです。その頃はまたもう少しもいわないのという意味を解釈しました。それからそ"
+      }
+    },
+    "self_distilled_rsi": {
+      "logs": [
+        {
+          "gen": 0,
+          "val_loss": 2.9574,
+          "val_ppl": 19.25,
+          "top1_acc": 39.66,
+          "top5_acc": 67.26,
+          "unique_chars": 614,
+          "entropy_bits": 6.742,
+          "distinct2": 28.88,
+          "distinct3": 58.43,
+          "avg_quality": 99.41
+        },
+        {
+          "gen": 1,
+          "val_loss": 3.1224,
+          "val_ppl": 22.7,
+          "top1_acc": 37.87,
+          "top5_acc": 65.84,
+          "unique_chars": 511,
+          "entropy_bits": 6.639,
+          "distinct2": 25.18,
+          "distinct3": 52.4,
+          "avg_quality": 99.08
+        },
+        {
+          "gen": 2,
+          "val_loss": 3.1697,
+          "val_ppl": 23.8,
+          "top1_acc": 36.99,
+          "top5_acc": 65.34,
+          "unique_chars": 515,
+          "entropy_bits": 6.665,
+          "distinct2": 23.95,
+          "distinct3": 50.8,
+          "avg_quality": 99.36
+        },
+        {
+          "gen": 3,
+          "val_loss": 3.1977,
+          "val_ppl": 24.48,
+          "top1_acc": 36.67,
+          "top5_acc": 65.01,
+          "unique_chars": 507,
+          "entropy_bits": 6.578,
+          "distinct2": 22.99,
+          "distinct3": 48.75,
+          "avg_quality": 99.66
+        },
+        {
+          "gen": 4,
+          "val_loss": 3.2024,
+          "val_ppl": 24.59,
+          "top1_acc": 36.58,
+          "top5_acc": 64.89,
+          "unique_chars": 499,
+          "entropy_bits": 6.607,
+          "distinct2": 23.22,
+          "distinct3": 48.38,
+          "avg_quality": 99.94
+        },
+        {
+          "gen": 5,
+          "val_loss": 3.2023,
+          "val_ppl": 24.59,
+          "top1_acc": 36.61,
+          "top5_acc": 64.86,
+          "unique_chars": 510,
+          "entropy_bits": 6.625,
+          "distinct2": 23.42,
+          "distinct3": 49.05,
+          "avg_quality": 98.95
+        },
+        {
+          "gen": 6,
+          "val_loss": 3.2073,
+          "val_ppl": 24.71,
+          "top1_acc": 36.4,
+          "top5_acc": 64.79,
+          "unique_chars": 489,
+          "entropy_bits": 6.551,
+          "distinct2": 22.62,
+          "distinct3": 48.32,
+          "avg_quality": 99.79
+        },
+        {
+          "gen": 7,
+          "val_loss": 3.2194,
+          "val_ppl": 25.01,
+          "top1_acc": 36.16,
+          "top5_acc": 64.58,
+          "unique_chars": 518,
+          "entropy_bits": 6.602,
+          "distinct2": 23.57,
+          "distinct3": 48.94,
+          "avg_quality": 99.99
+        },
+        {
+          "gen": 8,
+          "val_loss": 3.2326,
+          "val_ppl": 25.34,
+          "top1_acc": 36.22,
+          "top5_acc": 64.48,
+          "unique_chars": 518,
+          "entropy_bits": 6.588,
+          "distinct2": 23.07,
+          "distinct3": 48.84,
+          "avg_quality": 99.61
+        },
+        {
+          "gen": 9,
+          "val_loss": 3.235,
+          "val_ppl": 25.41,
+          "top1_acc": 36.14,
+          "top5_acc": 64.4,
+          "unique_chars": 512,
+          "entropy_bits": 6.58,
+          "distinct2": 23.16,
+          "distinct3": 48.55,
+          "avg_quality": 99.98
+        },
+        {
+          "gen": 10,
+          "val_loss": 3.2367,
+          "val_ppl": 25.45,
+          "top1_acc": 36.18,
+          "top5_acc": 64.37,
+          "unique_chars": 516,
+          "entropy_bits": 6.597,
+          "distinct2": 23.29,
+          "distinct3": 48.05,
+          "avg_quality": 99.42
+        }
+      ],
+      "snapshots": {
+        "gen0": "僕に話したのです」\n「じゃ、下宿の話をないから」\n　山嵐は今日は強い事を云い出した。\n十四\n\n「山嵐が祝勝手になるのから、何だか云い出た。おれの言葉は二十五円ぐらいなら親しく引き上がって、おれのために逢って、赤シャツが何遍も知ったから相手を出したが、こいよ",
+        "gen5": "僕に話したのです」\n「じゃ、下宿の送別会ないから」\n　山嵐は今日は強いから、い事を聞いた。\n　母の顔を見ると、母は急に自分の事件を予期した。\n「お前がお父さんの手紙を立っていた。「そうかお父さんはどうしてお前、お目にお母さんがお来たからね」\n　母はこのよう",
+        "gen10": "僕に話したのです」\n「じゃ、下宿の教師の教師はいりません。どうすると、いつもよく解っていないんです。そうしては私の生きての方を見ました。Ｋは時々妻の態度に何かいっしょにもないといったのです。しかし私の頭はまるで同じ所にいて、それでもＫの宅へ行く事がありまし"
+      }
+    }
+  }
+}

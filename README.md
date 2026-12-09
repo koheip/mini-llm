@@ -9,86 +9,122 @@ tags:
   - transformer
   - from-scratch
   - japanese
+  - knowledge-distillation
+  - recursive-self-improvement
+  - model-collapse
+  - reasoning
+  - star
   - educational
 ---
 
-# 🤖 Mini-GPT (フルスクラッチ日本語ミニLLM)
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 知識蒸留 × モデル崩壊防止 × 思考型RSI
 
-Python と PyTorch だけでゼロから実装した、学習・実験用の小規模な日本語 GPT（Decoder-only Transformer）モデル（約90万パラメータ）です。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT**）を実験室とし、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti）上で **現代LLM研究の3大テーマ（知識蒸留・10世代モデル崩壊防止・検証可能報酬による思考型RSI）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
   <a href="https://github.com/koheip/mini-llm"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-koheip%2Fmini--llm-181717?logo=github"></a>
+  <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
 - 🎮 **デモ（ブラウザで会話）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-
-## ✨ 特徴
-
-1. **約150行で読める Transformer 実装 (`mini_gpt.py`)**
-   - 文字単位トークナイザー（Character-level Tokenizer）
-   - トークン埋め込み & 位置埋め込み（Token & Positional Embedding）
-   - Causal Multi-Head Self-Attention（未来の文字をマスクする自己注意機構）
-   - Transformer Block（LayerNorm + Attention + MLP + 残差接続）
-   - 自己回帰による文章生成（Autoregressive Generation）
-2. **会話チューニング＆対話モード (`chat_gpt.py`)**
-   - `ユーザー: ...\nAI: ...◁` 形式の対話データと終了記号（Stop Token `◁`）を用いたチャットボット化
-3. **ブラウザで遊べるローカル Web UI (`web_ui.py`)**
-   - 追加ライブラリ不要（Python標準の `http.server` のみ）で動作
-   - 最初の1文字目の予測確率トップ5の可視化
-   - ブラウザ上での会話データ編集＆その場での再学習機能
+- 📄 **統合研究論文（完全版）**: [PAPER.md](PAPER.md)
 
 ---
 
-## 🚀 使い方
+## 🔬 3つの実証実験と主要成果
 
-### 1. インストール
+### 1. テーマA：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
+夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
+- **`Forward-KL (T=1.0, α=0.5)`** が通常学習に対し未知検証 **ValPPL `21.78 → 20.35`（-1.43）** / **Top-1正答率 `37.41% → 38.72%`（+1.31pt）** を達成し、**先生とのPPL差の 67.1% を回復**・**学習効率 2.0倍**・**生成速度 1.73倍**。
+- 大規模語彙での高温平坦化（$T=2.0$）と Reverse-KL（MiniLLM方式）の Mode-seeking トレードオフも実測。
 
-```bash
-pip install -r requirements.txt
-```
+![図1：テーマA ホワイトボックス知識蒸留アブレーション結果](figures/fig1_distillation.png)
 
-### 2. 小説テキストの事前学習・文章生成を試す
+---
 
-```bash
-python mini_gpt.py
-```
+### 2. テーマB：10世代モデル崩壊の再現と Forward-KL 自己蒸留×RSI (`self_distill_rsi.py`)
+112万パラメータモデルを100%自己生成データ上で10世代再帰学習した比較実験：
+- **① 素の再帰学習（Naive）**: 未知人間テキストの ValPPL が `19.25 → 689.77`（35.8倍）へ指数爆発し、語彙の44.6%が絶滅（*Nature* 2024の再現）。
+- **② 素のRSI（Best-of-3・KLなし）**: 見かけの自己評価スコアは **`99.69点`（最高値）** なのに、裏側では **ValPPL `697.62`**・**Distinct-3 `20.33%`** へと崩壊する **報酬ハッキング（Goodhartの法則）** を発見。
+- **③ 提案手法（自己蒸留×RSI）**: テーマAで見つけた `Forward-KL (T=1.0)` を自己蒸留アンカーに組み込むことで、10世代後も **ValPPL `25.45`（崩壊を 99.1% 抑制）**・**Distinct-3 `48.05%`（2.36倍維持）** の定常安定を実現。
 
-### 3. 会話データの学習・ターミナル対話を試す
+![図2：テーマB 10世代モデル崩壊の再現と自己蒸留×RSIによる防止効果](figures/fig2_model_collapse_rsi.png)
 
-```bash
-# 学習と会話テストの実行（chat_model.pt が保存されます）
-python chat_gpt.py
+---
 
-# 対話モードで起動
-python chat_gpt.py --chat
-```
+### 3. テーマC：検証可能報酬による思考型RSI — ミニSTaR / DeepSeek-R1風 (`reasoning_rsi.py`)
+繰り上がり・繰り下がりを含む3桁加減算において、人間が教えた途中式（`<思考>...</思考>`）わずか **220問のみ** から6世代の自己探索（Python厳密自動検証）を実行：
+- 完全未知の500問に対する正答率が、思考なしモデル **`0.40%`**・RSI前（Gen 0）**`7.80%`** から、追加人間データ0問のまま Gen 6 で **`86.00%`（+78.20pt / 11倍）** へ飛躍（RTX 4070 Tiで62.9秒）。
+- 難易度を教えていないのに **易（繰上0回）→ 中（1回）→ 難（2回連続: `6.8% → 82.2%`）** の順に開眼する **創発的セルフ・カリキュラム** を観測。
 
-### 4. ローカル Web UI を起動する
+![図3：テーマC 検証可能報酬による思考型RSI](figures/fig3_reasoning_rsi.png)
+
+---
+
+## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
 python web_ui.py
+# Windows環境では start_webui.bat のダブルクリックでも起動可能
 ```
-起動後、ブラウザで `http://localhost:8765` が自動的に開きます（Windows環境では `start_webui.bat` のダブルクリックでも起動できます）。
+
+起動すると `http://localhost:8765` が自動で開き、2つのモードを切り替えられます：
+1. **🧠 思考型RSI（3桁計算）モード**: 任意の3桁の足し算・引き算（またはランダム難問）を出題すると、Gen 6モデル（80.9万パラメータ）が **1文字ずつリアルタイムに `<思考>1位:... 10位:... 100位:...</思考>` と考えながら解く様子** と各文字の確信度、Python自動正誤判定をライブ表示します。
+2. **💬 日本語チャット & 会話RSIモード**: 自作チャットモデルとの対話、最初の1文字目の予測確率トップ5可視化、ブラウザ上での学習データ編集＆再学習、ワンクリック会話RSIを実行できます。
+
+---
+
+## 🚀 各種実験の再現コマンド
+
+```bash
+# 依存パッケージのインストール（GPU使用時はCUDA版PyTorchを推奨）
+pip install -r requirements.txt
+
+# 基礎：最小構成ミニGPT & 対話モデル
+python mini_gpt.py
+python chat_gpt.py --chat
+
+# テーマA：ホワイトボックス知識蒸留アブレーション
+python distill_experiment.py
+
+# テーマB：10世代モデル崩壊＆自己蒸留RSI実験
+python self_distill_rsi.py
+
+# テーマC：思考型RSI（ミニSTaR / 3桁加減算）
+python reasoning_rsi.py
+
+# 論文用グラフ3枚の再生成
+python generate_figures.py
+```
 
 ---
 
 ## 📁 ファイル構成
 
-- `mini_gpt.py` : 最小構成の日本語ミニGPT（小説テキストの事前学習・生成）
-- `sample_data.txt` : 事前学習用の日本語文学サンプルテキスト
-- `chat_gpt.py` : 会話データ学習・ターミナル対話スクリプト
-- `chat_data.txt` : 一問一答の日本語会話データセット
-- `chat_model.pt` : 学習済みのモデル重みファイル（PyTorch state_dict）
-- `web_ui.py` : ローカル Web UI サーバー（チャット・確率可視化・データ編集＆再学習）
+| ファイル名 | 役割・内容 |
+| :--- | :--- |
+| `PAPER.md` | **統合研究論文（完全版）**: テーマA・B・Cの数理定式化・定量表・グラフ3枚・考察 |
+| `figures/fig1_distillation.png` | 図1：テーマA 知識蒸留アブレーション結果 |
+| `figures/fig2_model_collapse_rsi.png` | 図2：テーマB 10世代モデル崩壊＆自己蒸留RSI比較 |
+| `figures/fig3_reasoning_rsi.png` | 図3：テーマC 思考型RSI＆創発的セルフ・カリキュラム |
+| `distill_experiment.py` / `distill_results.json` | テーマA 知識蒸留スクリプト＆全定量ログ |
+| `self_distill_rsi.py` / `self_distill_rsi_results.json` | テーマB 10世代モデル崩壊＆自己蒸留RSIスクリプト＆ログ |
+| `reasoning_rsi.py` / `reasoning_rsi_results.json` | テーマC 思考型RSIスクリプト＆全6世代ログ |
+| `reasoning_rsi_model.pt` | テーマC 学習済み思考型RSIモデル（Gen 6 / 809Kパラメータ） |
+| `student_distilled.pt` / `student_baseline.pt` | テーマA 蒸留済み＆通常学習 266K生徒モデル（各1.03MB） |
+| `web_ui.py` / `start_webui.bat` | リアルタイム `<思考>` モード＋日本語チャット統合ローカルWeb UI |
+| `mini_gpt.py` / `chat_gpt.py` / `rsi_gpt.py` | 基礎ミニGPT・会話モデル・会話RSIスクリプト |
+| `aozora_corpus.txt` / `chat_data.txt` / `sample_data.txt` | 学習用日本語コーパス（青空文庫・会話データ） |
+| `generate_figures.py` | JSON実験ログから論文用PNGグラフ3枚を生成するスクリプト |
 
 ---
 
 ## 🔗 リンク
 
 - 🎮 デモ Space: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 Hugging Face Model: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 GitHub: https://github.com/koheip/mini-llm
 - 👤 作者: [koheip](https://huggingface.co/koheip) / [ポートフォリオ](https://huggingface.co/spaces/koheip/kohei-portfolio)
-
-> 約90万パラメータの学習・実験用モデルです。学習データにない話題には的外れな返答になります。
