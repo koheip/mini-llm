@@ -64,6 +64,17 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
 
 ---
 
+### 4. 実験D：本家 DeepSeek-R1 の核心「Dr.GRPO + DAPO」強化学習 vs STaR (`grpo_reasoning.py`)
+テーマCの STaR（`86.0%`）に、フレッシュ20,000問プールからの **DAPO Dynamic Frontier Sampling** と **Dr.GRPO 不偏アドバンテージ ($A = r - \bar{r}$)** によるオンライン強化学習（300ラウンド・170秒）を適用：
+- 未知500問正答率が **`86.00% → 91.60%`（エラー率 40.0% 削減）** へ到達。
+- 最難関の2回連続繰上/借が **`82.2% → 92.4%`（+10.2pt）** と急伸し、STaRが誤答した `901-456=445`・`500-247=253` を含む注目エッジケースを **6/6 完全克服**。
+- 素のGRPOの停滞（有効群 3/40・KLスパイク）と、Gen 0 からの純RL（`7.6% → 11.0%`）に対する Cold-Start SFT + RL の優位性も実証。
+
+![図4：実験D Dr.GRPO + DAPO vs STaR 比較結果](figures/fig4_grpo_vs_star.png)
+
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -113,6 +124,8 @@ python generate_figures.py
 | `distill_experiment.py` / `distill_results.json` | テーマA 知識蒸留スクリプト＆全定量ログ |
 | `self_distill_rsi.py` / `self_distill_rsi_results.json` | テーマB 10世代モデル崩壊＆自己蒸留RSIスクリプト＆ログ |
 | `reasoning_rsi.py` / `reasoning_rsi_results.json` | テーマC 思考型RSIスクリプト＆全6世代ログ |
+| `grpo_reasoning.py` / `grpo_results.json` / `grpo_star_model.pt` | **実験D**: DeepSeek-R1準拠 Dr.GRPO + DAPO 強化学習スクリプト・ログ・最強モデル（91.6% / 難問92.4%） |
+| `figures/fig4_grpo_vs_star.png` | 図4：実験D Dr.GRPO + DAPO vs STaR 比較結果 |
 | `reasoning_rsi_model.pt` | テーマC 学習済み思考型RSIモデル（Gen 6 / 809Kパラメータ） |
 | `student_distilled.pt` / `student_baseline.pt` | テーマA 蒸留済み＆通常学習 266K生徒モデル（各1.03MB） |
 | `web_ui.py` / `start_webui.bat` | リアルタイム `<思考>` モード＋日本語チャット統合ローカルWeb UI |

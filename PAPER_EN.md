@@ -128,7 +128,34 @@ We evaluate 3-digit addition and subtraction with disjoint splits: **220 labeled
 
 ---
 
-## 6. Synthesis & Conclusion
+## 6. Experiment D: DeepSeek-R1 Dr.GRPO + DAPO Dynamic Frontier Sampling vs. STaR
+
+### 6.1 Diagnosing Naive GRPO & Applying Dr.GRPO + DAPO
+While Experiment C's STaR reached $86.00\%$ on unseen 500 problems, errors persisted on consecutive zero-borrow edge cases (`901-456`, `500-247`). Implementing **Naive GRPO** (reusing STaR's 2,500-problem pool with std-normalized advantages) stalled at $86.00\%$: only $3/40$ sampled groups had non-zero reward variance, and dividing by tiny $\sigma$ caused KL spikes (`0.434`).
+
+We therefore implemented **Dr.GRPO + DAPO Dynamic Frontier Sampling** (`grpo_reasoning.py`):
+1. **Fresh Disjoint RL Pool + Dynamic Sampling (DAPO)**: Draw $G=12$ rollouts from a 20,000-problem RL pool strictly disjoint from Seed/STaR/Test, retaining only frontier groups containing both correct ($+1.0$) and incorrect ($\le 0.0$) traces (28 active frontier groups/round).
+2. **Unbiased Zero-Sum Advantage (Dr.GRPO)**: Using $A_{i,j} = r_{i,j} - \bar{r}_i$ without std division cancels gradients on shared correct tokens across the group ($\sum_j A_{i,j} = 0$) and focuses surgical RL gradients strictly on the erroneous digit, regularized by DeepSeek-R1's unbiased KL estimator ($\beta_{\text{KL}} = 0.004$).
+
+### 6.2 Quantitative Results
+
+![Figure 4: Experiment D DeepSeek-R1 Dr.GRPO + DAPO vs. STaR](figures/fig4_grpo_vs_star.png)
+
+| Method / Model (identical 809,600 params) | Overall (500) | Easy (0-carry) | Mid (1-carry) | Hard (2-carry) |
+| :--- | :---: | :---: | :---: | :---: |
+| **No-CoT Direct (220 seed)** | 0.40% (2/500) | 0.0% | 1.0% | 0.0% |
+| **Gen 0 (220 seed CoT)** | 7.60% (38/500) | 11.6% | 6.2% | 4.2% |
+| **Exp D-1: Pure Dr.GRPO + DAPO (from Gen 0)** | 11.00% (55/500) | 14.5% | 8.6% | 10.2% |
+| **Exp C: STaR 6 Gens (positive traces only)** | 86.00% (430/500) | 86.1% | 88.0% | 82.2% |
+| **Naive GRPO (reused pool + std norm)** | 86.00% (stalled) | 86.1% | 88.0% | 82.2% |
+| **🏆 Exp D-2: STaR + Dr.GRPO + DAPO (300R / 170s)** | **91.60% (458/500)** | **89.0%** | **93.3%** | **92.4%** (**+10.2pt**) |
+
+- **40% Error Reduction & Hard-Problem Surge**: Online Dr.GRPO + DAPO reduces total error rate by **40.0%** ($14.0\% \to 8.4\%$) and boosts the hardest 2-carry/2-borrow subset by **$+10.2\text{pt}$** ($82.2\% \to 92.4\%$), solving **6/6** benchmark edge cases including `901-456=445` and `500-247=253`.
+- **Cold-Start SFT + RL Synergy**: Pure RL from Gen 0 (`7.6% → 11.0%`) progresses slowly due to sparse reward signals, whereas Cold-Start STaR followed by Dr.GRPO + DAPO breaks cleanly past the SFT ceiling (`86.0% → 91.6%`), empirically mirroring DeepSeek-R1's two-stage recipe.
+
+---
+
+## 7. Synthesis & Conclusion
 
 Combining Experiments A, B, and C reveals the **Verification–Regularization Duality of RSI**:
 - Under **imperfect heuristic rewards** (open-ended text/dialogue), unregularized RSI falls prey to Reward Hacking and Model Collapse, requiring **mode-covering `Forward-KL (T=1.0)` self-distillation** to preserve distribution support.

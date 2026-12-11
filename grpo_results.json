@@ -1,0 +1,1434 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "torch_version": "2.11.0+cu128",
+  "model_params": 809600,
+  "elapsed_sec": {
+    "pure_grpo": 100.6,
+    "star_plus_grpo": 170.3
+  },
+  "naive_grpo_diagnostic": {
+    "note": "Initial naive GRPO on reused STaR pool with std-normalized advantages had only 3/40 active groups and KL spikes (0.434), stalling at 86.0% (D-2) and 7.6% (D-1).",
+    "pure_naive_grpo_acc": 7.6,
+    "star_naive_grpo_acc": 86.0
+  },
+  "summary": {
+    "gen0": {
+      "round": 0,
+      "rollout_acc": null,
+      "active_groups": 0,
+      "kl": 0.0,
+      "accuracy": 7.6,
+      "correct": 38,
+      "total": 500,
+      "acc_easy_0carry": 11.6,
+      "acc_mid_1carry": 6.2,
+      "acc_hard_2carry": 4.2,
+      "samples": [
+        {
+          "problem": "問:182+500=",
+          "expected": 682,
+          "difficulty": 0,
+          "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=9</思考>答:9828◁",
+          "correct": false
+        },
+        {
+          "problem": "問:395+178=",
+          "expected": 573,
+          "difficulty": 2,
+          "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+          "correct": false
+        },
+        {
+          "problem": "問:268+382=",
+          "expected": 650,
+          "difficulty": 2,
+          "output": "問:268+382=<思考>1位:8+2=8(残8繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:748◁",
+          "correct": false
+        },
+        {
+          "problem": "問:813+251=",
+          "expected": 1064,
+          "difficulty": 0,
+          "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=11</思考>答:1144◁",
+          "correct": false
+        },
+        {
+          "problem": "問:995-254=",
+          "expected": 741,
+          "difficulty": 0,
+          "output": "問:995-254=<思考>1位:5-4=3(借0);10位:9-0-5=4(借0);100位:9-0-2=8</思考>答:833◁",
+          "correct": false
+        },
+        {
+          "problem": "問:633+742=",
+          "expected": 1375,
+          "difficulty": 0,
+          "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+          "correct": true
+        }
+      ]
+    },
+    "star_gen6": {
+      "accuracy": 86.0,
+      "correct": 430,
+      "total": 500,
+      "acc_easy_0carry": 86.1,
+      "acc_mid_1carry": 88.0,
+      "acc_hard_2carry": 82.2,
+      "samples": [
+        {
+          "problem": "問:182+500=",
+          "expected": 682,
+          "difficulty": 0,
+          "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+          "correct": true
+        },
+        {
+          "problem": "問:395+178=",
+          "expected": 573,
+          "difficulty": 2,
+          "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+          "correct": true
+        },
+        {
+          "problem": "問:268+382=",
+          "expected": 650,
+          "difficulty": 2,
+          "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+          "correct": true
+        },
+        {
+          "problem": "問:813+251=",
+          "expected": 1064,
+          "difficulty": 0,
+          "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+          "correct": true
+        },
+        {
+          "problem": "問:995-254=",
+          "expected": 741,
+          "difficulty": 0,
+          "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+          "correct": true
+        },
+        {
+          "problem": "問:633+742=",
+          "expected": 1375,
+          "difficulty": 0,
+          "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+          "correct": true
+        }
+      ]
+    },
+    "pure_dr_grpo": {
+      "accuracy": 11.0,
+      "correct": 55,
+      "total": 500,
+      "acc_easy_0carry": 14.5,
+      "acc_mid_1carry": 8.6,
+      "acc_hard_2carry": 10.2,
+      "samples": [
+        {
+          "problem": "問:182+500=",
+          "expected": 682,
+          "difficulty": 0,
+          "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=7</思考>答:782◁",
+          "correct": false
+        },
+        {
+          "problem": "問:395+178=",
+          "expected": 573,
+          "difficulty": 2,
+          "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+          "correct": false
+        },
+        {
+          "problem": "問:268+382=",
+          "expected": 650,
+          "difficulty": 2,
+          "output": "問:268+382=<思考>1位:8+2=9(残9繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:749◁",
+          "correct": false
+        },
+        {
+          "problem": "問:813+251=",
+          "expected": 1064,
+          "difficulty": 0,
+          "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=11</思考>答:1144◁",
+          "correct": false
+        },
+        {
+          "problem": "問:995-254=",
+          "expected": 741,
+          "difficulty": 0,
+          "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=3(借0);100位:9-0-2=7</思考>答:731◁",
+          "correct": false
+        },
+        {
+          "problem": "問:633+742=",
+          "expected": 1375,
+          "difficulty": 0,
+          "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+          "correct": true
+        }
+      ]
+    },
+    "star_plus_dr_grpo": {
+      "accuracy": 91.6,
+      "correct": 458,
+      "total": 500,
+      "acc_easy_0carry": 89.0,
+      "acc_mid_1carry": 93.3,
+      "acc_hard_2carry": 92.4,
+      "samples": [
+        {
+          "problem": "問:182+500=",
+          "expected": 682,
+          "difficulty": 0,
+          "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+          "correct": true
+        },
+        {
+          "problem": "問:395+178=",
+          "expected": 573,
+          "difficulty": 2,
+          "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+          "correct": true
+        },
+        {
+          "problem": "問:268+382=",
+          "expected": 650,
+          "difficulty": 2,
+          "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+          "correct": true
+        },
+        {
+          "problem": "問:813+251=",
+          "expected": 1064,
+          "difficulty": 0,
+          "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+          "correct": true
+        },
+        {
+          "problem": "問:995-254=",
+          "expected": 741,
+          "difficulty": 0,
+          "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+          "correct": true
+        },
+        {
+          "problem": "問:633+742=",
+          "expected": 1375,
+          "difficulty": 0,
+          "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+          "correct": true
+        }
+      ]
+    }
+  },
+  "history": {
+    "pure_dr_grpo": [
+      {
+        "round": 0,
+        "rollout_acc": null,
+        "active_groups": 0,
+        "kl": 0.0,
+        "accuracy": 7.6,
+        "correct": 38,
+        "total": 500,
+        "acc_easy_0carry": 11.6,
+        "acc_mid_1carry": 6.2,
+        "acc_hard_2carry": 4.2,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=9</思考>答:9828◁",
+            "correct": false
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+            "correct": false
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=8(残8繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:748◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=11</思考>答:1144◁",
+            "correct": false
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=3(借0);10位:9-0-5=4(借0);100位:9-0-2=8</思考>答:833◁",
+            "correct": false
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 20,
+        "rollout_acc": 5.3,
+        "active_groups": 24,
+        "kl": 0.4631,
+        "accuracy": 8.4,
+        "correct": 42,
+        "total": 500,
+        "acc_easy_0carry": 12.7,
+        "acc_mid_1carry": 5.7,
+        "acc_hard_2carry": 6.8,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=12</思考>答:1282◁",
+            "correct": false
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+            "correct": false
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=8(残8繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:748◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=8(残8繰0);100位:8+2+0=10</思考>答:1084◁",
+            "correct": false
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=3(借0);10位:9-0-5=3(借0);100位:9-0-2=8</思考>答:833◁",
+            "correct": false
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 40,
+        "rollout_acc": 6.9,
+        "active_groups": 24,
+        "kl": 0.1259,
+        "accuracy": 6.8,
+        "correct": 34,
+        "total": 500,
+        "acc_easy_0carry": 8.1,
+        "acc_mid_1carry": 5.7,
+        "acc_hard_2carry": 6.8,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=7</思考>答:7828◁",
+            "correct": false
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=8</思考>答:873◁",
+            "correct": false
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=8(残8繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:748◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=10</思考>答:1044◁",
+            "correct": false
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=2(借0);10位:9-0-5=3(借0);100位:9-0-2=3</思考>答:332◁",
+            "correct": false
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=14</思考>答:1475◁",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "round": 60,
+        "rollout_acc": 7.6,
+        "active_groups": 24,
+        "kl": 0.1034,
+        "accuracy": 8.8,
+        "correct": 44,
+        "total": 500,
+        "acc_easy_0carry": 12.1,
+        "acc_mid_1carry": 5.7,
+        "acc_hard_2carry": 9.3,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=12</思考>答:1282◁",
+            "correct": false
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=15(残5繰1);100位:3+1+1=8</思考>答:853◁",
+            "correct": false
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=9(残9繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:749◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=10</思考>答:1044◁",
+            "correct": false
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=3</思考>答:341◁",
+            "correct": false
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=10(残0繰1);100位:6+7+1=14</思考>答:1405◁",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "round": 80,
+        "rollout_acc": 6.1,
+        "active_groups": 24,
+        "kl": 0.3688,
+        "accuracy": 9.8,
+        "correct": 49,
+        "total": 500,
+        "acc_easy_0carry": 14.5,
+        "acc_mid_1carry": 6.7,
+        "acc_hard_2carry": 8.5,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=10</思考>答:1082◁",
+            "correct": false
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+            "correct": false
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=9(残9繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:749◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=10</思考>答:1044◁",
+            "correct": false
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=12</思考>答:1275◁",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "round": 100,
+        "rollout_acc": 8.3,
+        "active_groups": 24,
+        "kl": 0.1328,
+        "accuracy": 11.0,
+        "correct": 55,
+        "total": 500,
+        "acc_easy_0carry": 14.5,
+        "acc_mid_1carry": 8.6,
+        "acc_hard_2carry": 10.2,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=7</思考>答:782◁",
+            "correct": false
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+            "correct": false
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=9(残9繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:749◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=4(残4繰0);100位:8+2+0=11</思考>答:1144◁",
+            "correct": false
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=3(借0);100位:9-0-2=7</思考>答:731◁",
+            "correct": false
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      }
+    ],
+    "star_plus_dr_grpo": [
+      {
+        "round": 0,
+        "rollout_acc": null,
+        "active_groups": 0,
+        "kl": 0.0,
+        "accuracy": 86.0,
+        "correct": 430,
+        "total": 500,
+        "acc_easy_0carry": 86.1,
+        "acc_mid_1carry": 88.0,
+        "acc_hard_2carry": 82.2,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 25,
+        "rollout_acc": 86.8,
+        "active_groups": 28,
+        "kl": 0.5111,
+        "accuracy": 85.0,
+        "correct": 425,
+        "total": 500,
+        "acc_easy_0carry": 87.3,
+        "acc_mid_1carry": 86.6,
+        "acc_hard_2carry": 78.8,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 50,
+        "rollout_acc": 83.5,
+        "active_groups": 28,
+        "kl": 0.3294,
+        "accuracy": 85.8,
+        "correct": 429,
+        "total": 500,
+        "acc_easy_0carry": 87.3,
+        "acc_mid_1carry": 87.6,
+        "acc_hard_2carry": 80.5,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 75,
+        "rollout_acc": 82.2,
+        "active_groups": 28,
+        "kl": 0.1143,
+        "accuracy": 86.4,
+        "correct": 432,
+        "total": 500,
+        "acc_easy_0carry": 87.3,
+        "acc_mid_1carry": 90.0,
+        "acc_hard_2carry": 78.8,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 100,
+        "rollout_acc": 83.3,
+        "active_groups": 28,
+        "kl": 0.3868,
+        "accuracy": 88.0,
+        "correct": 440,
+        "total": 500,
+        "acc_easy_0carry": 87.3,
+        "acc_mid_1carry": 90.9,
+        "acc_hard_2carry": 83.9,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=5</思考>答:550◁",
+            "correct": false
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 125,
+        "rollout_acc": 90.1,
+        "active_groups": 28,
+        "kl": 0.7027,
+        "accuracy": 89.6,
+        "correct": 448,
+        "total": 500,
+        "acc_easy_0carry": 87.9,
+        "acc_mid_1carry": 92.8,
+        "acc_hard_2carry": 86.4,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 150,
+        "rollout_acc": 81.2,
+        "active_groups": 28,
+        "kl": 0.1576,
+        "accuracy": 86.6,
+        "correct": 433,
+        "total": 500,
+        "acc_easy_0carry": 89.6,
+        "acc_mid_1carry": 89.0,
+        "acc_hard_2carry": 78.0,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 175,
+        "rollout_acc": 86.0,
+        "active_groups": 28,
+        "kl": 0.2649,
+        "accuracy": 89.4,
+        "correct": 447,
+        "total": 500,
+        "acc_easy_0carry": 89.0,
+        "acc_mid_1carry": 91.9,
+        "acc_hard_2carry": 85.6,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 200,
+        "rollout_acc": 89.6,
+        "active_groups": 28,
+        "kl": 0.8793,
+        "accuracy": 90.4,
+        "correct": 452,
+        "total": 500,
+        "acc_easy_0carry": 87.9,
+        "acc_mid_1carry": 92.8,
+        "acc_hard_2carry": 89.8,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 225,
+        "rollout_acc": 90.4,
+        "active_groups": 28,
+        "kl": 0.3182,
+        "accuracy": 91.0,
+        "correct": 455,
+        "total": 500,
+        "acc_easy_0carry": 89.0,
+        "acc_mid_1carry": 93.3,
+        "acc_hard_2carry": 89.8,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 250,
+        "rollout_acc": 90.8,
+        "active_groups": 28,
+        "kl": 0.05,
+        "accuracy": 91.6,
+        "correct": 458,
+        "total": 500,
+        "acc_easy_0carry": 89.0,
+        "acc_mid_1carry": 93.8,
+        "acc_hard_2carry": 91.5,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 275,
+        "rollout_acc": 88.7,
+        "active_groups": 28,
+        "kl": 0.4587,
+        "accuracy": 91.6,
+        "correct": 458,
+        "total": 500,
+        "acc_easy_0carry": 88.4,
+        "acc_mid_1carry": 94.3,
+        "acc_hard_2carry": 91.5,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "round": 300,
+        "rollout_acc": 83.1,
+        "active_groups": 28,
+        "kl": 0.7875,
+        "accuracy": 91.6,
+        "correct": 458,
+        "total": 500,
+        "acc_easy_0carry": 89.0,
+        "acc_mid_1carry": 93.3,
+        "acc_hard_2carry": 92.4,
+        "samples": [
+          {
+            "problem": "問:182+500=",
+            "expected": 682,
+            "difficulty": 0,
+            "output": "問:182+500=<思考>1位:2+0=2(残2繰0);10位:8+0+0=8(残8繰0);100位:1+5+0=6</思考>答:682◁",
+            "correct": true
+          },
+          {
+            "problem": "問:395+178=",
+            "expected": 573,
+            "difficulty": 2,
+            "output": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+            "correct": true
+          },
+          {
+            "problem": "問:268+382=",
+            "expected": 650,
+            "difficulty": 2,
+            "output": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+            "correct": true
+          },
+          {
+            "problem": "問:813+251=",
+            "expected": 1064,
+            "difficulty": 0,
+            "output": "問:813+251=<思考>1位:3+1=4(残4繰0);10位:1+5+0=6(残6繰0);100位:8+2+0=10</思考>答:1064◁",
+            "correct": true
+          },
+          {
+            "problem": "問:995-254=",
+            "expected": 741,
+            "difficulty": 0,
+            "output": "問:995-254=<思考>1位:5-4=1(借0);10位:9-0-5=4(借0);100位:9-0-2=7</思考>答:741◁",
+            "correct": true
+          },
+          {
+            "problem": "問:633+742=",
+            "expected": 1375,
+            "difficulty": 0,
+            "output": "問:633+742=<思考>1位:3+2=5(残5繰0);10位:3+4+0=7(残7繰0);100位:6+7+0=13</思考>答:1375◁",
+            "correct": true
+          }
+        ]
+      }
+    ]
+  },
+  "edge_cases": [
+    {
+      "expr": "268+382",
+      "expected": 650,
+      "star": {
+        "out": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+        "ok": true
+      },
+      "pure_grpo": {
+        "out": "問:268+382=<思考>1位:8+2=9(残9繰0);10位:6+8+0=14(残4繰1);100位:2+3+1=7</思考>答:749◁",
+        "ok": false
+      },
+      "star_grpo": {
+        "out": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+        "ok": true
+      }
+    },
+    {
+      "expr": "395+178",
+      "expected": 573,
+      "star": {
+        "out": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+        "ok": true
+      },
+      "pure_grpo": {
+        "out": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=16(残6繰1);100位:3+1+1=8</思考>答:863◁",
+        "ok": false
+      },
+      "star_grpo": {
+        "out": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+        "ok": true
+      }
+    },
+    {
+      "expr": "724-289",
+      "expected": 435,
+      "star": {
+        "out": "問:724-289=<思考>1位:4+10-9=5(借1);10位:2-1+10-8=3(借1);100位:7-1-2=4</思考>答:435◁",
+        "ok": true
+      },
+      "pure_grpo": {
+        "out": "問:724-289=<思考>1位:4+10-9=5(借1);10位:2-1+10-8=5(借1);100位:7-1-2=5</思考>答:555◁",
+        "ok": false
+      },
+      "star_grpo": {
+        "out": "問:724-289=<思考>1位:4+10-9=5(借1);10位:2-1+10-8=3(借1);100位:7-1-2=4</思考>答:435◁",
+        "ok": true
+      }
+    },
+    {
+      "expr": "901-456",
+      "expected": 445,
+      "star": {
+        "out": "問:901-456=<思考>1位:1+10-6=5(借1);10位:0-1+10-5=6(借1);100位:9-1-4=4</思考>答:465◁",
+        "ok": false
+      },
+      "pure_grpo": {
+        "out": "問:901-456=<思考>1位:1+10-6=5(借1);10位:0-1+10-5=9(借1);100位:9-1-4=2</思考>答:295◁",
+        "ok": false
+      },
+      "star_grpo": {
+        "out": "問:901-456=<思考>1位:1+10-6=5(借1);10位:0-1+10-5=4(借1);100位:9-1-4=4</思考>答:455◁",
+        "ok": false
+      }
+    },
+    {
+      "expr": "999+999",
+      "expected": 1998,
+      "star": {
+        "out": "問:999+999=<思考>1位:9+9=18(残8繰1);10位:9+9+1=19(残9繰1);100位:9+9+1=19</思考>答:1998◁",
+        "ok": true
+      },
+      "pure_grpo": {
+        "out": "問:999+999=<思考>1位:9+9=18(残8繰1);10位:9+9+1=19(残9繰1);100位:9+9+1=19</思考>答:1998◁",
+        "ok": true
+      },
+      "star_grpo": {
+        "out": "問:999+999=<思考>1位:9+9=18(残8繰1);10位:9+9+1=19(残9繰1);100位:9+9+1=19</思考>答:1998◁",
+        "ok": true
+      }
+    },
+    {
+      "expr": "500-247",
+      "expected": 253,
+      "star": {
+        "out": "問:500-247=<思考>1位:0+10-7=5(借1);10位:0-1+10-4=5(借1);100位:5-1-2=2</思考>答:255◁",
+        "ok": false
+      },
+      "pure_grpo": {
+        "out": "問:500-247=<思考>1位:0+10-7=2(借1);10位:0-1+10-4=8(借1);100位:5-1-2=1</思考>答:182◁",
+        "ok": false
+      },
+      "star_grpo": {
+        "out": "問:500-247=<思考>1位:0+10-7=3(借1);10位:0-1+10-4=5(借1);100位:5-1-2=2</思考>答:253◁",
+        "ok": true
+      }
+    }
+  ],
+  "edge_cases_300r": [
+    {
+      "expr": "268+382",
+      "expected": 650,
+      "out": "問:268+382=<思考>1位:8+2=10(残0繰1);10位:6+8+1=15(残5繰1);100位:2+3+1=6</思考>答:650◁",
+      "ok": true
+    },
+    {
+      "expr": "395+178",
+      "expected": 573,
+      "out": "問:395+178=<思考>1位:5+8=13(残3繰1);10位:9+7+1=17(残7繰1);100位:3+1+1=5</思考>答:573◁",
+      "ok": true
+    },
+    {
+      "expr": "724-289",
+      "expected": 435,
+      "out": "問:724-289=<思考>1位:4+10-9=5(借1);10位:2-1+10-8=3(借1);100位:7-1-2=4</思考>答:435◁",
+      "ok": true
+    },
+    {
+      "expr": "901-456",
+      "expected": 445,
+      "out": "問:901-456=<思考>1位:1+10-6=5(借1);10位:0-1+10-5=4(借1);100位:9-1-4=4</思考>答:445◁",
+      "ok": true
+    },
+    {
+      "expr": "999+999",
+      "expected": 1998,
+      "out": "問:999+999=<思考>1位:9+9=18(残8繰1);10位:9+9+1=19(残9繰1);100位:9+9+1=19</思考>答:1998◁",
+      "ok": true
+    },
+    {
+      "expr": "500-247",
+      "expected": 253,
+      "out": "問:500-247=<思考>1位:0+10-7=3(借1);10位:0-1+10-4=5(借1);100位:5-1-2=2</思考>答:253◁",
+      "ok": true
+    }
+  ]
+}
