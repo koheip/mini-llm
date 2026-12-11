@@ -1,0 +1,148 @@
+# From-Scratch Japanese Miniature Transformers as a Transparent Laboratory: Empirical Studies on White-Box Knowledge Distillation, Model Collapse Prevention via Self-Distillation, and Verifiable Reasoning Self-Improvement
+
+**Author**: koheip  
+**Compute Environment**: Single consumer GPU (NVIDIA GeForce RTX 4070 Ti, 12GB VRAM; PyTorch 2.11.0+cu128, BF16 AMP + FlashAttention SDPA)  
+**Resources**:
+- Live In-Browser Pure-JS Demo: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- Hugging Face Model Hub & Weights: https://huggingface.co/koheip/mini-gpt-ja
+- Source Code & Reproducibility Scripts: https://github.com/koheip/mini-llm
+
+---
+
+## Abstract
+
+Three central themes dominate modern Large Language Model (LLM) research: **knowledge distillation** from large teachers into compact students, **model collapse** under recursive self-training, and **verifiable reasoning self-improvement** (STaR / DeepSeek-R1). Studying these phenomena in multi-billion-parameter black-box pipelines makes controlled ablation difficult for individual researchers. In this work, we build a transparent, dependency-minimal laboratory of from-scratch Japanese Decoder-only Transformers (**Mini-GPT**, 266K–5.4M parameters) implemented purely in PyTorch and systematically investigate all three phenomena on a single consumer GPU (RTX 4070 Ti):
+
+1. **Experiment A — White-Box Knowledge Distillation Ablation**: On a 251,470-character classic Japanese literature corpus (Natsume Soseki's *Kokoro* and *Botchan*, vocabulary $V = 2{,}465$), we distill a 5.40M-parameter Teacher (20.64 MB) into a 266K-parameter Student (1.03 MB, **4.9% / 1/20th size**). Under identical architecture, initialization seed, and training budget, `Forward-KL (T=1.0, α=0.5)` lowers unseen Validation Perplexity from $21.78 \to 20.35$ ($-1.43$), raises Top-1 accuracy from $37.41\% \to 38.72\%$ ($+1.31\text{pt}$), **recovers 67.1% of the Teacher–Student perplexity gap**, achieves **2.0× step efficiency**, and runs **1.73× faster**. We further empirically confirm high-temperature flat-tail dilution ($T=2.0$) in large character vocabularies and the mode-seeking Top-1 vs. Perplexity trade-off of `Reverse-KL` (MiniLLM).
+2. **Experiment B — 10-Generation Model Collapse & Self-Distilled RSI**: Recursively training a 1.12M-parameter model for 10 generations solely on self-generated text reproduces exponential Model Collapse (*Nature*, 2024): unseen human Validation Perplexity explodes from $19.25 \to 689.77$ ($35.8\times$) and active vocabulary drops by $44.6\%$. Crucially, unregularized Best-of-3 RSI exhibits severe **Reward Hacking (Goodhart's Law)**: its heuristic self-reward climbs to $99.69/100$ (highest of all conditions) while real-text Validation Perplexity explodes to $697.62$ and Distinct-3 diversity collapses from $58.43\% \to 20.33\%$. Anchoring Best-of-3 RSI with Experiment A's optimal **`Forward-KL (T=1.0)` self-distillation objective** stabilizes all 10 generations at **ValPPL $25.45$ (99.1% collapse suppression)**, retaining $48.05\%$ Distinct-3 diversity ($2.36\times$) and $84\%$ active vocabulary.
+3. **Experiment C — Verifiable Reasoning RSI (Mini-STaR)**: On 3-digit carry/borrow addition and subtraction, an 809K-parameter model seeded with only **220 human Chain-of-Thought examples** (`<思考>...</思考>`) bootstraps across 6 generations of self-play over 2,500 unlabeled problems using an exact Python verifier (0 additional human labels). Unseen 500-problem accuracy rises from **$0.40\%$ (No-CoT Direct)** and **$7.80\%$ (Gen 0)** to **$86.00\%$ (Gen 6, $+78.20\text{pt}$ / $11\times$)** in 62.9 seconds, spontaneously exhibiting an **Emergent Self-Curriculum** (`0-carry Easy → 1-carry Medium → 2-carry Hard: 6.8% → 82.2%`).
+
+Finally, we synthesize these findings into a unified principle—**the Verification–Regularization Duality of RSI**—and deploy Float16-quantized weights into a zero-server, pure-JavaScript in-browser demo.
+
+---
+
+## 1. Introduction
+
+While frontier LLMs demonstrate remarkable capabilities via distillation, synthetic data loops, and verifiable reinforcement learning, controlled head-to-head ablations connecting these three paradigms within a single transparent codebase remain rare. Specifically, we ask:
+- **RQ1 (Distillation)**: How much teacher capability can be distilled into a 1/20th-size Japanese Transformer, and how do KL direction (`Forward-KL` vs. `Reverse-KL`) and temperature $T$ behave under large character vocabularies ($V > 2{,}400$)?
+- **RQ2 (Model Collapse vs. RSI)**: Does Best-of-$N$ rejection sampling prevent Model Collapse across 10 recursive generations, or does proxy-reward optimization induce hidden collapse—and can RQ1's optimal KL objective prevent it?
+- **RQ3 (Verifiable Reasoning RSI)**: When ground-truth verification is exact rather than heuristic, how dramatically can a sub-1M Transformer bootstrap multi-step reasoning from minimal seed traces?
+
+---
+
+## 2. Shared Architecture: Mini-GPT
+
+All models share a Pre-LayerNorm Decoder-only Transformer implemented directly with PyTorch 2.x FlashAttention-compatible `F.scaled_dot_product_attention`, BF16 Automatic Mixed Precision (AMP), and input–output Weight Tying ($W_{\text{head}} = W_e$):
+
+$$
+h_t^{(0)} = W_e[x_t] + W_p[t], \qquad \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^\top}{\sqrt{d_k}} + M_{\text{causal}}\right) V
+$$
+
+$$
+\tilde{H}^{(l)} = H^{(l-1)} + \text{MultiHead}\left(\text{LN}_1(H^{(l-1)})\right), \qquad H^{(l)} = \tilde{H}^{(l)} + \text{MLP}_{\text{GELU}}\left(\text{LN}_2(\tilde{H}^{(l)})\right)
+$$
+
+| Experiment | Layers / Dim / Heads | Context $T$ | Vocab $V$ | Parameters | Role |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Exp A (Teacher)** | 6 / 256 / 8 | 128 | 2,465 | 5,402,880 (20.64 MB) | Reference Teacher |
+| **Exp A (Student)** | 2 / 64 / 4 | 128 | 2,465 | 266,048 (1.03 MB) | 1/20th-size Student (4.9%) |
+| **Exp B (10-Gen RSI)** | 4 / 128 / 4 | 128 | 2,465 | 1,125,248 | Recursive Model Collapse Testbed |
+| **Exp C (Reasoning)** | 4 / 128 / 4 | 96 | 31 | 809,600 (1.54 MB FP16) | 3-Digit Carry/Borrow CoT Model |
+
+---
+
+## 3. Experiment A: White-Box Knowledge Distillation Ablation
+
+### 3.1 Setup
+We construct a 251,470-character Japanese literature corpus (*Kokoro* + *Botchan*, $V = 2{,}465$), stratified 90/10 in 2,500-character blocks (226,470 train / 25,000 unseen validation). After training the 5.40M Teacher (best ValLoss `2.9779`, PPL `19.65`), we train four identical 266K Students from the exact same seed (`123`) for 1,800 steps:
+- **Baseline**: standard hard-label Cross-Entropy $\mathcal{L}_{\text{CE}}(z_S, y)$.
+- **Forward-KL ($T \in \{1.0, 2.0\}, \alpha=0.5$)**: $(1-\alpha)\mathcal{L}_{\text{CE}} + \alpha T^2 D_{\text{KL}}(P_T^{(T)} \,\|\, P_S^{(T)})$.
+- **Reverse-KL (MiniLLM, $T=1.0, \alpha=0.5$)**: mode-seeking $D_{\text{KL}}(P_S \,\|\, P_T)$.
+
+### 3.2 Results
+
+![Figure 1: Experiment A White-Box Knowledge Distillation Ablation](figures/fig1_distillation.png)
+
+| Model / Method | Params (Size) | ValLoss ↓ | ValPPL ↓ | Top-1 Acc ↑ | Top-5 Acc ↑ | Speed (tok/s) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Teacher (6L / 256d)** | 5,402,880 (20.64 MB) | 2.9779 | 19.65 | 40.33% | 67.50% | 484.2 |
+| **Student Baseline (CE only)** | 266,048 (1.03 MB) | 3.0810 | 21.78 | 37.41% | 65.34% | 877.9 |
+| **🏆 Student KD-Fwd ($T=1.0$)** | **266,048 (1.03 MB)** | **3.0132** | **20.35** | **38.72%** | **66.24%** | **836.2** |
+| **Student KD-Fwd ($T=2.0$)** | 266,048 (1.03 MB) | 3.0629 | 21.39 | 37.60% | 65.49% | 852.1 |
+| **Student KD-Rev (MiniLLM)** | 266,048 (1.03 MB) | 3.1062 | 22.34 | 37.71% | 65.25% | 834.2 |
+
+**Key Findings**:
+1. **67.1% Gap Recovery at 4.9% Size & 2.0× Step Efficiency**: `KD-Fwd (T=1.0)` closes 67.1% of the Teacher–Baseline PPL gap (`1.43 / 2.13`) and surpasses Baseline's 1,800-step ValLoss (`3.0810`) by Step 900 (`3.0780`).
+2. **Temperature Sensitivity in Large Character Vocabularies**: Unlike small-class vision tasks, raising $T$ to $2.0$ across $2{,}465$ Japanese characters over-flattens the long kanji tail, degrading PPL by $+1.04$ relative to $T=1.0$.
+3. **Reverse-KL Mode-Seeking Trade-off**: Consistent with Gu et al. (ICLR 2024), Reverse-KL improves Top-1 peak accuracy over Baseline ($37.71\%$ vs. $37.41\%$) while worsening full-distribution Perplexity ($22.34$) due to under-covering rare tail tokens.
+
+---
+
+## 4. Experiment B: 10-Generation Model Collapse & Self-Distilled RSI
+
+### 4.1 Setup
+Starting from an identical 1.12M Gen 0 model (`ValPPL = 19.25`), we run 10 recursive generations trained **100% on self-generated text** (160 sequences × 128 chars/gen) under three conditions:
+1. **Naive Recursive Training**: Standard CE on all self-generated sequences (*Nature*, 2024).
+2. **Unregularized RSI (Best-of-3, no KL)**: Generate $K=3$ candidates per prompt, select the top sequence via a 100-point heuristic quality reward (non-repetition, character balance, punctuation density), and train with CE.
+3. **Proposed — Self-Distilled RSI (Best-of-3 + Forward-KL Anchor)**: Combine Best-of-3 CE with Experiment A's optimal `Forward-KL (T=1.0)` anchor ($\alpha=0.55$) toward $\theta_{\text{ref}}$:
+
+$$
+\mathcal{L}_{\text{SD-RSI}}(\theta_g) = (1 - \alpha)\mathcal{L}_{\text{CE}}(\theta_g; y_{\text{best}}) + \alpha \cdot D_{\text{KL}}\left(P_{\theta_{\text{ref}}}(\cdot \mid x) \,\|\, P_{\theta_g}(\cdot \mid x)\right)
+$$
+
+### 4.2 Results
+
+![Figure 2: Experiment B 10-Generation Model Collapse and Prevention via Self-Distilled RSI](figures/fig2_model_collapse_rsi.png)
+
+| Condition (at Gen 10) | ValPPL ↓ | Top-1 Acc ↑ | Active Vocab (80 seqs) | Distinct-3 ↑ | Entropy (bits) | Proxy Self-Score |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Gen 0 (Human Corpus)** | 19.25 | 39.66% | 614 chars | 58.43% | 6.742 | 99.41 |
+| **① Naive Recursive** | **689.77** ($35.8\times$) | 26.28% | 340 (-44.6%) | 17.18% | 6.192 | 91.93 |
+| **② Plain RSI (Best-of-3)** | **697.62** ($36.2\times$) | 26.83% | 362 (-41.0%) | 20.33% | 6.433 | **99.69** |
+| **🏆 ③ Self-Distilled RSI** | **25.45** (**-99.1% collapse**) | **36.18%** | **516 (84% kept)** | **48.05%** | **6.597** | **99.42** |
+
+**Key Findings**:
+- **Reward Hacking in Unregularized RSI**: Condition ② achieves the *highest* proxy quality score ($99.69$) while suffering catastrophic collapse (`ValPPL = 697.62`, `Distinct-3 = 20.33%`). Best-of-$N$ filtering against an imperfect reward merely accelerates concentration onto high-scoring clichés (Goodhart's Law).
+- **Mode-Covering KL Prevents Collapse**: Anchoring RSI with Experiment A's `Forward-KL (T=1.0)` preserves long-tail vocabulary (`516` chars) and stabilizes ValPPL across Gen 3–Gen 10 (`24.48–25.45`), suppressing collapse by **99.1%**.
+
+---
+
+## 5. Experiment C: Verifiable Reasoning RSI (Mini-STaR)
+
+### 5.1 Setup
+We evaluate 3-digit addition and subtraction with disjoint splits: **220 labeled Seed CoT problems**, **2,500 unlabeled Self-Play problems**, and **500 held-out Test problems**. Across 6 generations, the 809K model samples $K=8$ reasoning traces per unsolved problem; an exact Python verifier retains only traces reaching the true numerical answer, and each generation retrains cleanly on `Seed + Self-Discovered Traces`.
+
+### 5.2 Results
+
+![Figure 3: Experiment C Verifiable Reasoning RSI and Emergent Self-Curriculum](figures/fig3_reasoning_rsi.png)
+
+| Model / Generation | Self-Solved (cum. / 2,500) | Unseen 500 Test Acc | Easy (0-carry) | Mid (1-carry) | Hard (2-carry) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **No-CoT Direct (220 seed)** | - | **0.40%** (2/500) | 0.0% | 1.0% | 0.0% |
+| **Gen 0 (Seed CoT only)** | 0 | **7.80%** (39/500) | 11.0% | 5.7% | 6.8% |
+| **Gen 2** | 385 | **43.40%** (217/500) | **67.1%** | 33.0% | 27.1% |
+| **Gen 4** | 1,246 | **69.20%** (346/500) | 79.8% | **68.9%** | 54.2% |
+| **🏆 Gen 6 (62.9s on 4070 Ti)** | **2,059** | **86.00%** (430/500) | **86.1%** | **88.0%** | **82.2%** |
+
+**Emergent Self-Curriculum**: Without any programmed difficulty ordering, the model spontaneously masters 0-carry arithmetic first (Gen 1–2: $11.0\% \to 67.1\%$), transfers single-digit rules to 1-carry problems (Gen 3–4: $33.0\% \to 68.9\%$), and finally unlocks consecutive 2-carry/2-borrow problems (Gen 5–6: $6.8\% \to 82.2\%$, $12\times$).
+
+---
+
+## 6. Synthesis & Conclusion
+
+Combining Experiments A, B, and C reveals the **Verification–Regularization Duality of RSI**:
+- Under **imperfect heuristic rewards** (open-ended text/dialogue), unregularized RSI falls prey to Reward Hacking and Model Collapse, requiring **mode-covering `Forward-KL (T=1.0)` self-distillation** to preserve distribution support.
+- Under **exact verifiable rewards** (arithmetic/code/logic), high-temperature CoT exploration with fresh generational retraining triggers an **Emergent Self-Curriculum**, boosting generalization over $11\times$ with zero additional human labels.
+
+All trained models (exported to Float16 binaries of 0.51–1.54 MB) run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo.
+
+---
+
+## References
+
+1. Vaswani, A., et al. (2017). *Attention Is All You Need*. NeurIPS.
+2. Hinton, G., Vinyals, O., & Dean, J. (2015). *Distilling the Knowledge in a Neural Network*. arXiv:1503.02531.
+3. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
+4. Shumailov, I., et al. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
+5. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
+6. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.

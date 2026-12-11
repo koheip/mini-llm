@@ -30,7 +30,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
 - 🎮 **デモ（ブラウザで会話）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 - 🤗 **Hugging Face モデル**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（完全版）**: [PAPER.md](PAPER.md)
+- 📄 **統合研究論文（完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
