@@ -72,6 +72,17 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
 
 ![図4：実験D Dr.GRPO + DAPO vs STaR 比較結果](figures/fig4_grpo_vs_star.png)
 
+---
+
+### 5. 実験E：現代LLMアーキテクチャ刷新「自作 Byte-BPE ＋ Llama 3 構造＆KVキャッシュ」vs 旧GPT-2 (`llama3_bpe_experiment.py`)
+2019年型GPT-2構造から、現代LLM標準の **自作 Byte-level BPE (2,048語彙・1.11秒学習) ＋ RMSNorm ＋ RoPE ＋ SwiGLU ＋ 4:1 GQA ＋ KV-Cache** へゼロから全面刷新して公正BPC比較：
+- **1/5サイズ（1.06M）の Llama 3 構造** が 5.4M の旧GPT-2先生（`PPL 19.65`）を完封（**文字換算 PPL `17.54` / BPC `4.1326` / 収束速度 3倍**）。
+- **自作 Byte-BPE** で未知文字OOV **0.00%**（現代文・英語・絵文字も100%完全可逆）、1トークン=`1.544文字`（実質文脈 1.54倍）。
+- **GQA + KV-Cache** は No-Cache と誤差 `3.93e-6` で厳密一致し、CPU 256tk生成で **`1.96×`（`622.5 t/s` ≒ 約961文字/秒）** を達成。
+
+![図5：実験E Llama 3 + Byte-BPE vs 旧GPT-2 比較](figures/fig5_llama3_bpe.png)
+
+
 
 ---
 
@@ -124,6 +135,8 @@ python generate_figures.py
 | `distill_experiment.py` / `distill_results.json` | テーマA 知識蒸留スクリプト＆全定量ログ |
 | `self_distill_rsi.py` / `self_distill_rsi_results.json` | テーマB 10世代モデル崩壊＆自己蒸留RSIスクリプト＆ログ |
 | `reasoning_rsi.py` / `reasoning_rsi_results.json` | テーマC 思考型RSIスクリプト＆全6世代ログ |
+| `llama3_bpe_experiment.py` / `bpe_tokenizer.json` / `llama3_bpe_model.pt` | **実験E**: 自作 Byte-BPE + Llama 3 (RMSNorm/RoPE/SwiGLU/GQA/KV-Cache) 実装＆モデル |
+| `figures/fig5_llama3_bpe.png` | 図5：実験E Llama 3 + Byte-BPE vs 旧GPT-2 BPC＆KV-Cache比較 |
 | `grpo_reasoning.py` / `grpo_results.json` / `grpo_star_model.pt` | **実験D**: DeepSeek-R1準拠 Dr.GRPO + DAPO 強化学習スクリプト・ログ・最強モデル（91.6% / 難問92.4%） |
 | `figures/fig4_grpo_vs_star.png` | 図4：実験D Dr.GRPO + DAPO vs STaR 比較結果 |
 | `reasoning_rsi_model.pt` | テーマC 学習済み思考型RSIモデル（Gen 6 / 809Kパラメータ） |

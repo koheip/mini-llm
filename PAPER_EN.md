@@ -155,7 +155,30 @@ We therefore implemented **Dr.GRPO + DAPO Dynamic Frontier Sampling** (`grpo_rea
 
 ---
 
-## 7. Synthesis & Conclusion
+## 7. Experiment E: Modern LLM Architecture Modernization (From-Scratch Byte-BPE + Llama 3 + KV-Cache) vs. Legacy GPT-2
+
+### 7.1 Implementation
+To bridge the architectural gap between our 2019 GPT-2 baseline and modern frontier LLMs (Llama 3 / Gemma / DeepSeek), we implemented all five modern components from scratch (`llama3_bpe_experiment.py`) with zero external tokenizer dependencies:
+1. **From-Scratch Byte-Level BPE Tokenizer**: Incremental doubly-linked heap trainer learns $2{,}048$ tokens over 226,470 training chars in **1.11s**, guaranteeing **0.00% OOV** (100% lossless round-trip on modern Japanese/English/emoji where char-level drops $21/39$ chars) at **$1.544$ chars/token** ($197$ effective chars per 128-token window).
+2. **RMSNorm + RoPE + SwiGLU + 4:1 GQA + KV-Cache**: Cuts KV cache memory by 75% and matches non-cached logits within **$3.93 \times 10^{-6}$** max absolute difference.
+
+### 7.2 Fair BPC & KV-Cache Throughput Results
+
+![Figure 5: Experiment E Modern Llama 3 + Byte-BPE vs. Legacy GPT-2](figures/fig5_llama3_bpe.png)
+
+| Model / Architecture | Parameters | Best BPC ↓ | Char-Equiv PPL ↓ | Unseen OOV | Effective Context (128tk) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| *Ref: Exp A 5.4M GPT-2 Teacher* | *5,402,880* | *4.2962* | *19.65* | *OOV drops* | *128 chars* |
+| **① Legacy GPT-2 (Char)** | 1,118,080 | 4.2702 | 19.30 | 63 chars dropped | 128 chars |
+| **🏆 ② Modern Llama 3 (Char)** | **1,063,168** | **4.1326** | **17.54** | 63 chars dropped | 128 chars (RoPE extrap.) |
+| **🚀 ③ Llama 3 + Byte-BPE** | **1,016,960** | 4.4248 | 21.48 | **0 (0.00% OOV)** | **197 chars (1.54×)** |
+
+- **1/5th-Size Llama 3 Outperforms 5.4M GPT-2**: Replacing `LayerNorm + AbsPos + GELU` with `RMSNorm + RoPE + SwiGLU + GQA` delivers **3× faster convergence** and achieves **`PPL 17.54` (`BPC 4.1326`) at 1.06M params**, beating our $5\times$ larger 5.4M GPT-2 Teacher (`PPL 19.65`).
+- **GQA + KV-Cache Speedup & Kernel-Launch Regime**: On CPU, KV-Cache scales linearly with generation length ($1.37\times$ at 64tk → $1.64\times$ at 128tk → **$1.96\times$ at 256tk**, reaching `622.5 tok/s` ≈ **961 Japanese chars/s**), whereas at `batch=1` for 1.0M params on RTX 4070 Ti (`271 tok/s`), CUDA kernel-launch overhead dominates compute.
+
+---
+
+## 8. Synthesis & Conclusion
 
 Combining Experiments A, B, and C reveals the **Verification–Regularization Duality of RSI**:
 - Under **imperfect heuristic rewards** (open-ended text/dialogue), unregularized RSI falls prey to Reward Hacking and Model Collapse, requiring **mode-covering `Forward-KL (T=1.0)` self-distillation** to preserve distribution support.

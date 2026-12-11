@@ -1,0 +1,298 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "torch_version": "2.11.0+cu128",
+  "tokenizer": {
+    "char_vocab": 2409,
+    "char_val_oov": 63,
+    "char_modern_probe_dropped": 21,
+    "bpe_vocab": 2048,
+    "bpe_val_oov": 0,
+    "bpe_modern_roundtrip_ok": true,
+    "chars_per_bpe_token": 1.544
+  },
+  "kv_cache_max_abs_diff": 3.933906555175781e-06,
+  "summary": {
+    "gpt2_char": {
+      "val_token_loss": 2.9674,
+      "val_token_ppl": 19.44,
+      "val_bpc": 4.2702,
+      "val_char_ppl": 19.3,
+      "eval_tokens": 24936,
+      "train_time_sec": 30.09,
+      "params": 1118080
+    },
+    "llama3_char": {
+      "val_token_loss": 2.8719,
+      "val_token_ppl": 17.67,
+      "val_bpc": 4.1326,
+      "val_char_ppl": 17.54,
+      "eval_tokens": 24936,
+      "train_time_sec": 51.83,
+      "params": 1063168
+    },
+    "llama3_bpe": {
+      "val_token_loss": 4.7363,
+      "val_token_ppl": 114.02,
+      "val_bpc": 4.4248,
+      "val_char_ppl": 21.48,
+      "eval_tokens": 16189,
+      "train_time_sec": 26.8,
+      "params": 1016960
+    }
+  },
+  "history": {
+    "gpt2_char": [
+      {
+        "step": 1,
+        "train_loss": 7.7982,
+        "val_token_loss": 7.5112,
+        "val_token_ppl": 1828.32,
+        "val_bpc": 10.8086,
+        "val_char_ppl": 1793.5,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 300,
+        "train_loss": 3.5457,
+        "val_token_loss": 3.5284,
+        "val_token_ppl": 34.07,
+        "val_bpc": 5.0774,
+        "val_char_ppl": 33.76,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 600,
+        "train_loss": 2.948,
+        "val_token_loss": 3.1383,
+        "val_token_ppl": 23.06,
+        "val_bpc": 4.516,
+        "val_char_ppl": 22.88,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 900,
+        "train_loss": 2.6358,
+        "val_token_loss": 3.015,
+        "val_token_ppl": 20.39,
+        "val_bpc": 4.3386,
+        "val_char_ppl": 20.23,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 1200,
+        "train_loss": 2.4593,
+        "val_token_loss": 2.9852,
+        "val_token_ppl": 19.79,
+        "val_bpc": 4.2956,
+        "val_char_ppl": 19.64,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 1500,
+        "train_loss": 2.3661,
+        "val_token_loss": 2.9726,
+        "val_token_ppl": 19.54,
+        "val_bpc": 4.2775,
+        "val_char_ppl": 19.39,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 1800,
+        "train_loss": 2.3146,
+        "val_token_loss": 2.9674,
+        "val_token_ppl": 19.44,
+        "val_bpc": 4.2702,
+        "val_char_ppl": 19.3,
+        "eval_tokens": 24936
+      }
+    ],
+    "llama3_char": [
+      {
+        "step": 1,
+        "train_loss": 7.8168,
+        "val_token_loss": 7.7071,
+        "val_token_ppl": 2224.08,
+        "val_bpc": 11.0905,
+        "val_char_ppl": 2180.63,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 300,
+        "train_loss": 2.967,
+        "val_token_loss": 3.0223,
+        "val_token_ppl": 20.54,
+        "val_bpc": 4.3491,
+        "val_char_ppl": 20.38,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 600,
+        "train_loss": 2.5056,
+        "val_token_loss": 2.8719,
+        "val_token_ppl": 17.67,
+        "val_bpc": 4.1326,
+        "val_char_ppl": 17.54,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 900,
+        "train_loss": 2.2318,
+        "val_token_loss": 2.8792,
+        "val_token_ppl": 17.8,
+        "val_bpc": 4.1431,
+        "val_char_ppl": 17.67,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 1200,
+        "train_loss": 2.0834,
+        "val_token_loss": 2.9034,
+        "val_token_ppl": 18.24,
+        "val_bpc": 4.178,
+        "val_char_ppl": 18.1,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 1500,
+        "train_loss": 2.0448,
+        "val_token_loss": 2.9161,
+        "val_token_ppl": 18.47,
+        "val_bpc": 4.1963,
+        "val_char_ppl": 18.33,
+        "eval_tokens": 24936
+      },
+      {
+        "step": 1800,
+        "train_loss": 1.9264,
+        "val_token_loss": 2.926,
+        "val_token_ppl": 18.65,
+        "val_bpc": 4.2105,
+        "val_char_ppl": 18.51,
+        "eval_tokens": 24936
+      }
+    ],
+    "llama3_bpe": [
+      {
+        "step": 1,
+        "train_loss": 7.6448,
+        "val_token_loss": 7.5931,
+        "val_token_ppl": 1984.47,
+        "val_bpc": 7.0937,
+        "val_char_ppl": 136.59,
+        "eval_tokens": 16189
+      },
+      {
+        "step": 300,
+        "train_loss": 4.7116,
+        "val_token_loss": 5.0024,
+        "val_token_ppl": 148.76,
+        "val_bpc": 4.6734,
+        "val_char_ppl": 25.52,
+        "eval_tokens": 16189
+      },
+      {
+        "step": 600,
+        "train_loss": 3.6248,
+        "val_token_loss": 4.7363,
+        "val_token_ppl": 114.02,
+        "val_bpc": 4.4248,
+        "val_char_ppl": 21.48,
+        "eval_tokens": 16189
+      },
+      {
+        "step": 900,
+        "train_loss": 3.166,
+        "val_token_loss": 4.8912,
+        "val_token_ppl": 133.12,
+        "val_bpc": 4.5695,
+        "val_char_ppl": 23.74,
+        "eval_tokens": 16189
+      },
+      {
+        "step": 1200,
+        "train_loss": 2.902,
+        "val_token_loss": 5.0458,
+        "val_token_ppl": 155.37,
+        "val_bpc": 4.7139,
+        "val_char_ppl": 26.24,
+        "eval_tokens": 16189
+      },
+      {
+        "step": 1500,
+        "train_loss": 2.7296,
+        "val_token_loss": 5.1083,
+        "val_token_ppl": 165.39,
+        "val_bpc": 4.7723,
+        "val_char_ppl": 27.33,
+        "eval_tokens": 16189
+      },
+      {
+        "step": 1800,
+        "train_loss": 2.6246,
+        "val_token_loss": 5.1447,
+        "val_token_ppl": 171.52,
+        "val_bpc": 4.8063,
+        "val_char_ppl": 27.98,
+        "eval_tokens": 16189
+      }
+    ]
+  },
+  "kv_benchmark": {
+    "gpu": [
+      {
+        "gen_tokens": 64,
+        "no_cache_ms": 259.0,
+        "kv_cache_ms": 239.4,
+        "no_cache_tps": 247.1,
+        "kv_cache_tps": 267.3,
+        "speedup": 1.08
+      },
+      {
+        "gen_tokens": 128,
+        "no_cache_ms": 480.6,
+        "kv_cache_ms": 485.6,
+        "no_cache_tps": 266.3,
+        "kv_cache_tps": 263.6,
+        "speedup": 0.99
+      },
+      {
+        "gen_tokens": 256,
+        "no_cache_ms": 928.0,
+        "kv_cache_ms": 943.2,
+        "no_cache_tps": 275.9,
+        "kv_cache_tps": 271.4,
+        "speedup": 0.98
+      }
+    ],
+    "cpu": [
+      {
+        "gen_tokens": 64,
+        "no_cache_ms": 133.1,
+        "kv_cache_ms": 97.1,
+        "no_cache_tps": 481.0,
+        "kv_cache_tps": 658.9,
+        "speedup": 1.37
+      },
+      {
+        "gen_tokens": 128,
+        "no_cache_ms": 321.3,
+        "kv_cache_ms": 196.1,
+        "no_cache_tps": 398.4,
+        "kv_cache_tps": 652.7,
+        "speedup": 1.64
+      },
+      {
+        "gen_tokens": 256,
+        "no_cache_ms": 805.5,
+        "kv_cache_ms": 411.3,
+        "no_cache_tps": 317.8,
+        "kv_cache_tps": 622.5,
+        "speedup": 1.96
+      }
+    ]
+  },
+  "generations": {
+    "llama3_char": "私はその人を常に先生と違っていた。\n「まだ気が悪かったのです。私はその上この姉のいう通りに、今まで知らないんですとも」\n「お墓参りにすると、それが私の死んだ私のこ",
+    "llama3_bpe": "私はその人を常に先生と打ち明けるだけでした。私は彼に向って彼を切り離すように思われます。\n　私は彼に愛していない事になるのだと観察しました。そうして彼に感心の精神は私の過去に及ばないと答えました。しかし妻の生活を認めるか"
+  }
+}
