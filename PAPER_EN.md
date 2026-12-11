@@ -178,7 +178,27 @@ To bridge the architectural gap between our 2019 GPT-2 baseline and modern front
 
 ---
 
-## 8. Synthesis & Conclusion
+## 8. Experiment F: From-Scratch Sparse MoE (Mixture of Experts) & Emergent Japanese Specialization
+
+### 8.1 ISO-FLOPs Setup
+Replacing each Dense Llama 3 FFN (`ffn_dim=384`, 1.07M active/total) with **8 Experts, Top-2 Sparse Routing** (`expert_ffn_dim=192` → $2 \times 192 = 384$ identical active FFN width; 2.84M total / 1.07M active, `moe_experiment.py`), we ablate Switch Transformer Load-Balancing Loss ($\lambda_{\text{aux}} = 0.0$ vs. $\lambda_{\text{aux}} = 0.05$) and measure Layer-3 expert routing across 6 Japanese linguistic categories on the unseen 25,000-character validation set.
+
+### 8.2 Results
+
+![Figure 6: Experiment F Sparse MoE Load-Balancing & Emergent Japanese Specialization](figures/fig6_moe_specialization.png)
+
+| Model | Total Params | Active Params | Step 200 PPL ↓ | Final Top-1 ↑ | Best PPL ↓ | Router Entropy (max 3.000) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **① Dense Llama 3 (FFN=384)** | 1,070,336 | 1,070,336 | 40.21 (Top1: 26.1%) | 41.92% | **17.46** | N/A |
+| **⚠️ ② MoE No Aux ($\lambda=0.0$)** | 2,843,904 | 1,074,432 | 29.21 (Top1: 31.6%) | 42.36% | 17.73 | 2.650 ($11.8\times$ imbalance) |
+| **🏆 ③ MoE Balanced ($\lambda=0.05$)** | 2,843,904 | 1,074,432 | **26.41** (**Top1: 33.1%**) | **42.41%** | 17.73 | **2.998 (99.9% uniform)** |
+
+- **Routing Collapse Prevented**: Without auxiliary loss, Exp 7 monopolizes $30.2\%$ while Exp 3 collapses to $2.6\%$ ($11.8\times$ skew); with $\lambda=0.05$, all 8 experts balance cleanly at $11.7\%\text{–}13.3\%$ (Entropy **$2.998 / 3.000\text{ bits}$**).
+- **Unsupervised Emergent Japanese Specialization**: Despite uniform aggregate usage, Layer 3 spontaneously specializes by script and syntax: **Exp 1 = Kanji ($40.4\%$)**, **Exp 3 = Katakana ($75.5\%$) & Kanji ($38.4\%$)**, **Exp 2 = Hiragana grammar ($22.8\%$)**, **Exp 5 = Line breaks ($67.1\%$) & Dialogue quotes ($48.8\%$)**, and **Exp 7 = Punctuation ($72.7\%$)**.
+
+---
+
+## 9. Synthesis & Conclusion
 
 Combining Experiments A, B, and C reveals the **Verification–Regularization Duality of RSI**:
 - Under **imperfect heuristic rewards** (open-ended text/dialogue), unregularized RSI falls prey to Reward Hacking and Model Collapse, requiring **mode-covering `Forward-KL (T=1.0)` self-distillation** to preserve distribution support.

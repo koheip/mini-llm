@@ -82,6 +82,17 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
 
 ![図5：実験E Llama 3 + Byte-BPE vs 旧GPT-2 比較](figures/fig5_llama3_bpe.png)
 
+---
+
+### 6. 実験F：Sparse MoE（Mixture of Experts / 8 Experts Top-2）と日本語専門分業の創発 (`moe_experiment.py`)
+Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M で ISO-FLOPs 計算量完全一致）** へ拡張し、Switch Transformer 負荷分散損失と専門分業を解析：
+- **Routing Collapse 防止**: 補助ロスなし（$\lambda=0$）では偏り **11.8倍**（Exp 7 が `30.2%` 独占）となった一方、負荷分散あり（$\lambda=0.05$）では全8人が `11.7%〜13.3%`（Entropy **`2.998 / 3.000`**）へ完全均一化。
+- **教師なしの日本語「専門分業」が自然創発**: Layer 3 で **Exp 1＝漢字(`40.4%`)、Exp 3＝カタカナ(`75.5%`)＆漢字(`38.4%`)、Exp 2＝ひらがな文法(`22.8%`)、Exp 5＝改行(`67.1%`)＆会話括弧(`48.8%`)、Exp 7＝句読点(`72.7%`)** と見事に機能分化！
+- **ISO-FLOPs 立ち上がり優位**: Step 200時点で Dense `PPL 40.21` に対し MoE は **`PPL 26.41`**（Top-1 `+7.03pt`）、最終Top-1も `42.41%` で勝利。
+
+![図6：実験F Sparse MoE の負荷分散効果と日本語専門分業マップ](figures/fig6_moe_specialization.png)
+
+
 
 
 ---
@@ -135,6 +146,8 @@ python generate_figures.py
 | `distill_experiment.py` / `distill_results.json` | テーマA 知識蒸留スクリプト＆全定量ログ |
 | `self_distill_rsi.py` / `self_distill_rsi_results.json` | テーマB 10世代モデル崩壊＆自己蒸留RSIスクリプト＆ログ |
 | `reasoning_rsi.py` / `reasoning_rsi_results.json` | テーマC 思考型RSIスクリプト＆全6世代ログ |
+| `moe_experiment.py` / `moe_results.json` / `llama3_moe_model.pt` | **実験F**: Sparse MoE (8 Experts Top-2 + Load-Balancing) 実装＆モデル（2.84M総/1.07M稼働） |
+| `figures/fig6_moe_specialization.png` | 図6：実験F Sparse MoE 負荷分散＆日本語専門分業ヒートマップ |
 | `llama3_bpe_experiment.py` / `bpe_tokenizer.json` / `llama3_bpe_model.pt` | **実験E**: 自作 Byte-BPE + Llama 3 (RMSNorm/RoPE/SwiGLU/GQA/KV-Cache) 実装＆モデル |
 | `figures/fig5_llama3_bpe.png` | 図5：実験E Llama 3 + Byte-BPE vs 旧GPT-2 BPC＆KV-Cache比較 |
 | `grpo_reasoning.py` / `grpo_results.json` / `grpo_star_model.pt` | **実験D**: DeepSeek-R1準拠 Dr.GRPO + DAPO 強化学習スクリプト・ログ・最強モデル（91.6% / 難問92.4%） |
