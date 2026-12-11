@@ -1,0 +1,367 @@
+{
+  "total_works": 72,
+  "total_chars": 4003407,
+  "unique_chars": 4736,
+  "works": [
+    {
+      "author": "有島 武郎",
+      "title": "或る女",
+      "chars": 151125
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "赤いカブトムシ",
+      "chars": 23649
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "悪獣篇",
+      "chars": 37557
+    },
+    {
+      "author": "中島 敦",
+      "title": "環礁",
+      "chars": 36924
+    },
+    {
+      "author": "坂口 安吾",
+      "title": "青鬼の褌を洗う女",
+      "chars": 40683
+    },
+    {
+      "author": "有島 武郎",
+      "title": "生まれいずる悩み",
+      "chars": 50932
+    },
+    {
+      "author": "森 鴎外",
+      "title": "阿部一族",
+      "chars": 27733
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "赤い部屋",
+      "chars": 18231
+    },
+    {
+      "author": "夏目 漱石",
+      "title": "永日小品",
+      "chars": 50300
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "嵐",
+      "chars": 36964
+    },
+    {
+      "author": "有島 武郎",
+      "title": "惜みなく愛は奪う",
+      "chars": 79561
+    },
+    {
+      "author": "森 鴎外",
+      "title": "田舎",
+      "chars": 17516
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "悪魔の紋章",
+      "chars": 153430
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "活人形",
+      "chars": 41198
+    },
+    {
+      "author": "海野 十三",
+      "title": "暗号数字",
+      "chars": 19541
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "ある女の生涯",
+      "chars": 32264
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "悪霊",
+      "chars": 34234
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "遺稿",
+      "chars": 16257
+    },
+    {
+      "author": "国木田 独歩",
+      "title": "運命論者",
+      "chars": 17573
+    },
+    {
+      "author": "夢野 久作",
+      "title": "あやかしの鼓",
+      "chars": 39084
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "家",
+      "chars": 128682
+    },
+    {
+      "author": "有島 武郎",
+      "title": "親子",
+      "chars": 20754
+    },
+    {
+      "author": "森 鴎外",
+      "title": "ヰタ・セクスアリス",
+      "chars": 59039
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "伊勢之巻",
+      "chars": 17940
+    },
+    {
+      "author": "中島 敦",
+      "title": "悟浄出世",
+      "chars": 18717
+    },
+    {
+      "author": "坂口 安吾",
+      "title": "明日は天気になれ",
+      "chars": 116407
+    },
+    {
+      "author": "夏目 漱石",
+      "title": "思い出す事など",
+      "chars": 57235
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "岩石の間",
+      "chars": 27227
+    },
+    {
+      "author": "有島 武郎",
+      "title": "カインの末裔",
+      "chars": 32329
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "暗黒星",
+      "chars": 95350
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "浮舟",
+      "chars": 17652
+    },
+    {
+      "author": "海野 十三",
+      "title": "浮かぶ飛行島",
+      "chars": 126866
+    },
+    {
+      "author": "夏目 漱石",
+      "title": "薤露行",
+      "chars": 20116
+    },
+    {
+      "author": "夢野 久作",
+      "title": "いなか、の、じけん",
+      "chars": 39941
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "旧主人",
+      "chars": 35270
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "偉大なる夢",
+      "chars": 119267
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "薄紅梅",
+      "chars": 62116
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "歌行灯",
+      "chars": 36848
+    },
+    {
+      "author": "海野 十三",
+      "title": "宇宙戦隊",
+      "chars": 78574
+    },
+    {
+      "author": "夏目 漱石",
+      "title": "硝子戸の中",
+      "chars": 53297
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "桜の実の熟する時",
+      "chars": 112723
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "一寸法師",
+      "chars": 97626
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "唄立山心中一曲",
+      "chars": 31456
+    },
+    {
+      "author": "海野 十三",
+      "title": "宇宙尖兵",
+      "chars": 36591
+    },
+    {
+      "author": "国木田 独歩",
+      "title": "牛肉と馬鈴薯",
+      "chars": 16104
+    },
+    {
+      "author": "森 鴎外",
+      "title": "家常茶飯　附・現代思想",
+      "chars": 36372
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "陰獣",
+      "chars": 67360
+    },
+    {
+      "author": "海野 十三",
+      "title": "宇宙の迷子",
+      "chars": 43335
+    },
+    {
+      "author": "中島 敦",
+      "title": "弟子",
+      "chars": 24067
+    },
+    {
+      "author": "夢野 久作",
+      "title": "梅津只円翁伝",
+      "chars": 66690
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "宇宙怪人",
+      "chars": 91613
+    },
+    {
+      "author": "海野 十三",
+      "title": "海野十三敗戦日記",
+      "chars": 81350
+    },
+    {
+      "author": "中島 敦",
+      "title": "斗南先生",
+      "chars": 22332
+    },
+    {
+      "author": "有島 武郎",
+      "title": "星座",
+      "chars": 119530
+    },
+    {
+      "author": "梶井 基次郎",
+      "title": "城のある町にて",
+      "chars": 18225
+    },
+    {
+      "author": "森 鴎外",
+      "title": "かのように",
+      "chars": 22718
+    },
+    {
+      "author": "海野 十三",
+      "title": "英本土上陸戦の前夜",
+      "chars": 36534
+    },
+    {
+      "author": "中島 敦",
+      "title": "虎狩",
+      "chars": 24339
+    },
+    {
+      "author": "夢野 久作",
+      "title": "難船小僧",
+      "chars": 21519
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "食堂",
+      "chars": 16111
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "黄金仮面",
+      "chars": 145774
+    },
+    {
+      "author": "泉 鏡花",
+      "title": "縁結び",
+      "chars": 16943
+    },
+    {
+      "author": "夢野 久作",
+      "title": "Ｓ岬西洋婦人絞殺事件",
+      "chars": 27113
+    },
+    {
+      "author": "島崎 藤村",
+      "title": "新生",
+      "chars": 338587
+    },
+    {
+      "author": "森 鴎外",
+      "title": "雁",
+      "chars": 74446
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "黄金豹",
+      "chars": 78288
+    },
+    {
+      "author": "海野 十三",
+      "title": "恐しき通夜",
+      "chars": 15245
+    },
+    {
+      "author": "中島 敦",
+      "title": "光と風と夢",
+      "chars": 79573
+    },
+    {
+      "author": "坂口 安吾",
+      "title": "安吾人生案内",
+      "chars": 17206
+    },
+    {
+      "author": "夏目 漱石",
+      "title": "草枕",
+      "chars": 85594
+    },
+    {
+      "author": "宮沢 賢治",
+      "title": "風野又三郎",
+      "chars": 32000
+    },
+    {
+      "author": "江戸川 乱歩",
+      "title": "押絵と旅する男",
+      "chars": 17518
+    }
+  ]
+}

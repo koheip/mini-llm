@@ -1,0 +1,312 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "torch_version": "2.11.0+cu128",
+  "corpus": {
+    "works": 72,
+    "total_chars": 4003407,
+    "train_chars": 3603407,
+    "val_chars": 400000,
+    "bpe_vocab": 4096,
+    "chars_per_token": 1.51
+  },
+  "summary": {
+    "small_data_dense_3m": {
+      "val_token_loss": 5.9197,
+      "val_token_ppl": 372.32,
+      "val_bpc": 5.6562,
+      "val_char_ppl": 50.43,
+      "train_time_sec": 13.8,
+      "total_params": 4065536,
+      "active_params": 4065536
+    },
+    "large_data_dense_3m": {
+      "val_token_loss": 4.5905,
+      "val_token_ppl": 98.54,
+      "val_bpc": 4.3861,
+      "val_char_ppl": 20.91,
+      "train_time_sec": 36.1,
+      "total_params": 4065536,
+      "active_params": 4065536
+    },
+    "large_data_moe_11m": {
+      "val_token_loss": 4.4529,
+      "val_token_ppl": 85.87,
+      "val_bpc": 4.2546,
+      "val_char_ppl": 19.09,
+      "train_time_sec": 113.5,
+      "total_params": 11151616,
+      "active_params": 4073728
+    },
+    "flagship_llama3_15m": {
+      "val_token_loss": 4.3565,
+      "val_token_ppl": 77.99,
+      "val_bpc": 4.1625,
+      "val_char_ppl": 17.91,
+      "train_time_sec": 131.5,
+      "total_params": 15341952,
+      "active_params": 15341952
+    }
+  },
+  "moe_reversal_gain": {
+    "bpc_reduction": 0.1315,
+    "char_ppl_reduction": 1.82
+  },
+  "history": {
+    "small_data_dense_3m": [
+      {
+        "step": 1,
+        "tokens_seen_m": 0.01,
+        "train_loss": 8.3663,
+        "val_token_loss": 8.3619,
+        "val_token_ppl": 4280.95,
+        "val_bpc": 7.9896,
+        "val_char_ppl": 254.16
+      },
+      {
+        "step": 150,
+        "tokens_seen_m": 1.23,
+        "train_loss": 6.5181,
+        "val_token_loss": 6.6721,
+        "val_token_ppl": 790.07,
+        "val_bpc": 6.375,
+        "val_char_ppl": 83.0
+      },
+      {
+        "step": 300,
+        "tokens_seen_m": 2.46,
+        "train_loss": 5.0757,
+        "val_token_loss": 5.9548,
+        "val_token_ppl": 385.6,
+        "val_bpc": 5.6896,
+        "val_char_ppl": 51.61
+      },
+      {
+        "step": 450,
+        "tokens_seen_m": 3.69,
+        "train_loss": 4.0627,
+        "val_token_loss": 5.9197,
+        "val_token_ppl": 372.32,
+        "val_bpc": 5.6562,
+        "val_char_ppl": 50.43
+      },
+      {
+        "step": 600,
+        "tokens_seen_m": 4.92,
+        "train_loss": 3.4203,
+        "val_token_loss": 6.0085,
+        "val_token_ppl": 406.87,
+        "val_bpc": 5.7409,
+        "val_char_ppl": 53.48
+      },
+      {
+        "step": 750,
+        "tokens_seen_m": 6.14,
+        "train_loss": 3.1796,
+        "val_token_loss": 6.0755,
+        "val_token_ppl": 435.05,
+        "val_bpc": 5.8049,
+        "val_char_ppl": 55.91
+      }
+    ],
+    "large_data_dense_3m": [
+      {
+        "step": 1,
+        "tokens_seen_m": 0.02,
+        "train_loss": 8.3602,
+        "val_token_loss": 8.3622,
+        "val_token_ppl": 4282.08,
+        "val_bpc": 7.9898,
+        "val_char_ppl": 254.2
+      },
+      {
+        "step": 175,
+        "tokens_seen_m": 2.87,
+        "train_loss": 6.3816,
+        "val_token_loss": 6.3637,
+        "val_token_ppl": 580.38,
+        "val_bpc": 6.0803,
+        "val_char_ppl": 67.66
+      },
+      {
+        "step": 350,
+        "tokens_seen_m": 5.73,
+        "train_loss": 5.2844,
+        "val_token_loss": 5.2683,
+        "val_token_ppl": 194.08,
+        "val_bpc": 5.0337,
+        "val_char_ppl": 32.76
+      },
+      {
+        "step": 525,
+        "tokens_seen_m": 8.6,
+        "train_loss": 4.8948,
+        "val_token_loss": 4.9017,
+        "val_token_ppl": 134.52,
+        "val_bpc": 4.6835,
+        "val_char_ppl": 25.7
+      },
+      {
+        "step": 700,
+        "tokens_seen_m": 11.47,
+        "train_loss": 4.6344,
+        "val_token_loss": 4.7315,
+        "val_token_ppl": 113.47,
+        "val_bpc": 4.5208,
+        "val_char_ppl": 22.96
+      },
+      {
+        "step": 875,
+        "tokens_seen_m": 14.34,
+        "train_loss": 4.5534,
+        "val_token_loss": 4.6365,
+        "val_token_ppl": 103.18,
+        "val_bpc": 4.4301,
+        "val_char_ppl": 21.56
+      },
+      {
+        "step": 1050,
+        "tokens_seen_m": 17.2,
+        "train_loss": 4.514,
+        "val_token_loss": 4.5905,
+        "val_token_ppl": 98.54,
+        "val_bpc": 4.3861,
+        "val_char_ppl": 20.91
+      }
+    ],
+    "large_data_moe_11m": [
+      {
+        "step": 1,
+        "tokens_seen_m": 0.02,
+        "train_loss": 8.3683,
+        "val_token_loss": 8.3627,
+        "val_token_ppl": 4284.21,
+        "val_bpc": 7.9903,
+        "val_char_ppl": 254.29
+      },
+      {
+        "step": 175,
+        "tokens_seen_m": 2.87,
+        "train_loss": 5.9715,
+        "val_token_loss": 5.9448,
+        "val_token_ppl": 381.77,
+        "val_bpc": 5.6801,
+        "val_char_ppl": 51.27
+      },
+      {
+        "step": 350,
+        "tokens_seen_m": 5.73,
+        "train_loss": 5.0296,
+        "val_token_loss": 5.0352,
+        "val_token_ppl": 153.73,
+        "val_bpc": 4.811,
+        "val_char_ppl": 28.07
+      },
+      {
+        "step": 525,
+        "tokens_seen_m": 8.6,
+        "train_loss": 4.6159,
+        "val_token_loss": 4.7469,
+        "val_token_ppl": 115.22,
+        "val_bpc": 4.5355,
+        "val_char_ppl": 23.19
+      },
+      {
+        "step": 700,
+        "tokens_seen_m": 11.47,
+        "train_loss": 4.4012,
+        "val_token_loss": 4.5841,
+        "val_token_ppl": 97.92,
+        "val_bpc": 4.38,
+        "val_char_ppl": 20.82
+      },
+      {
+        "step": 875,
+        "tokens_seen_m": 14.34,
+        "train_loss": 4.3294,
+        "val_token_loss": 4.4966,
+        "val_token_ppl": 89.71,
+        "val_bpc": 4.2964,
+        "val_char_ppl": 19.65
+      },
+      {
+        "step": 1050,
+        "tokens_seen_m": 17.2,
+        "train_loss": 4.1875,
+        "val_token_loss": 4.4529,
+        "val_token_ppl": 85.87,
+        "val_bpc": 4.2546,
+        "val_char_ppl": 19.09
+      }
+    ],
+    "flagship_llama3_15m": [
+      {
+        "step": 1,
+        "tokens_seen_m": 0.02,
+        "train_loss": 8.3946,
+        "val_token_loss": 8.3876,
+        "val_token_ppl": 4392.39,
+        "val_bpc": 8.0141,
+        "val_char_ppl": 258.52
+      },
+      {
+        "step": 250,
+        "tokens_seen_m": 4.1,
+        "train_loss": 6.0919,
+        "val_token_loss": 6.087,
+        "val_token_ppl": 440.1,
+        "val_bpc": 5.816,
+        "val_char_ppl": 56.33
+      },
+      {
+        "step": 500,
+        "tokens_seen_m": 8.19,
+        "train_loss": 5.1018,
+        "val_token_loss": 5.1211,
+        "val_token_ppl": 167.51,
+        "val_bpc": 4.893,
+        "val_char_ppl": 29.71
+      },
+      {
+        "step": 750,
+        "tokens_seen_m": 12.29,
+        "train_loss": 4.6463,
+        "val_token_loss": 4.7043,
+        "val_token_ppl": 110.42,
+        "val_bpc": 4.4948,
+        "val_char_ppl": 22.55
+      },
+      {
+        "step": 1000,
+        "tokens_seen_m": 16.38,
+        "train_loss": 4.2884,
+        "val_token_loss": 4.5038,
+        "val_token_ppl": 90.36,
+        "val_bpc": 4.3033,
+        "val_char_ppl": 19.74
+      },
+      {
+        "step": 1250,
+        "tokens_seen_m": 20.48,
+        "train_loss": 4.1199,
+        "val_token_loss": 4.3977,
+        "val_token_ppl": 81.27,
+        "val_bpc": 4.2019,
+        "val_char_ppl": 18.4
+      },
+      {
+        "step": 1500,
+        "tokens_seen_m": 24.58,
+        "train_loss": 3.9634,
+        "val_token_loss": 4.3565,
+        "val_token_ppl": 77.99,
+        "val_bpc": 4.1625,
+        "val_char_ppl": 17.91
+      }
+    ]
+  },
+  "generations_15m": {
+    "私はその人を常に先生と": "私はその人を常に先生と二人連れられていたのだ。\n「ああ、厳重に発見したのだ」\n　彼は何だか自分でも分らないように思えた。\n「大丈夫だ。あなたはあなたがそんなことをよく知っているのだよ。僕はこう思って、お父うさんを見ているのだ。お前は僕にそんなことを言うのだ。今から何しろ、僕がどうしてこんなことを言わないでいるんだ。僕も僕らの僕に宜しいことはなかったか。それとも私に",
+    "夜更けの暗い路地を歩きながら、男はふと足を止めた。": "夜更けの暗い路地を歩きながら、男はふと足を止めた。そしてそのあとを迎えた。「ああ、厳重に発見したのだ」と答えた。\n「何事か分っていられたかどうか。僕がどうしてあの山の中から逃げ出すのですか。僕もそれを待っていたのですか」\n　波越警部が叫んだ。\n「あなたはどうしたのですか」\n　新一も黙りこくって、二人は書生のうしろを振返らした。その木戸が暗闇の中に消えて、いきなり",
+    "「それは本当なのですか」と女は静かに尋ねた。": "「それは本当なのですか」と女は静かに尋ねた。「あなたはそんなことを聞いております。それは一体どうです。わたくしは決してあなた方のものに好意を守るのですが、彼は、わたくしはあなたをあなたが彼女の弟子と結婚することは出来まいなのです。\n姉。あなたがわたくしをご存じはしません。今から何事にも申しますように。わたくしは書いていらっしゃるのですか。それがあなたを御存じになりませんの。あなたはあなたの推"
+  }
+}

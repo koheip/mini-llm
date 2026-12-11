@@ -250,32 +250,68 @@ $$
 
 ---
 
-## 9. 総合考察：RSIにおける「検証可能性と正則化の双対性」
+## 9. 実験G：400万文字日本語スケーリング則実証・Sparse MoE 逆転・1,534万パラメータ本気版 Mini-Llama3-JA
 
-本研究の3つの実験結果を俯瞰することで、自己改善型LLMの設計における統一的な原理が浮かび上がる：
+### 9.1 実験設計：データ規模・スパース容量・モデル規模の3軸分離検証
 
-| RSIの適用領域 | 報酬信号の性質 | 主なリスク | 本研究で実証された最適解 |
-| :--- | :--- | :--- | :--- |
-| **自由生成・対話領域（実験A・B）** | 不完全・代理報酬（流暢さ・主観評価） | **モデル崩壊・報酬ハッキング**（見かけのスコア上昇と引き換えに多様性・汎化が崩壊） | **Forward-KL ($T=1.0$) 自己蒸留アンカー**により語彙の裾野と本来の言語分布を保護（崩壊99.1%抑制） |
-| **推論・計算領域（実験C）** | 厳密検証可能報酬（Verifiable Reward） | **探索スパース性・過学習**（初期精度が低く正解に辿り着きにくい） | **CoT途中式＋高温Best-of-$K$探索＋世代ごとのフレッシュ再学習**により創発的セルフ・カリキュラムを誘発（$7.8\% \to 86.0\%$） |
+実験Fで確認された「22万文字の小規模コーパスでは Sparse MoE が過学習により最終 BPC で Dense にわずかに劣後する」というスケーリング仮説を検証するため、青空文庫公式カタログから著作権保護期間満了・新字新仮名の代表的名作 **72作品・計4,003,407文字（ユニーク4,736文字、従来の約16倍）** を自動収集・整形した（[aozora_large_meta.json](aozora_large_meta.json)）。全作品を5,000文字チャンク単位で学習90%（3,603,407文字）／未知検証10%（400,000文字）に厳密分割し、ヒープ＋双方向連結リストによる高速実装で **4,096語彙の自作 Byte-BPE**（学習 **3.46秒**、全400万文字エンコード **6.2秒**、圧縮率 $1.516\text{ 文字/トークン}$、文脈長 `block_size=256` $\approx$ 約386日本語文字）を構築した（[scaling_15m_experiment.py](scaling_15m_experiment.py)）。
 
-さらに本研究では、これらすべての学習済みモデルをブラウザから直接操作・観察できる統合ローカルWeb UI（[web_ui.py](web_ui.py)）を構築し、テーマCの思考モデルが3桁の計算問題を1文字ずつリアルタイムに `<思考>` しながら確信度付きで解く様子をインタラクティブに可視化可能とした。
+同一の未知40万文字検証セット上で、以下の4条件を BF16 AMP + SDPA（RTX 4070 Ti）で比較した：
+1. **① 小データ（25万文字均等抽出）× Dense Llama 3（4.07M）**: 従来の小データ条件を全作家均等サンプルで純粋再現。
+2. **② 大データ（360万文字・14.4倍）× Dense Llama 3（4.07M）**: モデルを完全固定した純粋なデータ・スケーリング比較。
+3. **③ 大データ × Sparse MoE（8 Experts Top-2, 総 11.15M / 稼働 4.07M）**: ②と**同一の稼働パラメータ（ISO-FLOPs）**で総知識容量のみを2.74倍へ拡張し、大データでの MoE 逆転を検証。
+4. **④ フラッグシップ本気版 `Mini-Llama3-JA-15M`（15.34M / 8層 / 384次元 / GQA 6:2 / SwiGLU 1152）**: 本プロジェクト最大規模の日本語基盤モデル。
+
+### 9.2 定量結果と「Sparse MoE スケーリング逆転」の実証
+
+![図7：実験G 400万文字日本語コーパスによるスケーリング曲線とSparse MoE逆転実証](figures/fig7_scaling_15m.png)
+
+| モデル / 条件 | 学習データ | 総パラメータ | 稼働パラメータ | 最良 BPC ↓ | 文字換算 PPL ↓ | 学習時間 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **① 小データ Dense 4.07M** | 25万文字 | 4,065,536 | 4,065,536 | 5.6562 | 50.43 | 13.8秒 |
+| **② 大データ Dense 4.07M** | 360万文字 | 4,065,536 | 4,065,536 | 4.3861 | **20.91** | 36.1秒 |
+| **🧠 ③ 大データ Sparse MoE (ISO-FLOPs)** | 360万文字 | 11,151,616 | **4,073,728** | **4.2546** | **19.09** | 113.5秒 |
+| **🏆 ④ 本気版 `Mini-Llama3-JA-15M`** | 360万文字 | **15,341,952** | 15,341,952 | **4.1625** | **17.91** | 131.5秒 |
+
+- **発見G-1（データ・スケーリング則による過学習の完全解消）**: 同一4.07Mモデルでも、25万文字では 3.7M トークン地点（PPL $50.43$）で過学習に転じたのに対し、14.4倍の360万文字では過学習せずに単調減少し **`PPL 20.91`（$-58.5\%$低減）** を達成した。
+- **発見G-2（実験F → 実験G での「Sparse MoE スケーリング逆転」の決定的実証）**: 実験F（22万文字）では過学習により Dense に劣後していた Sparse MoE（$+0.107\text{ BPC}$悪化）が、360万文字の大データでは**同一4.07M稼働（ISO-FLOPs）のまま全評価時点で Dense を圧倒**し、最終 **`BPC 4.3861 → 4.2546 (-0.1315)` / `文字換算PPL 20.91 → 19.09 (-8.7%低減)`** の完全な逆転勝利を収めた。さらに同一学習トークン量（約17M tk）では、稼働4.07Mの MoE（PPL $19.09$）が4倍の稼働計算量を持つ 15.34M Dense（16.4M tk時点で PPL $19.74$）をも上回る高い計算効率を示した。
+- **発見G-3（1,534万パラメータ本気版 `Mini-Llama3-JA-15M` の長文生成品質）**: わずか131.5秒の学習で72作品・4,736種漢字混在の未知40万文字に対し最良 **`BPC 4.1625`（文字換算 `PPL 17.91`）** を達成した。KV-Cache推論による生成では、プロンプト「夜更けの暗い路地を歩きながら、男はふと足を止めた。」に対して探偵小説調の会話と情景描写（`波越警部が叫んだ`、`その木戸が暗闇の中に消えて`）を続け、「『それは本当なのですか』と女は静かに尋ねた。」に対しては自動的に女性丁寧語（`わたくし`、`いらっしゃいます`）へ切り替えるなど、文体・ジャンル・会話括弧・字下げを自律的に維持する長文日本語生成を確認した。
 
 ---
 
-## 7. 結論と今後の課題（Conclusion & Future Work）
+## 10. 総合考察：RSIにおける「検証可能性と正則化の双対性」とスケーリング構造
 
-本研究は、外部APIや巨大クラスタに一切依存せず、単一のコンシューマGPU（RTX 4070 Ti）とフルスクラッチ実装の日本語Mini-GPTのみを用いて、**①知識蒸留による1/20圧縮と67.1%の性能差回復、②10世代モデル崩壊および報酬ハッキングの再現とForward-KL自己蒸留による99.1%抑制、③検証可能報酬による思考型RSI（$7.8\% \to 86.0\%$）と創発的セルフ・カリキュラム** の三部作を定量的に実証した。
+本研究の全7実験（A〜G）を俯瞰することで、小型〜中規模LLMの設計・自己改善・スケーリングを貫く統一原理が浮かび上がる：
 
-今後の課題としては、(1) Byte-Pair Encoding（BPE）サブワードトークナイザーおよびLlama型構造（RoPE・RMSNorm・SwiGLU）への拡張、(2) 実験CのSTaR棄却サンプリングから負例も直接活用する **GRPO（Group Relative Policy Optimization）** への発展、(3) 4桁以上の乗除算・簡易Pythonコード生成といったより高難度な検証可能タスクへの適用が挙げられる。
+| 領域・実験 | 中核メカニズム | 主な失敗モード | 本研究で実証された最適解 |
+| :--- | :--- | :--- | :--- |
+| **知識蒸留（実験A）** | Teacher Soft-Targets 伝達 | 高温平坦化 ($T=2.0$)・Reverse-KL 裾野消失 | **`Forward-KL (T=1.0, α=0.5)`** により 1/20 サイズで性能差 67.1% 回復 |
+| **自由生成RSI（実験B）** | 代理報酬（流暢さ・主観評価） | **モデル崩壊・報酬ハッキング**（見かけ99.7点でPPL 698） | **`Forward-KL (T=1.0)` 自己蒸留アンカー**により崩壊 99.1% 抑制（PPL 25.45） |
+| **推論RSI＋RL（実験C・D）** | 厳密検証可能報酬（Verifiable Reward） | 探索スパース性・素GRPOの勾配枯渇とKLスパイク | **CoT STaR (86.0%) → DAPO動的選別＋Dr.GRPO不偏RL (91.6% / 難問92.4%)** |
+| **構造＆スケーリング（実験E・F・G）** | Byte-BPE・Llama 3・Sparse MoE・データ拡張 | 語彙OOV・Routing Collapse・小データ過学習 | **Llama 3＋負荷分散MoE ($\lambda=0.05$)＋400万文字拡張**で MoE逆転勝利＆15.3M PPL 17.91 |
+
+さらに本研究では、学習済みモデル群をローカルWeb UI（[web_ui.py](web_ui.py)）およびバックエンド不要の純JavaScriptブラウザ推論アプリ（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）として公開し、STaR vs Dr.GRPO の `<思考>` 対決を誰でもリアルタイムに体験・検証可能とした。
+
+---
+
+## 11. 結論と今後の展望（Conclusion & Future Work）
+
+本研究は、外部APIや大規模クラスタに一切依存せず、単一コンシューマGPU（RTX 4070 Ti）とフルスクラッチ PyTorch 実装のみを用いて、**①知識蒸留による1/20圧縮（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③検証可能報酬による思考型RSI（$7.8\% \to 86.0\%$・実験C）、④DeepSeek-R1準拠 Dr.GRPO + DAPO による $91.6\%$ 到達（実験D）、⑤自作Byte-BPE＋Llama 3 構造＆KV-Cache刷新（実験E）、⑥Sparse MoE による教師なし日本語専門分業の創発（実験F）、⑦400万文字コーパスでのスケーリング則・Sparse MoE 逆転勝利・15.3M 本気版 `Mini-Llama3-JA-15M`（実験G）** の全7実験を一貫して定量実証した。
+
+今後の展望としては、(1) 本気版 `Mini-Llama3-JA-15M` に対する日本語対話 **SFT（教師あり微調整）＋ DPO（Direct Preference Optimization）アライメント** による実用ミニ日本語チャットAIの構築、(2) 実験Dの Dr.GRPO + DAPO を4桁乗除算・簡易Pythonコード生成・論理パズル等のより高度な検証可能推論タスクへ拡張すること、(3) INT4/INT8 量子化による 15M/MoE モデルのブラウザ純JSリアルタイム推論への展開が挙げられる。
 
 ---
 
 ## 参考文献（References）
 
 1. Vaswani, A., et al. (2017). *Attention Is All You Need*. NeurIPS.
-2. Hinton, G., Vinyals, O., & Dean, J. (2015). *Distilling the Knowledge in a Neural Network*. arXiv:1503.02531.
-3. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
-4. Shumailov, I., Shumaylov, Z., Zhao, Y., Papernot, N., Anderson, R., & Gal, Y. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
-5. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
-6. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+2. Kaplan, J., et al. (2020). *Scaling Laws for Neural Language Models*. arXiv:2001.08361.
+3. Hoffmann, J., et al. (2022). *Training Compute-Optimal Large Language Models (Chinchilla)*. NeurIPS.
+4. Fedus, W., Zoph, B., & Shazeer, N. (2022). *Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity*. JMLR.
+5. Hinton, G., Vinyals, O., & Dean, J. (2015). *Distilling the Knowledge in a Neural Network*. arXiv:1503.02531.
+6. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
+7. Shumailov, I., Shumaylov, Z., Zhao, Y., Papernot, N., Anderson, R., & Gal, Y. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
+8. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
+9. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+10. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
+11. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.

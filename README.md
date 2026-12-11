@@ -6,6 +6,9 @@ library_name: pytorch
 pipeline_tag: text-generation
 tags:
   - gpt
+  - llama3
+  - moe
+  - bpe
   - transformer
   - from-scratch
   - japanese
@@ -14,12 +17,14 @@ tags:
   - model-collapse
   - reasoning
   - star
+  - grpo
+  - scaling-laws
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 知識蒸留 × モデル崩壊防止 × 思考型RSI
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 知識蒸留 × モデル崩壊防止 × 思考型RSI × Llama 3 × Sparse MoE × 15Mスケーリング実証
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT**）を実験室とし、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti）上で **現代LLM研究の3大テーマ（知識蒸留・10世代モデル崩壊防止・検証可能報酬による思考型RSI）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）を透明な実験室とし、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti）上で **現代LLM研究の主要7テーマ（知識蒸留・10世代モデル崩壊防止・思考型STaR・Dr.GRPO+DAPO強化学習・自作Byte-BPE＋Llama 3刷新・Sparse MoE専門分業・400万文字スケーリング則＆15M本気版）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -27,45 +32,45 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **デモ（ブラウザで会話）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（ブラウザだけで推論・STaR vs Dr.GRPO対決）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（15M / 11M MoE 重み含む全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全7実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 3つの実証実験と主要成果
+## 🔬 全7つの実証実験と主要成果（実験A〜G）
 
-### 1. テーマA：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
+### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
 - **`Forward-KL (T=1.0, α=0.5)`** が通常学習に対し未知検証 **ValPPL `21.78 → 20.35`（-1.43）** / **Top-1正答率 `37.41% → 38.72%`（+1.31pt）** を達成し、**先生とのPPL差の 67.1% を回復**・**学習効率 2.0倍**・**生成速度 1.73倍**。
 - 大規模語彙での高温平坦化（$T=2.0$）と Reverse-KL（MiniLLM方式）の Mode-seeking トレードオフも実測。
 
-![図1：テーマA ホワイトボックス知識蒸留アブレーション結果](figures/fig1_distillation.png)
+![図1：実験A ホワイトボックス知識蒸留アブレーション結果](figures/fig1_distillation.png)
 
 ---
 
-### 2. テーマB：10世代モデル崩壊の再現と Forward-KL 自己蒸留×RSI (`self_distill_rsi.py`)
+### 2. 実験B：10世代モデル崩壊の再現と Forward-KL 自己蒸留×RSI (`self_distill_rsi.py`)
 112万パラメータモデルを100%自己生成データ上で10世代再帰学習した比較実験：
 - **① 素の再帰学習（Naive）**: 未知人間テキストの ValPPL が `19.25 → 689.77`（35.8倍）へ指数爆発し、語彙の44.6%が絶滅（*Nature* 2024の再現）。
 - **② 素のRSI（Best-of-3・KLなし）**: 見かけの自己評価スコアは **`99.69点`（最高値）** なのに、裏側では **ValPPL `697.62`**・**Distinct-3 `20.33%`** へと崩壊する **報酬ハッキング（Goodhartの法則）** を発見。
-- **③ 提案手法（自己蒸留×RSI）**: テーマAで見つけた `Forward-KL (T=1.0)` を自己蒸留アンカーに組み込むことで、10世代後も **ValPPL `25.45`（崩壊を 99.1% 抑制）**・**Distinct-3 `48.05%`（2.36倍維持）** の定常安定を実現。
+- **③ 提案手法（自己蒸留×RSI）**: 実験Aで見つけた `Forward-KL (T=1.0)` を自己蒸留アンカーに組み込むことで、10世代後も **ValPPL `25.45`（崩壊を 99.1% 抑制）**・**Distinct-3 `48.05%`（2.36倍維持）** の定常安定を実現。
 
-![図2：テーマB 10世代モデル崩壊の再現と自己蒸留×RSIによる防止効果](figures/fig2_model_collapse_rsi.png)
+![図2：実験B 10世代モデル崩壊の再現と自己蒸留×RSIによる防止効果](figures/fig2_model_collapse_rsi.png)
 
 ---
 
-### 3. テーマC：検証可能報酬による思考型RSI — ミニSTaR / DeepSeek-R1風 (`reasoning_rsi.py`)
+### 3. 実験C：検証可能報酬による思考型RSI — ミニSTaR / DeepSeek-R1風 (`reasoning_rsi.py`)
 繰り上がり・繰り下がりを含む3桁加減算において、人間が教えた途中式（`<思考>...</思考>`）わずか **220問のみ** から6世代の自己探索（Python厳密自動検証）を実行：
 - 完全未知の500問に対する正答率が、思考なしモデル **`0.40%`**・RSI前（Gen 0）**`7.80%`** から、追加人間データ0問のまま Gen 6 で **`86.00%`（+78.20pt / 11倍）** へ飛躍（RTX 4070 Tiで62.9秒）。
 - 難易度を教えていないのに **易（繰上0回）→ 中（1回）→ 難（2回連続: `6.8% → 82.2%`）** の順に開眼する **創発的セルフ・カリキュラム** を観測。
 
-![図3：テーマC 検証可能報酬による思考型RSI](figures/fig3_reasoning_rsi.png)
+![図3：実験C 検証可能報酬による思考型RSI](figures/fig3_reasoning_rsi.png)
 
 ---
 
 ### 4. 実験D：本家 DeepSeek-R1 の核心「Dr.GRPO + DAPO」強化学習 vs STaR (`grpo_reasoning.py`)
-テーマCの STaR（`86.0%`）に、フレッシュ20,000問プールからの **DAPO Dynamic Frontier Sampling** と **Dr.GRPO 不偏アドバンテージ ($A = r - \bar{r}$)** によるオンライン強化学習（300ラウンド・170秒）を適用：
+実験Cの STaR（`86.0%`）に、フレッシュ20,000問プールからの **DAPO Dynamic Frontier Sampling** と **Dr.GRPO 不偏アドバンテージ ($A = r - \bar{r}$)** によるオンライン強化学習（300ラウンド・170秒）を適用：
 - 未知500問正答率が **`86.00% → 91.60%`（エラー率 40.0% 削減）** へ到達。
 - 最難関の2回連続繰上/借が **`82.2% → 92.4%`（+10.2pt）** と急伸し、STaRが誤答した `901-456=445`・`500-247=253` を含む注目エッジケースを **6/6 完全克服**。
 - 素のGRPOの停滞（有効群 3/40・KLスパイク）と、Gen 0 からの純RL（`7.6% → 11.0%`）に対する Cold-Start SFT + RL の優位性も実証。
@@ -92,8 +97,15 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ![図6：実験F Sparse MoE の負荷分散効果と日本語専門分業マップ](figures/fig6_moe_specialization.png)
 
+---
 
+### 7. 実験G：400万文字日本語スケーリング則実証・Sparse MoE逆転・1,534万パラメータ本気版 `Mini-Llama3-JA-15M` (`scaling_15m_experiment.py`)
+青空文庫の著作権切れ名作 **72作品・4,003,407文字（従来の約16倍・ユニーク4,736字）** と自作 **4,096語彙 Byte-BPE（学習3.46秒・実質文脈386文字）** を用い、未知40万文字上でデータ規模・Sparse MoE・モデル規模の3軸スケーリング則を実証：
+- **データ14.4倍スケーリング**: 同一 4.07M Dense Llama 3 でも、小データ（25万字）の過学習 `PPL 50.43`（BPC `5.6562`）から、大データ（360万字）で **`PPL 20.91`（BPC `4.3861` / -58.5%低減）** へ劇的に改善。
+- **Sparse MoE の「スケーリング逆転」を完全実証**: 実験Fの小データでは過学習負け（`+0.107 BPC`）だった Sparse MoE（総 11.15M / 稼働 4.07M = Denseと同一計算量）が、大データでは全ステップで Dense を圧倒し **`BPC 4.3861 → 4.2546 (-0.1315)` / `文字換算PPL 20.91 → 19.09 (-8.7%低減)`** の大逆転勝利！
+- **フラッグシップ `Mini-Llama3-JA-15M`（15,341,952パラメータ / 8層 / 384次元 / GQA 6:2 / SwiGLU 1152）**: RTX 4070 Ti 上でわずか **131.5秒** の学習で最良 **`BPC 4.1625`（文字換算 `PPL 17.91`）** を達成し、文体・ジャンル（探偵小説調・女性丁寧語・会話括弧・字下げ）を自律的に使い分ける長文日本語生成を実現。
 
+![図7：実験G 400万文字日本語スケーリング曲線＆Sparse MoE逆転実証](figures/fig7_scaling_15m.png)
 
 ---
 
@@ -105,7 +117,7 @@ python web_ui.py
 ```
 
 起動すると `http://localhost:8765` が自動で開き、2つのモードを切り替えられます：
-1. **🧠 思考型RSI（3桁計算）モード**: 任意の3桁の足し算・引き算（またはランダム難問）を出題すると、Gen 6モデル（80.9万パラメータ）が **1文字ずつリアルタイムに `<思考>1位:... 10位:... 100位:...</思考>` と考えながら解く様子** と各文字の確信度、Python自動正誤判定をライブ表示します。
+1. **🧠 思考型RSI（3桁計算）モード**: 任意の3桁の足し算・引き算（またはランダム難問）を出題すると、モデルが **1文字ずつリアルタイムに `<思考>1位:... 10位:... 100位:...</思考>` と考えながら解く様子** と各文字の確信度、Python自動正誤判定をライブ表示します。
 2. **💬 日本語チャット & 会話RSIモード**: 自作チャットモデルとの対話、最初の1文字目の予測確率トップ5可視化、ブラウザ上での学習データ編集＆再学習、ワンクリック会話RSIを実行できます。
 
 ---
@@ -120,16 +132,18 @@ pip install -r requirements.txt
 python mini_gpt.py
 python chat_gpt.py --chat
 
-# テーマA：ホワイトボックス知識蒸留アブレーション
+# 実験A〜C：知識蒸留 / 10世代モデル崩壊＆自己蒸留RSI / 思考型RSI(ミニSTaR)
 python distill_experiment.py
-
-# テーマB：10世代モデル崩壊＆自己蒸留RSI実験
 python self_distill_rsi.py
-
-# テーマC：思考型RSI（ミニSTaR / 3桁加減算）
 python reasoning_rsi.py
 
-# 論文用グラフ3枚の再生成
+# 実験D〜G：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字スケーリング＆15M本気版
+python grpo_reasoning.py
+python llama3_bpe_experiment.py
+python moe_experiment.py
+python scaling_15m_experiment.py
+
+# 論文用グラフ（図1〜図3）の再生成
 python generate_figures.py
 ```
 
@@ -139,25 +153,28 @@ python generate_figures.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` | **統合研究論文（完全版）**: テーマA・B・Cの数理定式化・定量表・グラフ3枚・考察 |
-| `figures/fig1_distillation.png` | 図1：テーマA 知識蒸留アブレーション結果 |
-| `figures/fig2_model_collapse_rsi.png` | 図2：テーマB 10世代モデル崩壊＆自己蒸留RSI比較 |
-| `figures/fig3_reasoning_rsi.png` | 図3：テーマC 思考型RSI＆創発的セルフ・カリキュラム |
-| `distill_experiment.py` / `distill_results.json` | テーマA 知識蒸留スクリプト＆全定量ログ |
-| `self_distill_rsi.py` / `self_distill_rsi_results.json` | テーマB 10世代モデル崩壊＆自己蒸留RSIスクリプト＆ログ |
-| `reasoning_rsi.py` / `reasoning_rsi_results.json` | テーマC 思考型RSIスクリプト＆全6世代ログ |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全7実験・完全版）**: 実験A〜Gの数理定式化・定量表・図1〜図7・総合考察（日本語／英語） |
+| `scaling_15m_experiment.py` / `scaling_15m_results.json` | **実験G**: 400万文字スケーリング則＆Sparse MoE逆転＆15.3M本気版スクリプト＆全ログ |
+| `bpe_4096_tokenizer.json` / `aozora_large_meta.json` | **実験G**: 自作4,096語彙 Byte-BPE トークナイザー ＆ 青空文庫72作品メタデータ |
+| `mini_llama3_ja_15m.pt` / `mini_llama3_moe_11m.pt` | **実験G 学習済みモデル（FP16・Hugging Face Hub公開）**: フラッグシップ15.34M（32.3MB）＆ 11.15M Sparse MoE（23.3MB） |
+| `figures/fig7_scaling_15m.png` | 図7：実験G スケーリング学習曲線＆Sparse MoE逆転実証 |
 | `moe_experiment.py` / `moe_results.json` / `llama3_moe_model.pt` | **実験F**: Sparse MoE (8 Experts Top-2 + Load-Balancing) 実装＆モデル（2.84M総/1.07M稼働） |
 | `figures/fig6_moe_specialization.png` | 図6：実験F Sparse MoE 負荷分散＆日本語専門分業ヒートマップ |
 | `llama3_bpe_experiment.py` / `bpe_tokenizer.json` / `llama3_bpe_model.pt` | **実験E**: 自作 Byte-BPE + Llama 3 (RMSNorm/RoPE/SwiGLU/GQA/KV-Cache) 実装＆モデル |
 | `figures/fig5_llama3_bpe.png` | 図5：実験E Llama 3 + Byte-BPE vs 旧GPT-2 BPC＆KV-Cache比較 |
 | `grpo_reasoning.py` / `grpo_results.json` / `grpo_star_model.pt` | **実験D**: DeepSeek-R1準拠 Dr.GRPO + DAPO 強化学習スクリプト・ログ・最強モデル（91.6% / 難問92.4%） |
 | `figures/fig4_grpo_vs_star.png` | 図4：実験D Dr.GRPO + DAPO vs STaR 比較結果 |
-| `reasoning_rsi_model.pt` | テーマC 学習済み思考型RSIモデル（Gen 6 / 809Kパラメータ） |
-| `student_distilled.pt` / `student_baseline.pt` | テーマA 蒸留済み＆通常学習 266K生徒モデル（各1.03MB） |
+| `reasoning_rsi.py` / `reasoning_rsi_results.json` / `reasoning_rsi_model.pt` | **実験C**: 思考型RSI（ミニSTaR）スクリプト・ログ・Gen 6モデル（809K） |
+| `figures/fig3_reasoning_rsi.png` | 図3：実験C 思考型RSI＆創発的セルフ・カリキュラム |
+| `self_distill_rsi.py` / `self_distill_rsi_results.json` | **実験B**: 10世代モデル崩壊＆自己蒸留RSIスクリプト＆ログ |
+| `figures/fig2_model_collapse_rsi.png` | 図2：実験B 10世代モデル崩壊＆自己蒸留RSI比較 |
+| `distill_experiment.py` / `distill_results.json` | **実験A**: ホワイトボックス知識蒸留スクリプト＆全定量ログ |
+| `figures/fig1_distillation.png` | 図1：実験A 知識蒸留アブレーション結果 |
+| `student_distilled.pt` / `student_baseline.pt` | **実験A**: 蒸留済み＆通常学習 266K生徒モデル（各1.03MB） |
 | `web_ui.py` / `start_webui.bat` | リアルタイム `<思考>` モード＋日本語チャット統合ローカルWeb UI |
 | `mini_gpt.py` / `chat_gpt.py` / `rsi_gpt.py` | 基礎ミニGPT・会話モデル・会話RSIスクリプト |
 | `aozora_corpus.txt` / `chat_data.txt` / `sample_data.txt` | 学習用日本語コーパス（青空文庫・会話データ） |
-| `generate_figures.py` | JSON実験ログから論文用PNGグラフ3枚を生成するスクリプト |
+| `generate_figures.py` | JSON実験ログから論文用PNGグラフを生成するスクリプト |
 
 ---
 

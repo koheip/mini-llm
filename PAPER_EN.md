@@ -198,21 +198,48 @@ Replacing each Dense Llama 3 FFN (`ffn_dim=384`, 1.07M active/total) with **8 Ex
 
 ---
 
-## 9. Synthesis & Conclusion
+## 9. Experiment G: 4M-Character Japanese Scaling Law, Sparse MoE Reversal & Flagship Mini-Llama3-JA-15M
 
-Combining Experiments A, B, and C reveals the **Verification–Regularization Duality of RSI**:
-- Under **imperfect heuristic rewards** (open-ended text/dialogue), unregularized RSI falls prey to Reward Hacking and Model Collapse, requiring **mode-covering `Forward-KL (T=1.0)` self-distillation** to preserve distribution support.
-- Under **exact verifiable rewards** (arithmetic/code/logic), high-temperature CoT exploration with fresh generational retraining triggers an **Emergent Self-Curriculum**, boosting generalization over $11\times$ with zero additional human labels.
+### 9.1 Controlled 3-Axis Scaling Setup
+Experiment F observed that on a small 220K-character corpus, a 2.84M-parameter Sparse MoE overfits and slightly trails Dense on final BPC ($+0.107\text{ BPC}$). To test the scaling-reversal hypothesis, we collected **72 public-domain classic Japanese works totaling 4,003,407 characters** across 15 authors ($4{,}736$ unique characters, $\approx 16\times$ larger than Experiments A–F; `aozora_large_meta.json`), split strictly 90% train (3,603,407 chars) / 10% unseen validation (400,000 chars) in 5,000-character blocks. Using a heap-accelerated from-scratch **4,096-vocab Byte-BPE tokenizer** (trained in **3.46s**, encoding 4M chars in **6.2s**, $1.516\text{ chars/token}$, effective context `block_size=256` $\approx 386$ Japanese characters; `scaling_15m_experiment.py`), we compared four controlled models on the identical 400K unseen validation split:
 
-All trained models (exported to Float16 binaries of 0.51–1.54 MB) run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo.
+![Figure 7: Experiment G 4M-Character Scaling Curves & Sparse MoE Scaling Reversal](figures/fig7_scaling_15m.png)
+
+| Model / Condition | Train Data | Total Params | Active Params | Best BPC ↓ | Char-Equiv PPL ↓ | Train Time |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **① Small-Data Dense 4.07M** | 250K chars | 4,065,536 | 4,065,536 | 5.6562 | 50.43 | 13.8s |
+| **② Large-Data Dense 4.07M** | 3.60M chars | 4,065,536 | 4,065,536 | 4.3861 | **20.91** | 36.1s |
+| **🧠 ③ Large-Data Sparse MoE (ISO-FLOPs)** | 3.60M chars | 11,151,616 | **4,073,728** | **4.2546** | **19.09** | 113.5s |
+| **🏆 ④ Flagship `Mini-Llama3-JA-15M`** | 3.60M chars | **15,341,952** | 15,341,952 | **4.1625** | **17.91** | 131.5s |
+
+### 9.2 Key Findings
+- **Data Scaling Eliminates Overfitting (① → ②)**: On the identical 4.07M Dense Llama 3 model, scaling uniform multi-author training data by $14.4\times$ (250K → 3.60M chars) eliminates the U-shaped overfitting curve (peaking at `PPL 50.43` then rising to `55.91`) and slashes unseen Char-Equiv PPL by **$-58.5\%$** (`50.43 → 20.91`).
+- **Decisive Sparse MoE Scaling Reversal at ISO-FLOPs (② vs. ③)**: Whereas Sparse MoE lost to Dense under small data in Experiment F (`+0.107 BPC`), on 3.60M characters the **11.15M total / 4.07M active Sparse MoE dominates Dense 4.07M at every single checkpoint** with zero extra active compute, achieving **`BPC 4.3861 → 4.2546 (-0.1315)`** and **`Char-Equiv PPL 20.91 → 19.09 (-8.7%)`**. Notably, at 17.2M tokens seen, the 4.07M-active MoE (`PPL 19.09`) even outperforms the $3.8\times$-larger 15.34M Dense model at 16.4M tokens (`PPL 19.74`).
+- **Flagship `Mini-Llama3-JA-15M` (15.34M, 8L / 384d / GQA 6:2 / SwiGLU 1152)**: Trained in just **131.5 seconds** on a single RTX 4070 Ti, it achieves the best generalization across all 72 works (**`BPC 4.1625` / `Char-Equiv PPL 17.91`**) and exhibits zero-shot genre/register adaptation—continuing detective-mystery prompts with coherent dialogue and scene transitions and automatically switching to polite feminine Japanese prose (`わたくし`, `いらっしゃいます`) for female dialogue prompts.
+
+---
+
+## 10. Synthesis & Conclusion
+
+Across all seven from-scratch experiments (A–G) on a single RTX 4070 Ti, three overarching principles emerge:
+- **Verification–Regularization Duality of RSI (Exp A–D)**: Under **imperfect proxy rewards**, unregularized RSI succumbs to Reward Hacking and Model Collapse, requiring mode-covering **`Forward-KL (T=1.0)` self-distillation** (`99.1%` collapse suppression). Under **exact verifiable rewards**, high-temperature CoT self-play (STaR: `7.8% → 86.0%`) followed by **DAPO Dynamic Frontier Sampling + Dr.GRPO** online RL drives unseen 3-digit reasoning to **`91.6%` (`92.4%` on Hard 2-carry)**.
+- **Architecture & Sparsity Modernization (Exp E–F)**: Replacing 2019 GPT-2 with from-scratch **Byte-BPE + Llama 3 (`RMSNorm + RoPE + SwiGLU + GQA + KV-Cache`)** enables a $1/5$-size 1.06M model to outperform a 5.4M GPT-2 Teacher, while Switch-balanced **Sparse MoE** prevents 11.8× Routing Collapse and spontaneously induces unsupervised Japanese script/syntax specialization.
+- **Data & MoE Scaling Reversal (Exp G)**: Scaling from 250K to 4.0M characters reverses Sparse MoE's small-data disadvantage into a decisive ISO-FLOPs victory (`PPL 20.91 → 19.09`), culminating in our 15.34M-parameter flagship **`Mini-Llama3-JA-15M`** (`PPL 17.91` in 131.5s).
+
+Interactive Float16-quantized models run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo, and all FP16 weights (including `mini_llama3_ja_15m.pt` and `mini_llama3_moe_11m.pt`) are released under the MIT license on Hugging Face Hub.
 
 ---
 
 ## References
 
 1. Vaswani, A., et al. (2017). *Attention Is All You Need*. NeurIPS.
-2. Hinton, G., Vinyals, O., & Dean, J. (2015). *Distilling the Knowledge in a Neural Network*. arXiv:1503.02531.
-3. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
-4. Shumailov, I., et al. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
-5. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
-6. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+2. Kaplan, J., et al. (2020). *Scaling Laws for Neural Language Models*. arXiv:2001.08361.
+3. Hoffmann, J., et al. (2022). *Training Compute-Optimal Large Language Models (Chinchilla)*. NeurIPS.
+4. Fedus, W., Zoph, B., & Shazeer, N. (2022). *Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity*. JMLR.
+5. Hinton, G., Vinyals, O., & Dean, J. (2015). *Distilling the Knowledge in a Neural Network*. arXiv:1503.02531.
+6. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
+7. Shumailov, I., et al. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
+8. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
+9. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+10. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
+11. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
