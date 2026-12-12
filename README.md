@@ -26,12 +26,15 @@ tags:
   - mamba
   - state-space-models
   - diffusion-llm
+  - vlm
+  - multimodal
+  - llava
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代＆ポストTransformer全工程コンプリート（全11実験 A〜K：知識蒸留・崩壊防止・STaR・Dr.GRPO・Llama 3・MoE・15M・SFT＋DPO・7B QLoRA・多桁掛け算＆Python生成・Mamba-2 / Hybrid / 拡散LLM対決）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × ポストTransformer × 視覚VLM 全12実験コンプリート（実験A〜L）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 LLM（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLMからポストTransformerまでを網羅する11個の実証実験（実験A〜K）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM・ポストTransformer・マルチモーダル視覚VLMを網羅する全12実験（実験A〜L）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -39,14 +42,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（Pure JS ブラウザ内推論：STaR vs Dr.GRPO対決・INT8 15M Llama 3チャット・Sparse MoE専門分業ライブ・🌀 拡散LLM 並列ノイズ除去＆双方向穴埋めライブ）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・11M MoE・4M Mamba-2 / Hybrid / DiffuLLaMA 重み全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（Pure JS ブラウザ内推論：STaR vs Dr.GRPO・👁️ Mini-LLaVA 視覚QA＆視線ヒートマップ・🌀 DiffuLLaMA 並列ノイズ除去＆穴埋め・🦙 INT8 15M Llama 3チャット・🧩 Sparse MoE専門分業）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・11M MoE・4M Mamba-2/Hybrid/DiffuLLaMA・5M Mini-LLaVA VLM 全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全11実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全12実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全11個の実証実験と主要成果（実験A〜K）
+## 🔬 全12個の実証実験と主要成果（実験A〜L）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -157,6 +160,18 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ---
 
+### 12. 実験L：画像が見える自作ミニVLM「Mini-LLaVA (5.15M)」フルスクラッチ視覚言語モデル (`vlm_llava_experiment.py`)
+テキスト専用だった自作LLMに **Early-Conv `Mini-ViT`（`1.99M` / 64×64 RGB → 64視覚パッチトークン）＋ LLaVA-1.5 方式 2層 MLP Projector（`115K`）＋ `Mini-Llama3`（`3.04M`）** をゼロから接続し、本家 LLaVA 準拠の3段階学習（Stage 0 視覚事前学習 → Stage 1 ViT凍結接続 → Stage 2 End-to-End 統合学習）と目隠し対照（Blind LLM）を実証：
+- **未知画像 5大視覚タスクで劇的飛躍**: 目隠し（画像ゼロ）`32.5%` → Stage 1 `78.8%` → **Stage 2 総合 `84.8%`（色・形認識 `100.0%`・日本語完全説明 `98.8%`・個数カウント `92.5%`）**！
+- **Stage 0「CLIPグローバル平均のサボり現象」の発見と解決**: 単純な CLIP 対照学習だけでは背景・色・個数で `R@5 98%` に達して形認識をサボる現象を発見し、パッチ幾何属性の分離事前学習（25.1秒）を加えることで未知128枚検索 **`R@1 91.4% / R@5 100.0%`**・パッチ色 `95.1%`・パッチ形 `92.7%` へ覚醒。
+- **クロスモーダル視線ヒートマップ可視化**: 左上に赤い丸・右下に青い星がある同一画像に対し、「左上」を問うと左上象限へ **`67.1%`**、「右下」を問うと右下象限へ **`41.0%`** と、質問に応じてAIの視線が画面上を物理的に移動する様子を可視化。
+- **Zero-Shot 未知組合せ（`紫の星`・`緑の十字`）と組合せハルシネーション**: 学習から完全除外した組合せを初見 **`15.0%`** 正解（Blind `0%` / Stage 1 `0.8%`）しつつ、誤答側で既知組合せへ引きずられる **Compositional Entanglement** も定量再現。
+- **ブラウザデモ Space に Tab 8 追加**: Pure JS（INT8 `Mini-LLaVA`）で自分で図形を配置して質問し、リアルタイムに日本語回答＆視線ヒートマップを体験可能！
+
+![図12：実験L 画像が見える自作ミニVLM「Mini-LLaVA (5.15M)」実証＆視線ヒートマップ](figures/fig12_mini_llava_vlm.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -196,12 +211,14 @@ python qlora_7b_personal.py
 python reasoning_hard_grpo.py
 python post_transformer_experiment.py
 python run_diffullama_and_mqar2.py
+python vlm_llava_experiment.py
 python chat_15m.py           # 学習済み自作15M DPOモデルと対話！
 python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話！
 
 # 論文用グラフの再生成
 python generate_figures.py
 python generate_fig11_post_transformer.py
+python generate_fig12_vlm.py
 ```
 
 ---
@@ -210,7 +227,10 @@ python generate_fig11_post_transformer.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全11実験・完全版）**: 実験A〜Kの数理定式化・定量表・図1〜図11・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全12実験・完全版）**: 実験A〜Lの数理定式化・定量表・図1〜図12・総合考察（日本語／英語） |
+| `vlm_llava_experiment.py` / `generate_fig12_vlm.py` / `vlm_llava_results.json` | **実験L**: フルスクラッチ Mini-LLaVA (5.15M) 3段階学習・5タスク評価・Zero-Shot検証・視線解析 |
+| `mini_llava_ja_5m.pt` | **実験L 学習済みミニVLM（FP16・約10MB・HF公開）**: Mini-ViT + MLP Projector + Mini-Llama3 |
+| `figures/fig12_mini_llava_vlm.png` | 図12：実験L 自作ミニVLM（認識100%・日本語説明98.8%・未知画像ギャラリー・クロスモーダル視線マップ） |
 | `post_transformer_experiment.py` / `run_diffullama_and_mqar2.py` / `post_transformer_results.json` | **実験K**: Llama 3 vs Mamba-2 (SSD) vs Hybrid (Mini-Jamba) vs 離散拡散LLM (DiffuLLaMA) 直接対決・長文スケーリング・MQAR連想記憶の全コード＆結果 |
 | `mini_llama3_ja_4m.pt` / `mini_mamba_ja_4m.pt` / `mini_jamba_hybrid_4m.pt` / `mini_diffusion_ja_4m.pt` | **実験K 学習済み4Mモデル群（FP16・HF公開）**: Llama 3 / Mamba-2 / Hybrid / DiffuLLaMA 重み |
 | `figures/fig11_post_transformer.png` | 図11：実験K ポストTransformer 4大アーキテクチャ対決（BPC・O(1)メモリ・拡散並列生成・MQAR） |

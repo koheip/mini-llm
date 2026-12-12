@@ -383,9 +383,37 @@ $$
 
 ---
 
-## 14. 総合考察および結論：単一コンシューマGPU上での現代＆ポストTransformer全11実験の完遂
+## 14. 実験L：画像が見える自作ミニVLM「Mini-LLaVA (5.15M)」フルスクラッチ視覚言語モデル
 
-本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）** の全11実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` 14.8MB・`Sparse MoE` 2.79MB・`Mini-DiffuLLaMA` 4.0MB）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
+### 14.1 設計：Early-Conv Mini-ViT ＋ LLaVA-1.5 2層MLP Projector ＋ Mini-Llama3
+
+テキスト専用であった自作LLMに視覚能力を統合するため、LLaVA-1.5 構造を PyTorch の基礎演算のみからフルスクラッチ実装した（[vlm_llava_experiment.py](vlm_llava_experiment.py)、総 `5,145,776` パラメータ）：
+1. **視覚エンコーダ `Mini-ViT`（`1,992,624` パラメータ）**: 64×64 RGB 画像を3段の 3×3 畳み込みステム（Early-Conv + GroupNorm、Xiao et al., NeurIPS 2021 方式）で 8×8 = **64個の視覚パッチトークン**へ変換し、4層 Bidirectional Transformer（`d=192, 6H, SwiGLU=512`）で空間文脈を符号化。
+2. **マルチモーダル接続層（`115,200` パラメータ）**: 2層 MLP Projector（`192 → 256 → 256`, GELU）により視覚トークンを言語モデルの埋め込み空間へ射影。
+3. **日本語言語デコーダ `Mini-Llama3`（`3,037,952` パラメータ）**: `[視覚64トークン | 質問テキスト]` を入力して日本語回答を生成（最終層 Attention 重みから8×8のクロスモーダル視線マップを抽出可能）。
+
+学習・評価にはアンチエイリアス SDF 描画の 64×64 RGB シーン（6色 × 6図形 × 3背景 × 1〜4個：学習 6,000画像 / 30,000 VQA、完全未知検証 300画像 / 1,500 VQA）を構築した。さらに構成的汎化（Compositional Generalization）を検証するため、**学習データ全体（Stage 0・1・2すべて）から `(紫, 星)` と `(緑, 十字)` の2組合せを完全除外** し、未知テスト120画像で Zero-Shot 認識を試みた。
+
+### 14.2 定量結果と4つの発見
+
+![図12：実験L 画像が見える自作ミニVLM「Mini-LLaVA (5.15M)」実証＆クロスモーダル視線マップ](figures/fig12_mini_llava_vlm.png)
+
+| 条件（すべて未知画像・一字一句完全一致） | 色・形認識 | 個数カウント | 日本語完全説明 | 空間・関係 | Yes/No判定 | **5タスク総合** | Zero-Shot (`紫の星`/`緑の十字`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **🙈 ① Blind LLM（目隠し・画像ゼロ）** | 8.8% | 53.8% | 0.0% | 37.5% | 62.5% | **32.5%** | 0.0% |
+| **🔗 ② Stage 1（ViT凍結 + MLP接続）** | 86.2% | 92.5% | 81.2% | **71.2%** | 62.5% | **78.8%** (`+46.3pt`) | 0.8% |
+| **🏆 ③ Stage 2（End-to-End 統合学習）** | **100.0%** | **92.5%** | **98.8%** | 66.2% | **66.2%** | **84.8%** (`+52.3pt`) | **15.0%** (`18×`) |
+
+- **発見L-1（CLIP グローバル平均のショートカット現象とパッチ幾何属性事前学習による覚醒）**: Stage 0 において通常のグローバル平均プーリング CLIP のみでは「背景・色・個数」だけで検索 `R@5 98%` に達してしまい、形の輪郭学習をサボるショートカット現象が観測された。パッチ単位の独立な色・形属性ヘッドを併用した事前学習（25.1秒・終了後ヘッド破棄）により、未知128枚検索 **`R@1 91.4% / R@5 100.0%`**・パッチ色 **`95.1%`**・パッチ形 **`92.7%`** へ劇的に覚醒した。
+- **発見L-2（未知画像 色・形認識 100.0% ＆ 日本語長文説明 98.8% 完全一致）**: Blind 対照の `32.5%`（日本語説明 `0.0%`）から、Stage 1（`78.8%`）→ Stage 2（**`84.8%`**）へと飛躍し、未知の複数図形画像でも色・形認識 **`100.0%`**・日本語完全説明 **`98.8%`**・個数カウント **`92.5%`** を達成した。
+- **発見L-3（質問に応じて移動するクロスモーダル視線）**: 左上に赤い丸・右下に青い星を配置した同一画像に対し、「左上」を問うと左上象限へ Attention の **`67.1%`** が集中して「赤の丸です。」と回答し、「右下」へ質問を切り替えると視線が右下象限（**`41.0%`**）へシフトして「青の星です。」と回答した（図12(D)）。
+- **発見L-4（Zero-Shot 未知組合せにおける Compositional Entanglement 幻覚の再現）**: 学習から完全除外した `(紫, 星)` と `(緑, 十字)` は Stage 2 で **`15.0%`** の初見正解に到達した一方、分解診断（色のみ `82.5%` / 形のみ `13.3%`）により、誤答例の多くが「星と認識すると色を既知の `青` へ書き換える」「紫と認識すると形を既知の `十字` へ書き換える」という、現代VLM研究で知られる **組合せハルシネーション（Compositional Entanglement）** を忠実に再現していることが判明した。
+
+---
+
+## 15. 総合考察および結論：単一コンシューマGPU上での現代LLM・ポストTransformer・視覚VLM 全12実験の完遂
+
+本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）、⑫フルスクラッチ視覚言語モデル Mini-LLaVA 5.15M による日本語VQA＆視線可視化（実験L）** の全12実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` 14.8MB・`Sparse MoE` 2.79MB・`Mini-DiffuLLaMA` 3.94MB・`Mini-LLaVA VLM` 5.0MB）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
 
 ---
 
@@ -410,3 +438,6 @@ $$
 17. Sahoo, S. S., et al. (2024). *Simple and Effective Masked Diffusion Language Models (MDLM)*. NeurIPS.
 18. Gong, S., et al. (2025). *Scaling Diffusion Language Models via Adaptation from Autoregressive Models (DiffuLLaMA)*. ICLR.
 19. Arora, S., et al. (2023). *Zoology: Measuring and Improving Recall in Efficient Language Models (MQAR)*. ICLR.
+20. Liu, H., Li, C., Wu, Q., & Lee, Y. J. (2023/2024). *Visual Instruction Tuning (LLaVA / LLaVA-1.5)*. NeurIPS / CVPR.
+21. Radford, A., et al. (2021). *Learning Transferable Visual Models From Natural Language Supervision (CLIP)*. ICML.
+22. Xiao, T., et al. (2021). *Early Convolutions Help Transformers See Better*. NeurIPS.

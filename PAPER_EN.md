@@ -306,11 +306,32 @@ To benchmark post-Transformer architectures directly against our from-scratch Ll
 
 ---
 
-## 14. Synthesis & Conclusion
+## 14. Experiment L: From-Scratch Multimodal Vision-Language Model — Mini-LLaVA (5.15M)
 
-Across all eleven experiments (A–K) on a single 12GB RTX 4070 Ti, we have empirically reproduced both the complete modern Transformer LLM lifecycle and its post-Transformer successors—from from-scratch pretraining (`Mini-GPT` / `Mini-Llama3-JA-15M`), white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO` across 3-digit arithmetic, 4-digit multiplication, and executable Python synthesis), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through a head-to-head showdown of **Llama 3 vs. Mamba-2 (SSD) vs. Hybrid Mini-Jamba vs. DiffuLLaMA**.
+### 14.1 Architecture & 3-Stage Training
+We build a complete **Mini-LLaVA (5,145,776 params)** from scratch (`vlm_llava_experiment.py`): an **Early-Conv `Mini-ViT`** (`1.99M`, 3× 3×3 Conv+GroupNorm stem → `8×8 = 64` visual tokens + 4L bidirectional Transformer), a **LLaVA-1.5 2-layer MLP Multimodal Projector** (`115K`, `192 → 256 → 256`), and a **4L `Mini-Llama3` Japanese decoder** (`3.04M`). We train on 6,000 anti-aliased `64×64` RGB scenes (30,000 Japanese VQA pairs across 6 colors × 6 shapes × 3 backgrounds × 1–4 objects) while strictly excluding `(Purple, Star)` and `(Green, Cross)` from *all* training stages to probe zero-shot compositional generalization.
 
-Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO**, **INT8 15.3M `Mini-Llama3-JA` (14.8 MB, 21.8 tok/s)**, **INT8 Sparse MoE (2.79 MB) color-coded expert routing**, and **INT8 `Mini-DiffuLLaMA` (4.0 MB) live parallel denoising & bidirectional infilling**, with all code, papers, and weights released under the MIT license.
+![Figure 12: Experiment L From-Scratch Mini-LLaVA (5.15M) VQA & Cross-Modal Gaze Visualization](figures/fig12_mini_llava_vlm.png)
+
+| Stage (Exact String Match on 300 Unseen Images) | Recognition | Counting | Full Japanese Caption | Spatial | Yes/No | **Overall (5 Tasks)** | Zero-Shot (`紫の星`/`緑の十字`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **🙈 ① Blind LLM (No Image)** | 8.8% | 53.8% | 0.0% | 37.5% | 62.5% | **32.5%** | 0.0% |
+| **🔗 ② Stage 1 (Frozen ViT + MLP)** | 86.2% | 92.5% | 81.2% | **71.2%** | 62.5% | **78.8%** (`+46.3pt`) | 0.8% |
+| **🏆 ③ Stage 2 (End-to-End LLaVA)** | **100.0%** | **92.5%** | **98.8%** | 66.2% | **66.2%** | **84.8%** (`+52.3pt`) | **15.0%** (`18×`) |
+
+### 14.2 Key Findings
+- **CLIP Global-Pooling Shortcut & Dense Patch Pretraining**: Pure global-pooled CLIP reached `R@5 = 98%` via background/color/count shortcuts while remaining shape-blind. Adding factorized patch color/shape pretraining in Stage 0 (25.1s, heads discarded before Stage 1) lifted unseen 128-image retrieval to **`R@1 = 91.4% / R@5 = 100.0%`** (patch color `95.1%`, shape `92.7%`).
+- **100.0% Recognition & 98.8% Exact Full-Sentence Japanese Captioning**: Stage 2 lifts 5-task overall accuracy by **`+52.3pt`** over the blind LLM baseline (`32.5% → 84.8%`), achieving **`100.0%`** object recognition and **`98.8%`** character-exact multi-object Japanese scene captioning.
+- **Query-Conditioned Cross-Modal Gaze**: On a controlled dual-object scene (red circle top-left, blue star bottom-right), asking about the top-left focuses **`67.1%`** of final-layer cross-modal attention onto the top-left quadrant (`赤の丸です。`), while switching the query to the bottom-right dynamically shifts gaze to the bottom-right quadrant (`41.0%`, `青の星です。`).
+- **Zero-Shot Compositional Entanglement**: Held-out `(Purple, Star)` and `(Green, Cross)` climb `0.0% → 15.0%`, while diagnostic probing reveals classic VLM **Compositional Entanglement** on failure cases (recognizing `Star` but hallucinating a seen star color `Blue`, or recognizing `Purple` and hallucinating `Cross`).
+
+---
+
+## 15. Synthesis & Conclusion
+
+Across all twelve experiments (A–L) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from from-scratch Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**) and a from-scratch multimodal Vision-Language Model (**Mini-LLaVA 5.15M**).
+
+Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO**, **INT8 `Mini-LLaVA` 5.15M live visual QA & gaze heatmaps**, **INT8 `Mini-DiffuLLaMA` 4.07M parallel denoising & infilling**, **INT8 15.3M `Mini-Llama3-JA` chat**, and **INT8 Sparse MoE expert routing**, with all code, papers, and weights released under the MIT license.
 
 ---
 
@@ -335,3 +356,6 @@ Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-
 17. Sahoo, S. S., et al. (2024). *Simple and Effective Masked Diffusion Language Models (MDLM)*. NeurIPS.
 18. Gong, S., et al. (2025). *Scaling Diffusion Language Models via Adaptation from Autoregressive Models (DiffuLLaMA)*. ICLR.
 19. Arora, S., et al. (2023). *Zoology: Measuring and Improving Recall in Efficient Language Models (MQAR)*. ICLR.
+20. Liu, H., Li, C., Wu, Q., & Lee, Y. J. (2023/2024). *Visual Instruction Tuning (LLaVA / LLaVA-1.5)*. NeurIPS / CVPR.
+21. Radford, A., et al. (2021). *Learning Transferable Visual Models From Natural Language Supervision (CLIP)*. ICML.
+22. Xiao, T., et al. (2021). *Early Convolutions Help Transformers See Better*. NeurIPS.
