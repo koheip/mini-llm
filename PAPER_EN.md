@@ -259,11 +259,32 @@ Running `Qwen2.5-7B-Instruct` quantized to 4-bit NF4 (`5.17 GB VRAM`, `205.4 tok
 
 ---
 
-## 12. Synthesis & Conclusion
+## 12. Experiment J: Hard Multi-Task Verifiable Reasoning — 2-Digit × 2-Digit Multiplication & Sandbox-Verified Python Code Synthesis
 
-Across all nine experiments (A–I) on a single 12GB RTX 4070 Ti, we have empirically reproduced the complete modern LLM engineering lifecycle—from from-scratch pretraining (`Mini-GPT` / `Mini-Llama3-JA-15M`), white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), modern architecture & Sparse MoE scaling reversal, and masked SFT + RPO alignment, all the way to practical 4-bit QLoRA specialization of a 7.6B open model.
+### 12.1 Setup & Strict Non-Overlapping Splits
+Pushing verifiable reasoning beyond 3-digit addition/subtraction, we trained a single **1.59M-parameter `Mini-Llama3`** jointly on two harder tasks (`reasoning_hard_grpo.py`):
+1. **2-Digit × 2-Digit Multiplication (`11..99 × 11..99`, up to 4-digit products)**: Explicit partial-product carry CoT (`300` seed / `2,500` STaR explore / `3,500` fresh RL / `400` unseen test).
+2. **Executable Python Function Synthesis (`def f(x,y):return <expr>`)**: AST-whitelisted sandbox execution across 6 unit tests per function (`90` seed / `220` STaR explore / `200` fresh RL / `88` unseen test).
 
-Interactive Float16-quantized models run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo, and all FP16 weights (`mini_llama3_ja_15m.pt`, `mini_llama3_ja_15m_dpo.pt`, `mini_llama3_ja_15m_distilled_7b.pt`, `mini_llama3_moe_11m.pt`) are released under the MIT license on Hugging Face Hub.
+![Figure 10: Experiment J Hard Multi-Task Reasoning (2-Digit Multiplication & Python Code Synthesis)](figures/fig10_hard_reasoning_code_grpo.png)
+
+| Stage | Overall (488) | 2×2 Multiplication (400) | Hard `>=50×50` (4-digit) | Python Code 6/6 Tests (88) |
+| :--- | :---: | :---: | :---: | :---: |
+| **① No-CoT Direct** | 14.96% | 0.50% | 0.7% | 80.68% |
+| **② Seed Gen 0 (390 CoT)** | 20.70% | 7.00% | 8.6% | 82.95% |
+| **③ STaR Gen 5 (0 extra labels)** | 59.02% | 51.25% | 46.0% | 94.32% |
+| **🏆 ④ STaR + Dr.GRPO + DAPO** | **66.80%** | **60.25%** (**+9.0pt**) | **57.5%** (**+11.5pt**) | **96.59%** |
+
+- **Monotonic RL Scaling on Multi-Digit Multiplication**: Direct No-CoT completely fails (`0.50%`); STaR climbs `7.00% → 51.25%`, and 180 rounds of Dr.GRPO + DAPO climb monotonically every 30 rounds to **`60.25%` (`+9.0pt`)** with Hard `>=50×50` jumping **`46.0% → 57.5%` (`+11.5pt`)**.
+- **96.59% Unit-Test-Verified Python Synthesis**: Within the exact same 1.59M model, sandbox-verified Python function synthesis reaches **`96.59%`** pass@1.
+
+---
+
+## 13. Synthesis & Conclusion
+
+Across all ten experiments (A–J) on a single 12GB RTX 4070 Ti, we have empirically reproduced the complete modern LLM engineering lifecycle—from from-scratch pretraining (`Mini-GPT` / `Mini-Llama3-JA-15M`), white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO` across 3-digit arithmetic, 4-digit multiplication, and executable Python synthesis), modern architecture & Sparse MoE scaling reversal, and masked SFT + RPO alignment, through practical 4-bit QLoRA specialization of a 7.6B open model.
+
+Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) now runs **Float16 STaR vs. Dr.GRPO**, **INT8-quantized 15.3M `Mini-Llama3-JA` (14.8 MB, 21.8 tok/s with KV-Cache)**, and a **live INT8 Sparse MoE (2.79 MB, 211 chars/s) color-coded expert routing visualizer**, with all code, papers, and weights released under the MIT license.
 
 ---
 

@@ -26,9 +26,9 @@ tags:
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代LLM全工程コンプリート（全9実験 A〜I：知識蒸留・崩壊防止・STaR・Dr.GRPO・Llama 3・MoE・15M・SFT＋DPO・7B QLoRA＆7B→15M蒸留）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代LLM全工程コンプリート（全10実験 A〜J：知識蒸留・崩壊防止・STaR・Dr.GRPO・Llama 3・MoE・15M・SFT＋DPO・7B QLoRA・多桁掛け算＆Pythonコード生成）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM開発の全工程を網羅する9つの実証実験（実験A〜I）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM開発の全工程を網羅する10個の実証実験（実験A〜J）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -36,14 +36,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（ブラウザだけで推論・STaR vs Dr.GRPO対決）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base / 15M DPO / 7B蒸留15M / 11M MoE 重み全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（Pure JS ブラウザ内推論：STaR vs Dr.GRPO対決・INT8 15M Llama 3チャット・Sparse MoE専門分業ライブ）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（15M Base / 15M DPO / 7B蒸留15M / 11M MoE / 高難度推論 重み全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全9実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全10実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全9つの実証実験と主要成果（実験A〜I）
+## 🔬 全10個の実証実験と主要成果（実験A〜J）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -129,6 +129,16 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 - **Qwen2.5-7B の 4-bit QLoRA 自分専用チューニング**: 全76億パラメータのわずか **`0.53%`（4,037万 / r=16・全7線形層）** のみを **最大VRAM 8.39GB・158.6秒** で学習（保存アダプタ `154.1MB`）。未知ドメイン **ValPPL `36.77 → 1.02`（-97.2%）**・独自事実再現率 **`12.5% → 66.7%`（5.3倍）** へ激変し、`python chat_qwen7b_qlora.py` で専属7BローカルAIと会話可能。
 
 ![図9：実験I 7B→15Mブラックボックス蒸留＆Qwen2.5-7B 4-bit QLoRA実証](figures/fig9_qwen7b_distill_qlora.png)
+
+---
+
+### 10. 実験J：高難度マルチタスク推論「2桁×2桁掛け算（最大4桁）＆ 実行検証Pythonコード生成」STaR → Dr.GRPO + DAPO (`reasoning_hard_grpo.py`)
+1.59M の `Mini-Llama3` 単一モデルで、3桁加減算を超える2つの高難度検証可能タスク（① 部分積分解を要する **2桁×2桁掛け算・未知400問**、② AST安全サンドボックス＋6件のユニットテスト実実行で検証する **Python関数生成・未知88問**）へ挑み、初期シード390問のみから二段階自己進化を実行：
+- **2桁×2桁掛け算（未知400問・最大4桁）**: No-CoT **`0.50%`** → Seed Gen 0 **`7.00%`** → STaR Gen 5 **`51.25%`** → **Dr.GRPO + DAPO `60.25%`（+9.00pt / 最難関 `>=50×50` は `46.0% → 57.5%` / +11.5pt！）** — 全180ラウンドを通して30ラウンドごとに単調上昇！
+- **実行検証Pythonコード生成（未知88問・6テスト全通過）**: No-CoT **`80.68%`** → Gen 0 **`82.95%`** → STaR **`94.32%`** → **Dr.GRPO + DAPO `96.59%`**！
+- **ブラウザデモ Space アップグレード**: Pure JS に **INT8 量子化 Llama 3（15.3M / 14.8MB / 21.8 tok/s）チャットタブ** と **Sparse MoE（INT8 / 2.79MB / 211文字/秒）リアルタイム専門分業色分けビジュアライザ** を追加公開！
+
+![図10：実験J 高難度マルチタスク推論（2桁×2桁掛け算＆実行検証Pythonコード生成）](figures/fig10_hard_reasoning_code_grpo.png)
 
 ---
 
