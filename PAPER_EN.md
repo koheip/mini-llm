@@ -219,14 +219,40 @@ Experiment F observed that on a small 220K-character corpus, a 2.84M-parameter S
 
 ---
 
-## 10. Synthesis & Conclusion
+## 10. Experiment H: Chat Post-Training of `Mini-Llama3-JA-15M` — Assistant-Masked SFT + Pure DPO vs. RPO (DPO+NLL)
 
-Across all seven from-scratch experiments (A–G) on a single RTX 4070 Ti, three overarching principles emerge:
-- **Verification–Regularization Duality of RSI (Exp A–D)**: Under **imperfect proxy rewards**, unregularized RSI succumbs to Reward Hacking and Model Collapse, requiring mode-covering **`Forward-KL (T=1.0)` self-distillation** (`99.1%` collapse suppression). Under **exact verifiable rewards**, high-temperature CoT self-play (STaR: `7.8% → 86.0%`) followed by **DAPO Dynamic Frontier Sampling + Dr.GRPO** online RL drives unseen 3-digit reasoning to **`91.6%` (`92.4%` on Hard 2-carry)**.
-- **Architecture & Sparsity Modernization (Exp E–F)**: Replacing 2019 GPT-2 with from-scratch **Byte-BPE + Llama 3 (`RMSNorm + RoPE + SwiGLU + GQA + KV-Cache`)** enables a $1/5$-size 1.06M model to outperform a 5.4M GPT-2 Teacher, while Switch-balanced **Sparse MoE** prevents 11.8× Routing Collapse and spontaneously induces unsupervised Japanese script/syntax specialization.
-- **Data & MoE Scaling Reversal (Exp G)**: Scaling from 250K to 4.0M characters reverses Sparse MoE's small-data disadvantage into a decisive ISO-FLOPs victory (`PPL 20.91 → 19.09`), culminating in our 15.34M-parameter flagship **`Mini-Llama3-JA-15M`** (`PPL 17.91` in 131.5s).
+### 10.1 Controlled Post-Training & Alignment Setup
+Starting from our pretrained 15.34M foundation model `Mini-Llama3-JA-15M` (Experiment G), we built a zero-leakage Japanese dialogue & preference dataset (`chat_sft_dpo_dataset.py`: 502 SFT train / 104 unseen SFT eval; 390 DPO train pairs / 109 unseen DPO eval pairs across 5 failure modes: hallucination, literary drift, repetition loop, rude/curt refusal, vague/empty replies) and compared four stages (`sft_dpo_chat_15m.py`):
+1. **① Base 15M** (pretrained only),
+2. **② SFT 15M** (assistant-only loss masking with `ignore_index=-100` on prompt tokens),
+3. **③ Pure DPO** ($\beta=0.1, \lambda_{\text{NLL}}=0.0$, Rafailov et al., 2023) anchored to frozen $\pi_{\text{ref}} = \text{SFT 15M}$,
+4. **④ DPO + NLL [RPO]** ($\beta=0.1, \lambda_{\text{NLL}}=0.35$, Pang et al., 2024 / Llama 3.1).
 
-Interactive Float16-quantized models run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo, and all FP16 weights (including `mini_llama3_ja_15m.pt` and `mini_llama3_moe_11m.pt`) are released under the MIT license on Hugging Face Hub.
+![Figure 8: Experiment H Pure DPO Chosen-Likelihood Drift vs. RPO Stabilization & 4-Stage Evaluation](figures/fig8_sft_dpo_alignment.png)
+
+| Stage | Unseen Pref Acc (109) ↑ | Reward Margin ↑ | Chosen PPL ↓ | Rejected PPL ↑ | Clean Stop `◁` ↑ | Unseen Honesty ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **① Base 15M (Pretrained)** | 46.79% | -20.61 | 376.96 | 392.58 | 0.0% | 0.0% |
+| **② SFT 15M (Masked)** | 99.08% | +0.00 | **1.51** | 116.89 | **87.5%** | **100.0%** |
+| **⚠️ ③ Pure DPO ($\lambda_{\text{NLL}}=0.0$)** | **100.00%** | **+6.18** | 1.62 (drift!) | **2,789.32** ($23.9\times$) | **68.8%** ($-18.7\text{pt}$) | **100.0%** |
+| **🏆 ④ DPO+NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)** | **100.00%** | **+5.36** | **1.53** (stable) | **1,645.80** ($14.1\times$) | **87.5%** (restored) | **100.0%** |
+
+### 10.2 Key Findings
+- **Base → Assistant-Masked SFT Transformation**: Raw pretrained `Base 15M` has `0.0%` clean stop rate and `46.79%` preference accuracy (strongly preferring literary prose over helpful chat), whereas masked SFT drives unseen Chosen PPL from `376.96 → 1.51`, clean stop rate to `87.5%`, and unseen offline honesty refusal (weather, Bitcoin price, Shinkansen status, private email/bank balance) to **`100.0%`**.
+- **Reproducing Pure DPO Chosen-Likelihood Drift & Stop-Token Degradation**: While `Pure DPO` boosts unseen preference accuracy to `100.0%` and suppresses bad responses by $23.9\times$, the lack of an absolute likelihood anchor causes Chosen PPL to drift upward (`1.51 → 1.62`) and **live clean-stop rate to collapse from `87.5% → 68.8%` (`-18.7pt`)**.
+- **RPO (DPO+NLL) Resolves Drift Cleanly**: Adding $\lambda_{\text{NLL}} = 0.35$ on chosen responses preserves **`100.0%` unseen preference accuracy across all 5 failure modes** and **$14.1\times$ rejected-response suppression (`RejPPL 1,645.8`)**, while keeping Chosen PPL stable at **`1.53`** and fully restoring clean stop rate to **`87.5%`**. The aligned FP16 model (`mini_llama3_ja_15m_dpo.pt`) and interactive CLI (`chat_15m.py`) are released under MIT.
+
+---
+
+## 11. Synthesis & Conclusion
+
+Across all eight from-scratch experiments (A–H) on a single RTX 4070 Ti, we have empirically reproduced the complete modern LLM engineering lifecycle:
+- **Distillation & Recursive Stability (Exp A–B)**: `Forward-KL (T=1.0)` recovers 67.1% of the 5.4M→266K teacher gap and suppresses 10-generation Reward-Hacking Model Collapse by **99.1%** (`ValPPL 697.6 → 25.45`).
+- **Verifiable Reasoning RL (Exp C–D)**: Seed-220 CoT STaR (`7.8% → 86.0%`) followed by **DAPO Dynamic Frontier Sampling + Dr.GRPO** achieves **`91.6%`** unseen 3-digit arithmetic (`92.4%` on Hard 2-carry).
+- **Modern Architecture, Sparsity & Scaling (Exp E–G)**: From-scratch **Byte-BPE + Llama 3 + KV-Cache** beats 5.4M GPT-2 at 1/5th size; **Sparse MoE** prevents 11.8× Routing Collapse, sparks unsupervised Japanese script/syntax specialization, and achieves a decisive **ISO-FLOPs Scaling Reversal** on 4.0M characters (`PPL 20.91 → 19.09`), culminating in **`Mini-Llama3-JA-15M`** (`PPL 17.91`).
+- **Chat Post-Training & Alignment (Exp H)**: Assistant-masked SFT + **RPO (DPO+NLL)** transforms `Mini-Llama3-JA-15M` into a polite, honest Japanese chat assistant (`100%` unseen preference win rate, `14.1×` bad-response suppression) while preventing Pure DPO's Chosen-Likelihood Drift and `-18.7pt` stop-token degradation.
+
+Interactive Float16-quantized models run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo, and all FP16 weights (including `mini_llama3_ja_15m.pt`, `mini_llama3_ja_15m_dpo.pt`, and `mini_llama3_moe_11m.pt`) are released under the MIT license on Hugging Face Hub.
 
 ---
 
@@ -240,6 +266,8 @@ Interactive Float16-quantized models run live in any browser without a backend s
 6. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
 7. Shumailov, I., et al. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
 8. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
-9. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
-10. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
-11. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
+9. Rafailov, R., et al. (2023). *Direct Preference Optimization: Your Language Model is Secretly a Reward Model*. NeurIPS.
+10. Pang, R. Y., et al. (2024). *Iterative Reasoning Preference Optimization (RPO)*. NeurIPS.
+11. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+12. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
+13. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.

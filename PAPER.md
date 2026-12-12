@@ -279,9 +279,37 @@ $$
 
 ---
 
-## 10. 総合考察：RSIにおける「検証可能性と正則化の双対性」とスケーリング構造
+## 10. 実験H：1,534万パラメータ `Mini-Llama3-JA-15M` の対話AI化（応答マスク SFT ＋ Pure DPO vs RPO）
 
-本研究の全7実験（A〜G）を俯瞰することで、小型〜中規模LLMの設計・自己改善・スケーリングを貫く統一原理が浮かび上がる：
+### 10.1 設計：現代LLMポストトレーニング全工程の再現とアブレーション
+
+実験Gで獲得した1,534万パラメータの事前学習モデル `Mini-Llama3-JA-15M`（青空文庫72作品・400万文字）は、文脈に沿った日本語散文の継続生成には優れる一方、チャット形式の指示追従や終了停止（`◁`）を知らない。そこで、日常会話・自己紹介・AI/IT/科学知識・指示追従（丁寧語言い換え・箇条書き）・2往復マルチターン・オフライン誠実さ（未知の天気/株価/運行/個人情報への非捏造回避）を網羅する日本語対話＆選好データセット（[chat_sft_dpo_dataset.py](chat_sft_dpo_dataset.py)：SFT訓練502件／未知評価104件、DPO訓練390ペア／未知評価109ペア、Train/Eval重複プロンプト数 **0** をアサーション保証）を構築し、以下4段階を比較した（[sft_dpo_chat_15m.py](sft_dpo_chat_15m.py)）。
+
+1. **① Base 15M**: 事前学習そのまま。
+2. **② SFT 15M（応答限定マスク）**: プロンプト部分（`質問：...\n回答：`）の教師ラベルを `-100` でマスクし、アシスタント応答＋終了記号 `◁` のみに交差エントロピー損失を適用。
+3. **③ Pure DPO ($\beta=0.1, \lambda_{\text{NLL}}=0.0$)**: 凍結した SFT 15M を参照方策 $\pi_{\text{ref}}$ とし、Rafailov et al. (2023) の厳密DPO損失 $\mathcal{L}_{\text{DPO}} = -\mathbb{E}\left[\log\sigma\left(\beta\log\frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta\log\frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}\right)\right]$ のみを最適化（5失敗モード：ハルシネーション・明治文語ドリフト・反復ループ・無愛想拒否・中身ゼロ返答を負例 $y_l$ として配置）。
+4. **④ DPO + NLL [RPO] ($\beta=0.1, \lambda_{\text{NLL}}=0.35$)**: Pang et al. (2024) および Llama 3.1 で採用される正例 NLL アンカー $\mathcal{L}_{\text{RPO}} = \mathcal{L}_{\text{DPO}} + \lambda_{\text{NLL}} \mathcal{L}_{\text{NLL}}(y_w|x)$ を併合し、Chosen尤度ドリフトの抑制効果を検証。
+
+### 10.2 定量結果：Pure DPO の「Chosen尤度ドリフト」再現と RPO による完全解決
+
+![図8：実験H 15.3M対話AI化（Pure DPO ドリフト vs RPO 安定化＆4段階比較）](figures/fig8_sft_dpo_alignment.png)
+
+| モデル段階 | 未知選好勝率 (109ペア) | 暗黙報酬マージン | Chosen PPL ↓ | Rej PPL ↑ (悪応答抑制) | 綺麗停止率 `◁` | 未知誠実回避率 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **① Base 15M（事前学習のみ）** | 46.79% | -20.61 | 376.96 | 392.58 | 0.0% | 0.0% |
+| **② SFT 15M（応答マスク）** | 99.08% | +0.00 | **1.51** | 116.89 | **87.5%** | **100.0%** |
+| **⚠️ ③ Pure DPO ($\lambda_{\text{NLL}}=0.0$)** | **100.00%** | **+6.18** | 1.62（悪化） | **2,789.32** (23.9×) | **68.8%** (-18.7pt) | **100.0%** |
+| **🏆 ④ DPO+NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)** | **100.00%** | **+5.36** | **1.53**（維持） | **1,645.80** (14.1×) | **87.5%**（回復） | **100.0%** |
+
+- **発見H-1（Base → 応答マスク SFT による劇的な対話化）**: 事前学習そのままの `Base 15M` はチャット書式に対して青空文庫の暗号表・戦時日記断片へ暴走し綺麗停止率 $0.0\%$ であったが、応答マスク SFT により未知 Chosen PPL が $376.96 \to 1.51$、未知選好勝率が $46.79\% \to 99.08\%$、未知の天気・株価・個人情報6問に対する誠実回避率が $0\% \to 100.0\%$ へ飛躍した。
+- **発見H-2（Pure DPO の Chosen尤度ドリフトと停止崩壊の再現）**: `③ Pure DPO` は相対マージン（$+6.18$）と悪応答抑制（`RejPPL 2,789.3`）を最大化する一方、絶対確率の制約がないため正例（Chosen）の尤度まで引き下げる **Chosen-Likelihood Drift** が発生し、`ChosenPPL` が $1.51 \to 1.62$ へ悪化、実生成の綺麗停止率も **$87.5\% \to 68.8\%$（$-18.7\text{pt}$）** へ低下した。
+- **発見H-3（DPO+NLL [RPO] による安定化と対話CLI）**: 正例 NLL アンカーを加えた `④ DPO+NLL [RPO]` は、全5失敗モードすべてで **未知選好勝率 $100.0\%$**・悪応答抑制 **14.1倍（`RejPPL 1,645.8`）** を達成しながら、`ChosenPPL 1.53`・綺麗停止率 **$87.5\%$**・未知誠実回避率 **$100.0\%$** を完全維持した。未知質問「DPOの意味と特徴を教えて！」「今日の福岡の天気を教えてください。」「今のビットコイン価格を教えてください。」に対して、誤字なく的確かつ誠実に回答し綺麗に停止する様子を確認し、対話CLI（[chat_15m.py](chat_15m.py)）およびFP16重み（`mini_llama3_ja_15m_dpo.pt`）として保存した。
+
+---
+
+## 11. 総合考察：現代LLM開発の全工程を貫く設計原理
+
+本研究の全8実験（A〜H）を俯瞰することで、小型〜中規模LLMの事前学習・推論RL・ポストトレーニングを貫く統一原理が浮かび上がる：
 
 | 領域・実験 | 中核メカニズム | 主な失敗モード | 本研究で実証された最適解 |
 | :--- | :--- | :--- | :--- |
@@ -289,16 +317,17 @@ $$
 | **自由生成RSI（実験B）** | 代理報酬（流暢さ・主観評価） | **モデル崩壊・報酬ハッキング**（見かけ99.7点でPPL 698） | **`Forward-KL (T=1.0)` 自己蒸留アンカー**により崩壊 99.1% 抑制（PPL 25.45） |
 | **推論RSI＋RL（実験C・D）** | 厳密検証可能報酬（Verifiable Reward） | 探索スパース性・素GRPOの勾配枯渇とKLスパイク | **CoT STaR (86.0%) → DAPO動的選別＋Dr.GRPO不偏RL (91.6% / 難問92.4%)** |
 | **構造＆スケーリング（実験E・F・G）** | Byte-BPE・Llama 3・Sparse MoE・データ拡張 | 語彙OOV・Routing Collapse・小データ過学習 | **Llama 3＋負荷分散MoE ($\lambda=0.05$)＋400万文字拡張**で MoE逆転勝利＆15.3M PPL 17.91 |
+| **対話アライメント（実験H）** | 応答マスクSFT ＋ DPO選好最適化 | **Pure DPO の Chosen尤度ドリフト＆停止崩壊** (停止率 -18.7pt) | **DPO + NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)** で選好勝率100%・RejPPL 14.1倍抑制＆停止率完全防御 |
 
-さらに本研究では、学習済みモデル群をローカルWeb UI（[web_ui.py](web_ui.py)）およびバックエンド不要の純JavaScriptブラウザ推論アプリ（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）として公開し、STaR vs Dr.GRPO の `<思考>` 対決を誰でもリアルタイムに体験・検証可能とした。
+さらに本研究では、学習済みモデル群をローカルWeb UI（[web_ui.py](web_ui.py)）、15M対話CLI（[chat_15m.py](chat_15m.py)）、およびバックエンド不要の純JavaScriptブラウザ推論アプリ（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）として公開し、誰でもリアルタイムに体験・検証可能とした。
 
 ---
 
-## 11. 結論と今後の展望（Conclusion & Future Work）
+## 12. 結論と今後の展望（Conclusion & Future Work）
 
-本研究は、外部APIや大規模クラスタに一切依存せず、単一コンシューマGPU（RTX 4070 Ti）とフルスクラッチ PyTorch 実装のみを用いて、**①知識蒸留による1/20圧縮（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③検証可能報酬による思考型RSI（$7.8\% \to 86.0\%$・実験C）、④DeepSeek-R1準拠 Dr.GRPO + DAPO による $91.6\%$ 到達（実験D）、⑤自作Byte-BPE＋Llama 3 構造＆KV-Cache刷新（実験E）、⑥Sparse MoE による教師なし日本語専門分業の創発（実験F）、⑦400万文字コーパスでのスケーリング則・Sparse MoE 逆転勝利・15.3M 本気版 `Mini-Llama3-JA-15M`（実験G）** の全7実験を一貫して定量実証した。
+本研究は、外部APIや大規模クラスタに一切依存せず、単一コンシューマGPU（RTX 4070 Ti）とフルスクラッチ PyTorch 実装のみを用いて、**①知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3 ＆ KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT ＋ Pure DPO vs RPO による15M対話AI化（実験H）** という現代LLM開発の全工程を一貫して定量実証した。
 
-今後の展望としては、(1) 本気版 `Mini-Llama3-JA-15M` に対する日本語対話 **SFT（教師あり微調整）＋ DPO（Direct Preference Optimization）アライメント** による実用ミニ日本語チャットAIの構築、(2) 実験Dの Dr.GRPO + DAPO を4桁乗除算・簡易Pythonコード生成・論理パズル等のより高度な検証可能推論タスクへ拡張すること、(3) INT4/INT8 量子化による 15M/MoE モデルのブラウザ純JSリアルタイム推論への展開が挙げられる。
+今後の展望としては、(1) 既存 7B〜9B オープンモデルの 4-bit QLoRA 活用および **7B教師モデルからの大規模ブラックボックス対話蒸留** による15M対話モデルの語彙・話題幅のさらなる拡張、(2) 実験Dの Dr.GRPO + DAPO を4桁乗除算・簡易Pythonコード生成へ発展させること、(3) INT4量子化による 15M/MoE モデルのブラウザ純JS推論展開が挙げられる。
 
 ---
 
@@ -312,6 +341,8 @@ $$
 6. Gu, Y., Dong, L., Wei, F., & Huang, M. (2024). *MiniLLM: Knowledge Distillation of Large Language Models*. ICLR.
 7. Shumailov, I., Shumaylov, Z., Zhao, Y., Papernot, N., Anderson, R., & Gal, Y. (2024). *AI models collapse when trained on recursively generated data*. Nature, 631, 755–759.
 8. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
-9. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
-10. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
-11. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
+9. Rafailov, R., Sharma, A., Mitchell, E., Ermon, S., Manning, C. D., & Finn, C. (2023). *Direct Preference Optimization: Your Language Model is Secretly a Reward Model*. NeurIPS.
+10. Pang, R. Y., Yuan, W., Cho, K., He, H., Sukhbaatar, S., & Weston, J. (2024). *Iterative Reasoning Preference Optimization (RPO)*. NeurIPS.
+11. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+12. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
+13. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.

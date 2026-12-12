@@ -19,12 +19,15 @@ tags:
   - star
   - grpo
   - scaling-laws
+  - sft
+  - dpo
+  - alignment
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 知識蒸留 × モデル崩壊防止 × 思考型RSI × Llama 3 × Sparse MoE × 15Mスケーリング実証
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代LLM全工程コンプリート（知識蒸留・モデル崩壊・STaR・Dr.GRPO・Llama 3・Sparse MoE・15Mスケーリング・SFT＋DPO）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）を透明な実験室とし、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti）上で **現代LLM研究の主要7テーマ（知識蒸留・10世代モデル崩壊防止・思考型STaR・Dr.GRPO+DAPO強化学習・自作Byte-BPE＋Llama 3刷新・Sparse MoE専門分業・400万文字スケーリング則＆15M本気版）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）を透明な実験室とし、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti）上で **現代LLM開発の全工程を網羅する8つの実証実験（実験A〜H：知識蒸留・10世代モデル崩壊防止・思考型STaR・Dr.GRPO+DAPO・自作Byte-BPE＋Llama 3刷新・Sparse MoE専門分業・400万文字15Mスケーリング・応答マスクSFT＋DPO対話アライメント）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -33,13 +36,13 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
 </p>
 
 - 🎮 **ライブデモ（ブラウザだけで推論・STaR vs Dr.GRPO対決）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M / 11M MoE 重み含む全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🤗 **Hugging Face モデル（15M Base / 15M DPO / 11M MoE 重み含む全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全7実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全8実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全7つの実証実験と主要成果（実験A〜G）
+## 🔬 全8つの実証実験と主要成果（実験A〜H）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -109,6 +112,16 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ---
 
+### 8. 実験H：自作15M本気版の対話AI化「応答マスク SFT ＋ Pure DPO vs RPO (DPO+NLL)」(`sft_dpo_chat_15m.py`)
+実験Gの事前学習済み `Mini-Llama3-JA-15M`（1,534万パラメータ）を、プロンプト損失マスク付き **SFT** と凍結参照方策 $\pi_{\text{ref}}$ を用いた **DPO** で対話アライメント（Train/Eval重複ゼロ厳密分離・5失敗モード評価）：
+- **Base → SFT で対話能力が一気に開花**: 事前学習そのまま（選好勝率 `46.8%`・停止率 `0%`・誠実回避 `0%`）から、応答マスク SFT で未知選好勝率 **`99.1%`**・Chosen PPL **`376.96 → 1.51`**・綺麗停止率 **`87.5%`**・未知オフライン誠実回避率 **`100.0%`** へ劇的転換。
+- **Pure DPO の「Chosen尤度ドリフト」を再現**: `Pure DPO (λ_NLL=0.0)` は悪応答を強力抑制（`RejPPL 116.9 → 2,789.3`）する一方、正例確率まで同時に下がる既知の副作用により Chosen PPL が `1.51 → 1.62` へ悪化し、綺麗停止率が **`87.5% → 68.8%`（-18.7pt）** へ崩壊。
+- **Llama 3.1 方式「DPO+NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)」で完全解決**: 全5失敗モードで未知選好勝率 **`100.0%`**・報酬マージン **`+5.36`**・悪応答抑制 **14.1倍（`RejPPL 1,645.8`）** を達成しつつ、Chosen PPL **`1.53`**・綺麗停止率 **`87.5%`**・未知誠実回避率 **`100.0%`** を完全防御！ `python chat_15m.py` で直接会話可能。
+
+![図8：実験H 15.3M対話AI化（Pure DPO ドリフト vs RPO 安定化＆4段階比較）](figures/fig8_sft_dpo_alignment.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -137,11 +150,13 @@ python distill_experiment.py
 python self_distill_rsi.py
 python reasoning_rsi.py
 
-# 実験D〜G：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字スケーリング＆15M本気版
+# 実験D〜H：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字15M / SFT+DPO対話AI化
 python grpo_reasoning.py
 python llama3_bpe_experiment.py
 python moe_experiment.py
 python scaling_15m_experiment.py
+python sft_dpo_chat_15m.py
+python chat_15m.py  # 学習済み15M DPOモデルと対話！
 
 # 論文用グラフ（図1〜図3）の再生成
 python generate_figures.py
@@ -153,7 +168,10 @@ python generate_figures.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全7実験・完全版）**: 実験A〜Gの数理定式化・定量表・図1〜図7・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全8実験・完全版）**: 実験A〜Hの数理定式化・定量表・図1〜図8・総合考察（日本語／英語） |
+| `sft_dpo_chat_15m.py` / `chat_sft_dpo_dataset.py` / `sft_dpo_results.json` | **実験H**: 15.3M 応答マスク SFT ＋ Pure DPO vs RPO (DPO+NLL) 実装・データセット・全ログ |
+| `chat_15m.py` / `mini_llama3_ja_15m_dpo.pt` | **実験H 対話CLI ＆ 学習済み15M DPOモデル（FP16・32.3MB・HF公開）** |
+| `figures/fig8_sft_dpo_alignment.png` | 図8：実験H Pure DPO ドリフト vs RPO 安定化＆4段階比較 |
 | `scaling_15m_experiment.py` / `scaling_15m_results.json` | **実験G**: 400万文字スケーリング則＆Sparse MoE逆転＆15.3M本気版スクリプト＆全ログ |
 | `bpe_4096_tokenizer.json` / `aozora_large_meta.json` | **実験G**: 自作4,096語彙 Byte-BPE トークナイザー ＆ 青空文庫72作品メタデータ |
 | `mini_llama3_ja_15m.pt` / `mini_llama3_moe_11m.pt` | **実験G 学習済みモデル（FP16・Hugging Face Hub公開）**: フラッグシップ15.34M（32.3MB）＆ 11.15M Sparse MoE（23.3MB） |
