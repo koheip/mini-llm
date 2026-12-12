@@ -23,12 +23,15 @@ tags:
   - dpo
   - qlora
   - alignment
+  - mamba
+  - state-space-models
+  - diffusion-llm
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代LLM全工程コンプリート（全10実験 A〜J：知識蒸留・崩壊防止・STaR・Dr.GRPO・Llama 3・MoE・15M・SFT＋DPO・7B QLoRA・多桁掛け算＆Pythonコード生成）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代＆ポストTransformer全工程コンプリート（全11実験 A〜K：知識蒸留・崩壊防止・STaR・Dr.GRPO・Llama 3・MoE・15M・SFT＋DPO・7B QLoRA・多桁掛け算＆Python生成・Mamba-2 / Hybrid / 拡散LLM対決）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM開発の全工程を網羅する10個の実証実験（実験A〜J）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 LLM（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLMからポストTransformerまでを網羅する11個の実証実験（実験A〜K）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -36,14 +39,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（Pure JS ブラウザ内推論：STaR vs Dr.GRPO対決・INT8 15M Llama 3チャット・Sparse MoE専門分業ライブ）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base / 15M DPO / 7B蒸留15M / 11M MoE / 高難度推論 重み全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（Pure JS ブラウザ内推論：STaR vs Dr.GRPO対決・INT8 15M Llama 3チャット・Sparse MoE専門分業ライブ・🌀 拡散LLM 並列ノイズ除去＆双方向穴埋めライブ）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・11M MoE・4M Mamba-2 / Hybrid / DiffuLLaMA 重み全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全10実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全11実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全10個の実証実験と主要成果（実験A〜J）
+## 🔬 全11個の実証実験と主要成果（実験A〜K）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -142,6 +145,18 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ---
 
+### 11. 実験K：ポストTransformer 4大アーキテクチャ直接対決「Llama 3 vs Mamba-2 (SSD) vs Hybrid (Mini-Jamba) vs 離散拡散LLM (DiffuLLaMA)」(`post_transformer_experiment.py` / `run_diffullama_and_mqar2.py`)
+青空文庫400万文字（未知40万文字検証 / 4,096 Byte-BPE）上で、**ISO-Param（約4.0M）** の4大アーキテクチャをフルスクラッチ実装して直接対決：
+- **Hybrid（Mini-Jamba：5層 Mamba-2 + 中央1層 GQA Attention / 3.97M・最少パラメータ）が総合1位**: 未知検証 **`BPC 4.4028`（文字換算 PPL `21.15`）** で、純粋 Llama 3（`BPC 4.6293` / PPL `24.75`、**-14.5% PPL改善**）も純粋 Mamba-2（`BPC 4.4371` / PPL `21.66`）も両方撃破しつつ、4,096トークン時の推論キャッシュを **`-70.6%` 削減**！
+- **純粋 Mamba-2（SSD / Attention完全ゼロ）の数学的厳密一致＆$O(1)$省メモリ**: チャンク並列 Tensor-Core 学習 ⇔ $O(1)$ 再帰推論が最大誤差 **`1.49e-07`** で厳密一致し、Attention ゼロのまま Llama 3 を `-0.1922 BPC`（`-12.5%` PPL）上回りつつ、4,096トークンでも推論状態メモリは **`250.2 KB` 定数（Llama 3 比 `16.4×` 小）** を維持。
+- **離散拡散LLM の対称性プラトー再現 → DiffuLLaMA 適応＆双方向穴埋め実証**: ゼロ学習の双方向拡散が対称性プラトー（`NELBO-BPC 7.20`）で足踏みする現象を再現した上で、AR重みから因果マスクを外して拡散適応（**DiffuLLaMA / Dream-7B 方式**）すると **`NELBO-BPC 5.21`（`-1.98 BPC` 改善）** へ劇的突破！ 64トークン並列生成は `K=8` で `34ms`（`K=64`比 `7.6×` / 逐次AR比 `20.0×`）を記録し、ARでは不可能な **双方向穴埋め（右側文脈 `「と彼は静かに答えた。」` を先読みして直前に `「静かだ」` を生成）** も実証。
+- **連想記憶（MQAR）の短距離 vs 長距離逆転＆2層Attention効果**: 短距離（`SEQ=64`）では Mamba-2 が `73.1%`（12ペアでも `65.0%`）と優位な一方、長距離ノイズ増（`SEQ=96`）では Llama 3（`54.0%`）が Mamba-2（`28.1%`）を逆転。Hybrid も Attention 1層→2層で **`29.6% → 46.7%`（+17.1pt）** へ急伸し Induction Head 理論を裏付け。
+- **ブラウザデモ Space に Tab 7 追加**: Pure JS で **INT8 量子化 `Mini-DiffuLLaMA`（4.07M / 約4.1MB）** をブラウザ内ライブ実行し、ノイズ `░░░░` から日本語が並列に浮かび上がる過程＆双方向穴埋めを体験可能！
+
+![図11：実験K ポストTransformer 4大アーキテクチャ直接対決（Llama 3 vs Mamba-2 vs Hybrid vs DiffuLLaMA）](figures/fig11_post_transformer.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -170,7 +185,7 @@ python distill_experiment.py
 python self_distill_rsi.py
 python reasoning_rsi.py
 
-# 実験D〜I：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字15M / SFT+DPO / 7B蒸留＆4-bit QLoRA
+# 実験D〜K：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字15M / SFT+DPO / 7B蒸留＆4-bit QLoRA / 掛け算＆Python生成 / ポストTransformer 4大対決
 python grpo_reasoning.py
 python llama3_bpe_experiment.py
 python moe_experiment.py
@@ -178,11 +193,15 @@ python scaling_15m_experiment.py
 python sft_dpo_chat_15m.py
 python distill_7b_to_15m.py
 python qlora_7b_personal.py
+python reasoning_hard_grpo.py
+python post_transformer_experiment.py
+python run_diffullama_and_mqar2.py
 python chat_15m.py           # 学習済み自作15M DPOモデルと対話！
 python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話！
 
-# 論文用グラフ（図1〜図3）の再生成
+# 論文用グラフの再生成
 python generate_figures.py
+python generate_fig11_post_transformer.py
 ```
 
 ---
@@ -191,7 +210,12 @@ python generate_figures.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全9実験・完全版）**: 実験A〜Iの数理定式化・定量表・図1〜図9・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全11実験・完全版）**: 実験A〜Kの数理定式化・定量表・図1〜図11・総合考察（日本語／英語） |
+| `post_transformer_experiment.py` / `run_diffullama_and_mqar2.py` / `post_transformer_results.json` | **実験K**: Llama 3 vs Mamba-2 (SSD) vs Hybrid (Mini-Jamba) vs 離散拡散LLM (DiffuLLaMA) 直接対決・長文スケーリング・MQAR連想記憶の全コード＆結果 |
+| `mini_llama3_ja_4m.pt` / `mini_mamba_ja_4m.pt` / `mini_jamba_hybrid_4m.pt` / `mini_diffusion_ja_4m.pt` | **実験K 学習済み4Mモデル群（FP16・HF公開）**: Llama 3 / Mamba-2 / Hybrid / DiffuLLaMA 重み |
+| `figures/fig11_post_transformer.png` | 図11：実験K ポストTransformer 4大アーキテクチャ対決（BPC・O(1)メモリ・拡散並列生成・MQAR） |
+| `reasoning_hard_grpo.py` / `reasoning_hard_results.json` / `reasoning_hard_grpo.pt` | **実験J**: 2桁×2桁掛け算＆実行検証Pythonコード生成（STaR → Dr.GRPO+DAPO）スクリプト・結果・重み |
+| `figures/fig10_hard_reasoning_code_grpo.png` | 図10：実験J 高難度マルチタスク推論＆Pythonコード生成結果 |
 | `distill_7b_to_15m.py` / `distill_7b_to_15m_results.json` / `qwen7b_teacher_dialogues.json` | **実験I（前半）**: Qwen2.5-7B-4bit → 15M ブラックボックス対話蒸留スクリプト・教師データ・結果 |
 | `qlora_7b_personal.py` / `qlora_7b_results.json` / `chat_qwen7b_qlora.py` | **実験I（後半）**: Qwen2.5-7B 4-bit QLoRA (0.53%学習) スクリプト・結果・専属7B対話CLI |
 | `mini_llama3_ja_15m_distilled_7b.pt` | **実験I 学習済みモデル（FP16・32.3MB・HF公開）**: 7B教師蒸留＋RPO仕上げ15M生徒モデル |

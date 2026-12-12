@@ -354,9 +354,38 @@ $$
 
 ---
 
-## 13. 総合考察および結論：単一コンシューマGPU上での現代LLM全10実験の完遂
+## 13. 実験K：ポストTransformer 4大アーキテクチャ直接対決（Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs 離散拡散LLM DiffuLLaMA）
 
-本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）** の全10実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` 14.8MB・`Sparse MoE` 2.79MB）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
+### 13.1 実験設計：ISO-Param（約 4.0M）での完全フルスクラッチ対決
+
+現代LLMの基盤である自己回帰 Transformer（Llama 3）に対し、次世代候補として注目される **線形時間 $O(N)$ / 定数メモリ $O(1)$ の State Space Model（Mamba-2 SSD）**、**ハイブリッド構造（Jamba / Nemotron-H 方式）**、および **非自己回帰・並列生成が可能な離散マスク拡散言語モデル（MDLM / LLaDA / DiffuLLaMA 方式）** の4大アーキテクチャを、すべて PyTorch の基礎演算のみでゼロから実装し、青空文庫400万文字（学習360万字 / 未知検証40万字・4,096 Byte-BPE・`BLOCK=256`）上で3つの厳密ベンチマークを実施した（[post_transformer_experiment.py](post_transformer_experiment.py)、[run_diffullama_and_mqar2.py](run_diffullama_and_mqar2.py)）。
+
+1. **Mini-Llama3（4.07M / 4層 Pure Transformer）**: `d=256, 8H/2KVH, SwiGLU=768`。RoPE 最大4,096トークン対応。
+2. **Mini-Mamba-2（4.09M / 7層 Pure SSD・Attention完全ゼロ）**: Dao & Gu (2024) の **Structured State Space Duality（SSD）** に従い、チャンク長 $C=32$ の Tensor-Core 行列積並列フォワードと、1トークンごとの $O(1)$ 定数状態再帰ステップ $h_t = e^{\Delta_t A} h_{t-1} + B_t \otimes (\Delta_t x_t)$ を実装。チャンク境界を跨ぐ端数系列長（$T=53$）において並列解と再帰解が **最大絶対誤差 `1.49e-07`** で厳密一致することを単体検証した。
+3. **Mini-Jamba Hybrid（3.97M / `MMMLMM`：5層 Mamba-2 + 中央1層 GQA Attention）**: 4モデル中最少パラメータかつ Attention 層を 4→1 層へ削減（KVキャッシュ 75% 削減）。
+4. **Mini-Diffusion-LLM / DiffuLLaMA（4.07M / 4層 双方向 GQA + `[MASK]` 吸収拡散）**: 因果マスクを撤廃した双方向 Transformer に、Rao-Blackwell 化（層化サンプリング＋厳密 $k$ 個マスク）による連続時間 MDLM 変分上界（NELBO-BPC）を適用。**① From-Scratch ゼロ学習** と、**② AR重みから因果マスクを外して拡散適応する DiffuLLaMA / Dream-7B 方式（ICLR 2025）** の両者を直接比較した。
+
+### 13.2 定量結果（日本語LM・長文スケーリング・並列生成・MQAR連想記憶）
+
+![図11：実験K ポストTransformer 4大アーキテクチャ直接対決](figures/fig11_post_transformer.png)
+
+| アーキテクチャ（ISO-Param ~4.0M） | パラメータ | 未知40万字 BPC ↓ | 文字換算 PPL ↓ | 4,096tk 推論状態メモリ ↓ | 64tk生成速度 / 特徴 |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **🏆 ① Hybrid Mini-Jamba (`5M + 1A`)** | **3.97M** *(最少)* | **4.4028** | **21.15** (**-14.5%**) | **1,202.8 KB (`-70.6%`)** | **総合1位：純粋Llama 3も純粋Mamba-2も両方撃破** |
+| **🥈 ② Mamba-2 Pure SSD (`7M`, Attnゼロ)** | 4.09M | **4.4371** | **21.66** (**-12.5%**) | **250.2 KB（定数 $O(1)$ / `16.4×`小）** | Attention完全ゼロ・長文メモリ完全水平 |
+| **🥉 ③ Mini-Llama3 (`4A` Pure Transformer)** | 4.07M | 4.6293 | 24.75 | 4,096.0 KB（線形 $O(N)$） | 学習最速（36.8s）だが長文でKVキャッシュ肥大 |
+| **🌀 ④a DiffuLLaMA（AR→双方向拡散適応）** | 4.07M | 5.2117 *(NELBO上限)* | 37.06 | — | **`K=8` で `34ms`（`K=64`比 `7.6×` / AR比 `20.0×`）・双方向穴埋め可** |
+| **⚠️ ④b Diffusion（From-Scratch ゼロ学習）** | 4.07M | 7.1951 *(NELBO上限)* | 146.54 | — | 双方向Attentionの初期対称性プラトーを忠実再現 |
+
+- **発見K-1（ハイブリッド構造「Mini-Jamba」の圧勝）**: 同一トークン数（9.83M tk）において、純粋 Mamba-2（`BPC 4.4371`）が純粋 Llama 3（`4.6293`）を `-0.1922 BPC` 上回り、さらに中央に1層だけ GQA Attention を挟んだ **Hybrid Mini-Jamba（3.97M・最少パラメータ）が `BPC 4.4028`（文字換算PPL `21.15`）で総合1位** となった。推論メモリも4,096トークン時点で `4,096 KB → 1,203 KB`（`-70.6%`）へ劇的削減され、2024–2026年のフロンティア動向（Jamba / Nemotron-H / Qwen3-Next）の合理性をフルスクラッチで実証した。
+- **発見K-2（離散拡散LLMの対称性プラトー再現と DiffuLLaMA 適応による突破・双方向穴埋め）**: ゼロ学習の双方向拡散LLMは、全256位置が均等 `1/256` で `[MASK]` を参照する初期対称性プラトー（`NELBO-BPC ~7.20`）に強く捕捉された。これに対し、自作 `Mini-Llama3` の重みから因果マスクを解放して拡散適応する **DiffuLLaMA 方式** はわずか200ステップで `5.84`、1,400ステップで **`5.21`（`-1.98 BPC` 改善）** へ急落。さらに AR モデルには不可能な **双方向穴埋め（`「夜が更けて、」+[MASK×14]+「と彼は静かに答えた。」`）** において、右側文脈を先読みして直前に **`「静かだ」`** を接続する生成（`「夜が更けて、何かしらしらべて物物物が見えしなかった。静かだと彼は静かに答えた。」`）を実測した。
+- **発見K-3（連想記憶 MQAR の短距離 vs 長距離逆転と Induction Head 2層効果）**: ランダムな `Key→Value` ペア記憶テスト（MQAR）では、短距離（`SEQ=64`）で Mamba-2 の行列状態＋Conv1D が **`73.11%`**（12ペアでも `64.95%`）と Llama 3（`54.52%`）を上回った一方、ノイズ距離を広げた長距離（`SEQ=96`）では指数減衰により Mamba-2 が **`28.12%`** へ急落し **Llama 3（`54.04%`）が逆転** した。また Hybrid の Attention を1層（`MMLM`: `29.59%`）から2層（`MLML`: **`46.71%` / `+17.1pt`**）へ増やすと大きく跳ね上がり、Induction Head 形成に2層Attentionが重要である理論とも整合した。
+
+---
+
+## 14. 総合考察および結論：単一コンシューマGPU上での現代＆ポストTransformer全11実験の完遂
+
+本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）** の全11実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` 14.8MB・`Sparse MoE` 2.79MB・`Mini-DiffuLLaMA` 4.0MB）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
 
 ---
 
@@ -376,3 +405,8 @@ $$
 12. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
 13. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
 14. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
+15. Dao, T., & Gu, A. (2024). *Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality (Mamba-2)*. ICML.
+16. Lieber, O., et al. (2024). *Jamba: A Hybrid Transformer-Mamba Language Model*. arXiv:2403.19887.
+17. Sahoo, S. S., et al. (2024). *Simple and Effective Masked Diffusion Language Models (MDLM)*. NeurIPS.
+18. Gong, S., et al. (2025). *Scaling Diffusion Language Models via Adaptation from Autoregressive Models (DiffuLLaMA)*. ICLR.
+19. Arora, S., et al. (2023). *Zoology: Measuring and Improving Recall in Efficient Language Models (MQAR)*. ICLR.

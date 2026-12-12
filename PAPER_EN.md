@@ -280,11 +280,37 @@ Pushing verifiable reasoning beyond 3-digit addition/subtraction, we trained a s
 
 ---
 
-## 13. Synthesis & Conclusion
+## 13. Experiment K: Post-Transformer 4-Way Showdown — Llama 3 vs. Mamba-2 (SSD) vs. Hybrid Mini-Jamba vs. Masked Diffusion LLM (DiffuLLaMA)
 
-Across all ten experiments (A–J) on a single 12GB RTX 4070 Ti, we have empirically reproduced the complete modern LLM engineering lifecycle—from from-scratch pretraining (`Mini-GPT` / `Mini-Llama3-JA-15M`), white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO` across 3-digit arithmetic, 4-digit multiplication, and executable Python synthesis), modern architecture & Sparse MoE scaling reversal, and masked SFT + RPO alignment, through practical 4-bit QLoRA specialization of a 7.6B open model.
+### 13.1 Controlled ISO-Parameter (~4.0M) From-Scratch Setup
+To benchmark post-Transformer architectures directly against our from-scratch Llama 3 baseline on the 4.0M-character Aozora Bunko Japanese corpus (3.6M train / 400K unseen val, 4,096 Byte-BPE, `BLOCK = 256`), we implemented all four families from scratch in pure PyTorch (`post_transformer_experiment.py`, `run_diffullama_and_mqar2.py`):
+1. **Mini-Llama3 (`4.07M`, 4L Pure Transformer)**: RoPE (extended to 4,096 tokens), RMSNorm, SwiGLU, 8:2 GQA, KV-Cache.
+2. **Mini-Mamba-2 (`4.09M`, 7L Pure SSD, Zero Attention)**: Faithful implementation of Dao & Gu (2024) Structured State Space Duality—chunk-parallel Tensor-Core matrix form (`C = 32`) mathematically verified to match exact $O(1)$-memory recurrent stepping (`max_abs_diff = 1.49e-07` across chunk boundaries at non-multiple length `T = 53`).
+3. **Mini-Jamba Hybrid (`3.97M`, `MMMLMM` — 5 Mamba-2 + 1 middle GQA Attention)**: Smallest parameter count of the four, slashing Attention layers and KV-cache by 75%.
+4. **Mini-Diffusion-LLM / DiffuLLaMA (`4.07M`, 4L Bidirectional GQA + `[MASK]` Absorbing Diffusion)**: Evaluates both **From-Scratch MDLM** and **DiffuLLaMA / Dream-7B AR→Diffusion Adaptation** (ICLR 2025) under Rao-Blackwellized continuous-time NELBO-BPC.
 
-Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) now runs **Float16 STaR vs. Dr.GRPO**, **INT8-quantized 15.3M `Mini-Llama3-JA` (14.8 MB, 21.8 tok/s with KV-Cache)**, and a **live INT8 Sparse MoE (2.79 MB, 211 chars/s) color-coded expert routing visualizer**, with all code, papers, and weights released under the MIT license.
+![Figure 11: Experiment K Post-Transformer 4-Way Showdown (BPC, O(1) Memory, Parallel Diffusion & MQAR)](figures/fig11_post_transformer.png)
+
+| Architecture (ISO-Param ~4.0M) | Params | Unseen Val BPC ↓ | Char-PPL ↓ | State Memory @ 4,096 tk ↓ | Key Finding |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **🏆 ① Hybrid Mini-Jamba (`5M + 1A`)** | **3.97M** *(fewest)* | **4.4028** | **21.15** (**-14.5%**) | **1,202.8 KB (`-70.6%`)** | **#1 overall: beats both pure Llama 3 & pure Mamba-2** |
+| **🥈 ② Mamba-2 Pure SSD (`7M`, 0 Attn)** | 4.09M | **4.4371** | **21.66** (**-12.5%**) | **250.2 KB (flat $O(1)$, `16.4×` less)** | Zero Attention yet beats Llama 3 by `-0.1922 BPC` |
+| **🥉 ③ Mini-Llama3 (`4A` Transformer)** | 4.07M | 4.6293 | 24.75 | 4,096.0 KB (linear $O(N)$) | Fastest training (36.8s); linear KV-cache growth |
+| **🌀 ④a DiffuLLaMA (AR→Diffusion)** | 4.07M | 5.2117 *(NELBO)* | 37.06 | — | **Breaks plateau (`-1.98 BPC`); `34ms` (`K=8`, `20.0×` vs AR); Infilling!** |
+| **⚠️ ④b Diffusion (From-Scratch)** | 4.07M | 7.1951 *(NELBO)* | 146.54 | — | Reproduces bidirectional symmetry saddle-point plateau |
+
+### 13.2 Key Findings
+- **Hybrid Mini-Jamba Wins #1 with the Fewest Parameters**: At identical 9.83M training tokens, Pure Mamba-2 beats Pure Llama 3 (`4.4371` vs. `4.6293`), and inserting a single middle GQA Attention layer (`MMMLMM`) achieves **`BPC 4.4028` (`Char-PPL 21.15`, `-14.5%` vs. Llama 3)** while cutting 4,096-token inference memory by **`70.6%`** (`4,096 KB → 1,203 KB`).
+- **Diffusion Symmetry Plateau vs. DiffuLLaMA Cure & Bidirectional Infilling**: From-scratch masked diffusion stalls near unigram entropy (`NELBO-BPC 7.20`), whereas unfreezing our Llama 3 weights into bidirectional MDLM (**DiffuLLaMA**) plunges NELBO-BPC to `5.84` in 200 steps and **`5.21` (`-1.98 BPC`)** at 1,400 steps, accelerates 64-token generation by **`7.6×` (`K=64 → K=8`) / `20.0×` vs. sequential AR**, and demonstrates native **Bidirectional Infilling** (attending ahead to right-hand suffix `「と彼は静かに答えた。」` to generate `「静かだ」` directly before it).
+- **MQAR Associative Recall — Short-Range Mamba Strength vs. Long-Range Decay & 2-Layer Induction Heads**: On short-range MQAR (`SEQ = 64`), Mamba-2's Conv1D + matrix state outperforms Llama 3 (`73.11%` vs. `54.52%` at 4 pairs; `64.95%` vs. `30.84%` at 12 pairs). Extending distractor distance (`SEQ = 96`) flips the winner as exponential state decay drops Mamba-2 to **`28.12%`** while Llama 3 holds **`54.04%`**. Adding a second Attention layer in Hybrid (`MMLM → MLML`) boosts recall by **`+17.1pt` (`29.59% → 46.71%`)**, matching two-layer Induction Head theory.
+
+---
+
+## 14. Synthesis & Conclusion
+
+Across all eleven experiments (A–K) on a single 12GB RTX 4070 Ti, we have empirically reproduced both the complete modern Transformer LLM lifecycle and its post-Transformer successors—from from-scratch pretraining (`Mini-GPT` / `Mini-Llama3-JA-15M`), white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO` across 3-digit arithmetic, 4-digit multiplication, and executable Python synthesis), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through a head-to-head showdown of **Llama 3 vs. Mamba-2 (SSD) vs. Hybrid Mini-Jamba vs. DiffuLLaMA**.
+
+Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO**, **INT8 15.3M `Mini-Llama3-JA` (14.8 MB, 21.8 tok/s)**, **INT8 Sparse MoE (2.79 MB) color-coded expert routing**, and **INT8 `Mini-DiffuLLaMA` (4.0 MB) live parallel denoising & bidirectional infilling**, with all code, papers, and weights released under the MIT license.
 
 ---
 
@@ -304,3 +330,8 @@ Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-
 12. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
 13. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
 14. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
+15. Dao, T., & Gu, A. (2024). *Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality (Mamba-2)*. ICML.
+16. Lieber, O., et al. (2024). *Jamba: A Hybrid Transformer-Mamba Language Model*. arXiv:2403.19887.
+17. Sahoo, S. S., et al. (2024). *Simple and Effective Masked Diffusion Language Models (MDLM)*. NeurIPS.
+18. Gong, S., et al. (2025). *Scaling Diffusion Language Models via Adaptation from Autoregressive Models (DiffuLLaMA)*. ICLR.
+19. Arora, S., et al. (2023). *Zoology: Measuring and Improving Recall in Efficient Language Models (MQAR)*. ICLR.
