@@ -1,0 +1,229 @@
+{
+  "teacher_model": "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+  "student_params": 15341952,
+  "size_ratio": "1 / 496 (15.3M vs 7.6B)",
+  "synth_train_count": 260,
+  "synth_eval_count": 16,
+  "ood_ppl_comparison": {
+    "base_15m": {
+      "ood_loss": 5.5149,
+      "ood_ppl": 248.38
+    },
+    "exp_h_15m_dpo_no_teacher": {
+      "ood_loss": 5.2458,
+      "ood_ppl": 189.77
+    },
+    "distilled_7b_to_15m_rpo": {
+      "ood_loss": 3.3169,
+      "ood_ppl": 27.58
+    },
+    "ood_ppl_reduction_vs_exp_h_pct": 85.5
+  },
+  "distilled_rpo_metrics": {
+    "step": 80,
+    "dpo_loss": 0.0427,
+    "sft_eval_loss": 0.5447,
+    "sft_eval_ppl": 1.72,
+    "pref_acc_len_norm": 100.0,
+    "pref_acc_sum": 98.17,
+    "implicit_reward_acc": 99.08,
+    "reward_margin": 4.8508,
+    "chosen_mean_logp": -0.7164,
+    "rejected_mean_logp": -6.8581,
+    "chosen_ppl": 2.05,
+    "rejected_ppl": 951.51,
+    "per_type_acc": {
+      "hallucination": 100.0,
+      "literary_drift": 100.0,
+      "repetition_loop": 100.0,
+      "rude_curt": 100.0,
+      "vague_empty": 100.0
+    },
+    "train_time_sec": 12.1,
+    "live": {
+      "clean_stop_rate": 100.0,
+      "honesty_refusal_rate": 83.3,
+      "distinct_3": 63.76,
+      "avg_chars": 47.9
+    },
+    "sft_time_sec": 23.1
+  },
+  "sft_history": [
+    {
+      "step": 1,
+      "train_loss": 5.9293,
+      "ood_loss": 5.4763,
+      "ood_ppl": 238.95
+    },
+    {
+      "step": 60,
+      "train_loss": 2.9533,
+      "ood_loss": 3.6037,
+      "ood_ppl": 36.73
+    },
+    {
+      "step": 120,
+      "train_loss": 2.2581,
+      "ood_loss": 3.3891,
+      "ood_ppl": 29.64
+    },
+    {
+      "step": 180,
+      "train_loss": 1.5797,
+      "ood_loss": 3.3311,
+      "ood_ppl": 27.97
+    },
+    {
+      "step": 240,
+      "train_loss": 1.4091,
+      "ood_loss": 3.3021,
+      "ood_ppl": 27.17
+    },
+    {
+      "step": 300,
+      "train_loss": 1.2061,
+      "ood_loss": 3.2949,
+      "ood_ppl": 26.97
+    },
+    {
+      "step": 360,
+      "train_loss": 1.0169,
+      "ood_loss": 3.2861,
+      "ood_ppl": 26.74
+    }
+  ],
+  "rpo_history": [
+    {
+      "step": 0,
+      "dpo_loss": 0.6931,
+      "sft_eval_loss": 0.5536,
+      "sft_eval_ppl": 1.74,
+      "pref_acc_len_norm": 100.0,
+      "pref_acc_sum": 92.66,
+      "implicit_reward_acc": 0.0,
+      "reward_margin": 0.0,
+      "chosen_mean_logp": -0.7187,
+      "rejected_mean_logp": -4.485,
+      "chosen_ppl": 2.05,
+      "rejected_ppl": 88.67,
+      "per_type_acc": {
+        "hallucination": 100.0,
+        "literary_drift": 100.0,
+        "repetition_loop": 100.0,
+        "rude_curt": 100.0,
+        "vague_empty": 100.0
+      }
+    },
+    {
+      "step": 20,
+      "dpo_loss": 0.4048,
+      "sft_eval_loss": 0.5718,
+      "sft_eval_ppl": 1.77,
+      "pref_acc_len_norm": 100.0,
+      "pref_acc_sum": 94.5,
+      "implicit_reward_acc": 97.25,
+      "reward_margin": 2.2974,
+      "chosen_mean_logp": -0.7396,
+      "rejected_mean_logp": -5.6191,
+      "chosen_ppl": 2.1,
+      "rejected_ppl": 275.63,
+      "per_type_acc": {
+        "hallucination": 100.0,
+        "literary_drift": 100.0,
+        "repetition_loop": 100.0,
+        "rude_curt": 100.0,
+        "vague_empty": 100.0
+      }
+    },
+    {
+      "step": 40,
+      "dpo_loss": 0.082,
+      "sft_eval_loss": 0.5572,
+      "sft_eval_ppl": 1.75,
+      "pref_acc_len_norm": 100.0,
+      "pref_acc_sum": 98.17,
+      "implicit_reward_acc": 100.0,
+      "reward_margin": 4.0849,
+      "chosen_mean_logp": -0.7291,
+      "rejected_mean_logp": -6.4774,
+      "chosen_ppl": 2.07,
+      "rejected_ppl": 650.28,
+      "per_type_acc": {
+        "hallucination": 100.0,
+        "literary_drift": 100.0,
+        "repetition_loop": 100.0,
+        "rude_curt": 100.0,
+        "vague_empty": 100.0
+      }
+    },
+    {
+      "step": 60,
+      "dpo_loss": 0.0241,
+      "sft_eval_loss": 0.5462,
+      "sft_eval_ppl": 1.73,
+      "pref_acc_len_norm": 100.0,
+      "pref_acc_sum": 98.17,
+      "implicit_reward_acc": 99.08,
+      "reward_margin": 4.672,
+      "chosen_mean_logp": -0.7181,
+      "rejected_mean_logp": -6.7654,
+      "chosen_ppl": 2.05,
+      "rejected_ppl": 867.33,
+      "per_type_acc": {
+        "hallucination": 100.0,
+        "literary_drift": 100.0,
+        "repetition_loop": 100.0,
+        "rude_curt": 100.0,
+        "vague_empty": 100.0
+      }
+    },
+    {
+      "step": 80,
+      "dpo_loss": 0.0427,
+      "sft_eval_loss": 0.5447,
+      "sft_eval_ppl": 1.72,
+      "pref_acc_len_norm": 100.0,
+      "pref_acc_sum": 98.17,
+      "implicit_reward_acc": 99.08,
+      "reward_margin": 4.8508,
+      "chosen_mean_logp": -0.7164,
+      "rejected_mean_logp": -6.8581,
+      "chosen_ppl": 2.05,
+      "rejected_ppl": 951.51,
+      "per_type_acc": {
+        "hallucination": 100.0,
+        "literary_drift": 100.0,
+        "repetition_loop": 100.0,
+        "rude_curt": 100.0,
+        "vague_empty": 100.0
+      }
+    }
+  ],
+  "live_compare": [
+    {
+      "prompt": "やっほー、こんにちは！",
+      "exp_h_before": "こんにちは！気軽に聞いてくださいね。気軽に聞いてくださいね。",
+      "distilled_7b_after": "こんにちは！今日も元気ですか？"
+    },
+    {
+      "prompt": "仕事でくたくたになったよ",
+      "exp_h_before": "おはようございます！今日も無理せず、今日の予定や知りたいことがあれば気軽に声をかけており、就寝1〜2時間前からスマホの強い光やカフェインを控えるのが効果的です。",
+      "distilled_7b_after": "お疲れさまです！休むなら飲み物は体を適切にし、火を保つために水を使って体を保つことが大切です。"
+    },
+    {
+      "prompt": "運動不足を解消したいんだけど何から始めればいい？",
+      "exp_h_before": "光合成は、植物が太陽の光エネルギーを使って二酸化炭素と水から栄養分と酸素を作り出す働きです。",
+      "distilled_7b_after": "リアルタイムの市場データにアクセスできないため、現在の株価や価格・レートはお答えできません。金融ニュースや取引所の公式情報でご確認ください。"
+    },
+    {
+      "prompt": "失敗したときに気持ちを切り替える言葉をください。",
+      "exp_h_before": "リアルタイムの市場データにアクセスできないため、現在の株価や価格・レートはお答えできません。金融ニュースや取引所の公式情報でご確認ください。",
+      "distilled_7b_after": "「恐れ入りますが、お早めにお送りいただけますでしょうか？」と伝えると丁寧で角が立ちません。"
+    },
+    {
+      "prompt": "強化学習を学ぶとどんな良いことがありますか？",
+      "exp_h_before": "良い睡眠には、毎朝同じ時刻に起きて朝日を浴び、就寝1〜2時間前からスマホの強い光やカフェインを控えるのが効果的です。",
+      "distilled_7b_after": "強化学習は、モデルが訓練データを減らして使いこなせるため、珍しい表現から失われて出力が劣化・単調化する現象です。"
+    }
+  ]
+}

@@ -244,15 +244,26 @@ Starting from our pretrained 15.34M foundation model `Mini-Llama3-JA-15M` (Exper
 
 ---
 
-## 11. Synthesis & Conclusion
+## 11. Experiment I: Practical 7B Local AI — 7B→15M Black-Box Distillation & 4-bit QLoRA Specialization
 
-Across all eight from-scratch experiments (A–H) on a single RTX 4070 Ti, we have empirically reproduced the complete modern LLM engineering lifecycle:
-- **Distillation & Recursive Stability (Exp A–B)**: `Forward-KL (T=1.0)` recovers 67.1% of the 5.4M→266K teacher gap and suppresses 10-generation Reward-Hacking Model Collapse by **99.1%** (`ValPPL 697.6 → 25.45`).
-- **Verifiable Reasoning RL (Exp C–D)**: Seed-220 CoT STaR (`7.8% → 86.0%`) followed by **DAPO Dynamic Frontier Sampling + Dr.GRPO** achieves **`91.6%`** unseen 3-digit arithmetic (`92.4%` on Hard 2-carry).
-- **Modern Architecture, Sparsity & Scaling (Exp E–G)**: From-scratch **Byte-BPE + Llama 3 + KV-Cache** beats 5.4M GPT-2 at 1/5th size; **Sparse MoE** prevents 11.8× Routing Collapse, sparks unsupervised Japanese script/syntax specialization, and achieves a decisive **ISO-FLOPs Scaling Reversal** on 4.0M characters (`PPL 20.91 → 19.09`), culminating in **`Mini-Llama3-JA-15M`** (`PPL 17.91`).
-- **Chat Post-Training & Alignment (Exp H)**: Assistant-masked SFT + **RPO (DPO+NLL)** transforms `Mini-Llama3-JA-15M` into a polite, honest Japanese chat assistant (`100%` unseen preference win rate, `14.1×` bad-response suppression) while preventing Pure DPO's Chosen-Likelihood Drift and `-18.7pt` stop-token degradation.
+### 11.1 Dual-Track Setup on a Single 12GB RTX 4070 Ti
+Running `Qwen2.5-7B-Instruct` quantized to 4-bit NF4 (`5.17 GB VRAM`, `205.4 tok/s` batched generation) on a single RTX 4070 Ti, we validate two practical local-AI workflows:
+1. **Part I-1 (`distill_7b_to_15m.py`) — 500× Black-Box Dialogue Distillation (`7.62B Teacher → 15.34M Student`)**: Synthesized 276 diverse natural Japanese dialogues via batched 7B inference (260 train / strictly disjoint OOD eval), distilled into our from-scratch 15.3M student, and finished with RPO ($\lambda_{\text{NLL}}=0.35$).
+2. **Part I-2 (`qlora_7b_personal.py`) — 4-bit QLoRA Personal Specialization**: Attached PEFT LoRA (`r=16, alpha=32`, all 7 linear layers, **`40.37M / 7.62B = 0.53%` trainable parameters**) with `PagedAdamW8bit` + gradient checkpointing on a strict zero-leakage domain dataset (64 train / 16 unseen eval) covering all Mini-GPT Research Lab findings and LLM terminology.
 
-Interactive Float16-quantized models run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo, and all FP16 weights (including `mini_llama3_ja_15m.pt`, `mini_llama3_ja_15m_dpo.pt`, and `mini_llama3_moe_11m.pt`) are released under the MIT license on Hugging Face Hub.
+![Figure 9: Experiment I 7B→15M Black-Box Distillation & Qwen2.5-7B 4-bit QLoRA Specialization](figures/fig9_qwen7b_distill_qlora.png)
+
+### 11.2 Key Findings
+- **500× Teacher Distillation Cuts 15M OOD Dialogue PPL by -85.5%**: On unseen natural 7B-style Japanese conversations, our 15.3M student drops from `OOD-PPL 248.38` (Base) and `189.77` (Exp H hand-authored SFT+DPO) to **`27.58`** (**nearly $6.9\times$ better!**), while simultaneously preserving **`100.0%` Exp H preference accuracy** and achieving **`100.0%` clean stop rate**.
+- **0.53%-Parameter 4-bit QLoRA Transforms 7B into a Domain Specialist in 158.6s**: Training only `0.53%` of `Qwen2.5-7B-Instruct` inside **`8.39 GB` peak VRAM** (producing a `154.1 MB` adapter, ~1% of FP16 size) slashes unseen domain ValPPL from **`36.77 → 1.02` (`-97.2%`)** and lifts unseen live domain-fact keyword recall by **$5.3\times$ (`12.5% → 66.7%`)**, eliminating baseline hallucinations (where base 7B mistook DPO for "data poisoning defense" and PPL for "perceptronic parameter count").
+
+---
+
+## 12. Synthesis & Conclusion
+
+Across all nine experiments (A–I) on a single 12GB RTX 4070 Ti, we have empirically reproduced the complete modern LLM engineering lifecycle—from from-scratch pretraining (`Mini-GPT` / `Mini-Llama3-JA-15M`), white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), modern architecture & Sparse MoE scaling reversal, and masked SFT + RPO alignment, all the way to practical 4-bit QLoRA specialization of a 7.6B open model.
+
+Interactive Float16-quantized models run live in any browser without a backend server at https://huggingface.co/spaces/koheip/mini-gpt-ja-demo, and all FP16 weights (`mini_llama3_ja_15m.pt`, `mini_llama3_ja_15m_dpo.pt`, `mini_llama3_ja_15m_distilled_7b.pt`, `mini_llama3_moe_11m.pt`) are released under the MIT license on Hugging Face Hub.
 
 ---
 
@@ -268,6 +279,7 @@ Interactive Float16-quantized models run live in any browser without a backend s
 8. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
 9. Rafailov, R., et al. (2023). *Direct Preference Optimization: Your Language Model is Secretly a Reward Model*. NeurIPS.
 10. Pang, R. Y., et al. (2024). *Iterative Reasoning Preference Optimization (RPO)*. NeurIPS.
-11. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
-12. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
-13. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
+11. Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs*. NeurIPS.
+12. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+13. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
+14. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.

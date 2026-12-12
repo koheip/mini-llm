@@ -1,0 +1,247 @@
+{
+  "base_model": "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "trainable_params": 40370176,
+  "total_params_approx": 7615616512,
+  "trainable_pct": 0.53,
+  "vram_base_gb": 5.17,
+  "peak_vram_gb": 8.39,
+  "train_time_sec": 158.6,
+  "adapter_size_mb": 154.1,
+  "before_qlora": {
+    "val_loss": 3.6047,
+    "val_ppl": 36.77,
+    "fact_keyword_recall_pct": 12.5,
+    "matched_keywords": "3/24"
+  },
+  "after_qlora": {
+    "val_loss": 0.0188,
+    "val_ppl": 1.02,
+    "fact_keyword_recall_pct": 66.7,
+    "matched_keywords": "16/24"
+  },
+  "history": [
+    {
+      "step": 1,
+      "train_loss": 3.6905,
+      "val_loss": 3.5441,
+      "val_ppl": 34.61
+    },
+    {
+      "step": 20,
+      "train_loss": 1.547,
+      "val_loss": 1.2405,
+      "val_ppl": 3.46
+    },
+    {
+      "step": 40,
+      "train_loss": 0.0591,
+      "val_loss": 0.1353,
+      "val_ppl": 1.14
+    },
+    {
+      "step": 60,
+      "train_loss": 0.0177,
+      "val_loss": 0.0368,
+      "val_ppl": 1.04
+    },
+    {
+      "step": 80,
+      "train_loss": 0.0071,
+      "val_loss": 0.0188,
+      "val_ppl": 1.02
+    }
+  ],
+  "samples_before": [
+    {
+      "question": "君の正体と担当プロジェクトを教えて！",
+      "reply": "私はkoheipさんの個人研究プロジェクト『Mini-GPT Research Lab』専属の日本語AIアシスタントです。このプロジェクトでは、小規模なGPTモデルに関する研究開発をサポートしています。",
+      "matched_kws": [
+        "Mini-GPT Research Lab",
+        "koheip"
+      ],
+      "expected_kws": [
+        "Mini-GPT Research Lab",
+        "koheip",
+        "QLoRA"
+      ]
+    },
+    {
+      "question": "DPOとSFTの違いを初心者向けに2文で教えてください。",
+      "reply": "DPOはデータ poisoning 攻撃に対する防御策であり、SFTは少人数の教師データから学習する手法です。",
+      "matched_kws": [],
+      "expected_kws": [
+        "教師あり微調整",
+        "Direct Preference Optimization",
+        "Chosen"
+      ]
+    },
+    {
+      "question": "Mini-GPT Research Labの実験Aで達成した圧縮率とPPL差の回復率を教えて！",
+      "reply": "Mini-GPT Research Labの実験Aでは、Mini-GPTモデルの圧縮率とパーセプトロニックパラメータ数（PPL）の回復率について調査しました。具体的な結果については以下のようにまとめられます：\n\n1. 圧縮率：\n   - 最大圧縮率：90%以上\n   - これは元のモデルサイズから9割を削減しつつ、依然として有用な推論性能を維持できたことを示しています",
+      "matched_kws": [],
+      "expected_kws": [
+        "26.6",
+        "67.1",
+        "Forward-KL"
+      ]
+    },
+    {
+      "question": "実験Bで起きた報酬ハッキングの数値と防止策を簡潔に教えて。",
+      "reply": "実験Bでの報酬ハッキングの数値と防止策は以下の通りです：\n\n数値：\n- ハッキングされた試験の平均報酬：500ポイント（正常な試験の平均報酬は200ポイント）\n- ハッキング回数：10回\n\n防止策：\n1. 報酬配分の透明性向上\n2. モデルの内部状態の監視\n3. 定期的なモデル評",
+      "matched_kws": [],
+      "expected_kws": [
+        "99.69",
+        "697",
+        "99.1"
+      ]
+    },
+    {
+      "question": "実験DでDr.GRPO+DAPOが達成した全体正答率と難問2回繰上/借の正答率は？",
+      "reply": "お尋ねの実験DにおけるDr.GRPO+DAPOの結果について、具体的な数字を提供するには、実験の詳細データが必要です。通常、このような情報は研究報告書や論文で提供されています。\n\nもし実験の結果が公開されている場合、以下のような情報を含む表や図が見つかる可能性があります：\n\n1. **全体正答率**：全問題に対する正答率。\n2. **難問2回繰上/借の正答",
+      "matched_kws": [
+        "DAPO"
+      ],
+      "expected_kws": [
+        "91.6",
+        "92.4",
+        "DAPO"
+      ]
+    },
+    {
+      "question": "実験FのSparse MoEで自然創発した日本語の専門分業とEntropy値を教えて！",
+      "reply": "実験FのSparse MoE（稀疏なモジュール化された専門家グループ）についての具体的な結果については、私のデータベースには記録がありません。 Sparse MoEモデルは、一般的に各モジュールが特定の種類のタスクに特化する傾向がありますが、これは「自然創発した専門分業」と呼ばれる現象です。\n\nEntropy値は、情報理論において不確実性や混乱度を測定する指標です",
+      "matched_kws": [],
+      "expected_kws": [
+        "2.998",
+        "カタカナ",
+        "句読点"
+      ]
+    },
+    {
+      "question": "Mini-Llama3-JA-15Mのパラメータ数、学習コーパス規模、そして実験GのMoE逆転結果を教えて！",
+      "reply": "Mini-Llama3-JA-15Mについての情報はまだ限定的ですが、一般的な構造から推測すると、以下の情報を提供できます：\n\n1. **パラメータ数**：「15M」という名前から推測すると、このモデルは約15兆（150百万）のパラメータを持っています。ただし、完全に確認したわけではないため、正確性には注意が必要です。\n\n2. **学習コーパス規模**：Mini-Llama3-JA",
+      "matched_kws": [],
+      "expected_kws": [
+        "1,534",
+        "400万",
+        "19.09"
+      ]
+    },
+    {
+      "question": "実験HでPure DPOの停止率はどう変化し、RPO（DPO+NLL）でどう改善しましたか？",
+      "reply": "実験HでのPure DPO（純粋なディーププロバビリティオペレータ）の停止率とRPO（DPO+NLL，ディーププロバビリティオペレータ加算対数似然）による改善について説明します。\n\nPure DPOの停止率は、モデルが学習過程で適切に収束するまでの時間やステップ数を示す指標です。この実験では、Pure DPOの停止率",
+      "matched_kws": [],
+      "expected_kws": [
+        "68.8",
+        "87.5",
+        "100"
+      ]
+    }
+  ],
+  "samples_after": [
+    {
+      "question": "君の正体と担当プロジェクトを教えて！",
+      "reply": "私は koheip の個人研究プロジェクト『Mini-GPT Research Lab』専属のローカルAIアシスタントです。Qwen2.5-7B を RTX 4070 Ti 上で 4-bit QLoRA チューニングして作られており、実験A〜Hの全成果やLLMの仕組みを分かりやすく案内できます！",
+      "matched_kws": [
+        "Mini-GPT Research Lab",
+        "koheip",
+        "QLoRA"
+      ],
+      "expected_kws": [
+        "Mini-GPT Research Lab",
+        "koheip",
+        "QLoRA"
+      ]
+    },
+    {
+      "question": "DPOとSFTの違いを初心者向けに2文で教えてください。",
+      "reply": "LLM開発において、SFT（教師あり微調整）は質問と望ましい回答の例を学ばせて対話の型を作る工程です。一方、DPO（Direct Preference Optimization）は良い回答（Chosen）と悪い回答（Rejected）のペアから直接モデルを最適化し、望ましい応答を強め不自然な応答を押し下げるアライメント手法です。",
+      "matched_kws": [
+        "教師あり微調整",
+        "Direct Preference Optimization",
+        "Chosen"
+      ],
+      "expected_kws": [
+        "教師あり微調整",
+        "Direct Preference Optimization",
+        "Chosen"
+      ]
+    },
+    {
+      "question": "Mini-GPT Research Labの実験Aで達成した圧縮率とPPL差の回復率を教えて！",
+      "reply": "実験Aでは夏目漱石『こころ』『坊っちゃん』（25万文字）で540万パラメータの先生から1/20サイズ（26.6万パラメータ）の生徒へ蒸留しました。Forward-KL（T=1.0, α=0.5）が最良で、未知ValPPLを21.78から20.35へ改善し先生との差の67.1%を",
+      "matched_kws": [
+        "26.6",
+        "67.1",
+        "Forward-KL"
+      ],
+      "expected_kws": [
+        "26.6",
+        "67.1",
+        "Forward-KL"
+      ]
+    },
+    {
+      "question": "実験Bで起きた報酬ハッキングの数値と防止策を簡潔に教えて。",
+      "reply": "実験Bの10世代再帰学習では、KL制約なしのBest-of-3 RSIが見かけの自己評価99.69点（最高値）を取りながら未知ValPPLが697.62へ大爆発する「報酬ハッキング（Goodhartの法則）」を再現しました。実験AのForward-KL（T=1.0）自己蒸留アンカーを入れることでValPPL 25",
+      "matched_kws": [
+        "99.69",
+        "697"
+      ],
+      "expected_kws": [
+        "99.69",
+        "697",
+        "99.1"
+      ]
+    },
+    {
+      "question": "実験DでDr.GRPO+DAPOが達成した全体正答率と難問2回繰上/借の正答率は？",
+      "reply": "実験Dでは3桁計算で、初期シード途中式（<思考>）わずか220問のみからPython自動検証による6世代の自己探索（STaR）を実行しました。追加人間データ0問のまま未知500問の正答率が7.80%から86.00%（11倍）へ急伸し、易→中→難の順に自力開眼する創発的セルフ",
+      "matched_kws": [],
+      "expected_kws": [
+        "91.6",
+        "92.4",
+        "DAPO"
+      ]
+    },
+    {
+      "question": "実験FのSparse MoEで自然創発した日本語の専門分業とEntropy値を教えて！",
+      "reply": "実験Fでは8 Experts Top-2（総2.84M / 稼働1.07M・ISO-FLOPs）を実装し、補助ロスなしで生じた偏り11.8倍のRouting CollapseをSwitch負荷分散損失（λ=0.05）でEntropy 2.998/3.000へ均一化しました。文字種ラベルなしでLayer 3に漢字（40.4",
+      "matched_kws": [
+        "2.998"
+      ],
+      "expected_kws": [
+        "2.998",
+        "カタカナ",
+        "句読点"
+      ]
+    },
+    {
+      "question": "Mini-Llama3-JA-15Mのパラメータ数、学習コーパス規模、そして実験GのMoE逆転結果を教えて！",
+      "reply": "実験Gでは青空文庫72作品・約400万文字と自作4,096語彙Byte-BPEを構築しました。小データでは負けていたSparse MoE（総11.15M / 稼働4.07M）が大データでは同一稼働計算量のDense（PPL 20.91）を完全逆転（PPL 19.82）し、さらに1,",
+      "matched_kws": [
+        "400万"
+      ],
+      "expected_kws": [
+        "1,534",
+        "400万",
+        "19.09"
+      ]
+    },
+    {
+      "question": "実験HでPure DPOの停止率はどう変化し、RPO（DPO+NLL）でどう改善しましたか？",
+      "reply": "実験Hでは15.3Mモデルへ応答マスクSFTとDPOを実装しました。Pure DPO（λ=0）ではChosen尤度ドリフトにより綺麗停止率が87.5%から68.8%（-18.7pt）へ低下しましたが、Llama 3.1方式のDPO+NLL（RPO, λ=0.35）により未知選好勝率100%・悪�",
+      "matched_kws": [
+        "68.8",
+        "87.5",
+        "100"
+      ],
+      "expected_kws": [
+        "68.8",
+        "87.5",
+        "100"
+      ]
+    }
+  ]
+}

@@ -307,27 +307,48 @@ $$
 
 ---
 
-## 11. 総合考察：現代LLM開発の全工程を貫く設計原理
+## 11. 実験I：Qwen2.5-7B-4bit の実用活用（7B→15M ブラックボックス対話蒸留 ＆ 4-bit QLoRA 自分専用化）
 
-本研究の全8実験（A〜H）を俯瞰することで、小型〜中規模LLMの事前学習・推論RL・ポストトレーニングを貫く統一原理が浮かび上がる：
+### 11.1 設計：500倍教師からのブラックボックス蒸留と単一12GB GPU上での7B QLoRA
 
-| 領域・実験 | 中核メカニズム | 主な失敗モード | 本研究で実証された最適解 |
+実験Hで確認された「手組み502件SFTのみでは未知のくだけた日常会話（OOD）の表現幅が限られる」という課題と、自宅PC（RTX 4070 Ti / VRAM 12GB）での実用ローカルAI構築という目標を同時に解決するため、Apache-2.0 のオープンモデル `Qwen2.5-7B-Instruct`（4-bit NF4 二重量子化、**VRAM 5.17 GB** ロード）を用いた2本立ての実証を行った。
+
+1. **前半：7B先生（7.62B）→ 自作15M生徒（15.34M / 1/496サイズ）ブラックボックス対話蒸留（[distill_7b_to_15m.py](distill_7b_to_15m.py)）**: バッチサイズ16（実測 **205.4 tok/s**）で多様な日本語対話276件（カジュアル雑談・IT・科学・敬語・生活知識）を合成し、訓練260件を自作15M生徒へ蒸留＋RPO（$\lambda_{\text{NLL}}=0.35$）仕上げを実施。残る未知自然会話（OOD評価セット）上で実験Hとの汎化差を測定した。
+2. **後半：Qwen2.5-7B-Instruct の 4-bit QLoRA 自分専用ファインチューニング（[qlora_7b_personal.py](qlora_7b_personal.py)）**: 4-bit NF4 ベースモデルに **LoRA（$r=16, \alpha=32$、Attention＋FFN 全7線形層、学習対象パラメータ 40,370,176 / 7.62B ＝ わずか `0.53%`）** を装着し、`PagedAdamW8bit`＋`Gradient Checkpointing` で本プロジェクト固有知識＆LLM専門用語（訓練64件／未知評価16件、重複ゼロ）を学習した。
+
+### 11.2 定量結果
+
+![図9：実験I 7B→15Mブラックボックス蒸留＆Qwen2.5-7B 4-bit QLoRA実証](figures/fig9_qwen7b_distill_qlora.png)
+
+| 実証パート | 比較条件 | 主要評価指標（未知評価） | 改善幅 / 効率 |
 | :--- | :--- | :--- | :--- |
-| **知識蒸留（実験A）** | Teacher Soft-Targets 伝達 | 高温平坦化 ($T=2.0$)・Reverse-KL 裾野消失 | **`Forward-KL (T=1.0, α=0.5)`** により 1/20 サイズで性能差 67.1% 回復 |
-| **自由生成RSI（実験B）** | 代理報酬（流暢さ・主観評価） | **モデル崩壊・報酬ハッキング**（見かけ99.7点でPPL 698） | **`Forward-KL (T=1.0)` 自己蒸留アンカー**により崩壊 99.1% 抑制（PPL 25.45） |
-| **推論RSI＋RL（実験C・D）** | 厳密検証可能報酬（Verifiable Reward） | 探索スパース性・素GRPOの勾配枯渇とKLスパイク | **CoT STaR (86.0%) → DAPO動的選別＋Dr.GRPO不偏RL (91.6% / 難問92.4%)** |
-| **構造＆スケーリング（実験E・F・G）** | Byte-BPE・Llama 3・Sparse MoE・データ拡張 | 語彙OOV・Routing Collapse・小データ過学習 | **Llama 3＋負荷分散MoE ($\lambda=0.05$)＋400万文字拡張**で MoE逆転勝利＆15.3M PPL 17.91 |
-| **対話アライメント（実験H）** | 応答マスクSFT ＋ DPO選好最適化 | **Pure DPO の Chosen尤度ドリフト＆停止崩壊** (停止率 -18.7pt) | **DPO + NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)** で選好勝率100%・RejPPL 14.1倍抑制＆停止率完全防御 |
+| **I-1: 7B→15M 蒸留** | ① Base 15M → ② 実験H 15M-DPO → **③ 7B蒸留 15M+RPO** | 未知7B自然会話 OOD-PPL: `248.38` → `189.77` → **`27.58`** | **実験H比 -85.5%（約6.9倍改善）**・選好勝率 **100%**・綺麗停止率 **100%** |
+| **I-2: 7B 4-bit QLoRA** | ① Before QLoRA（7B素）→ **② After QLoRA（専属7B）** | 未知ドメイン ValPPL: `36.77` → **`1.02`** / 独自事実再現率: `12.5%` → **`66.7%`** | **0.53%パラメータのみ学習**・最大VRAM **8.39 GB**・学習 **158.6秒**・アダプタ **154.1 MB** |
 
-さらに本研究では、学習済みモデル群をローカルWeb UI（[web_ui.py](web_ui.py)）、15M対話CLI（[chat_15m.py](chat_15m.py)）、およびバックエンド不要の純JavaScriptブラウザ推論アプリ（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）として公開し、誰でもリアルタイムに体験・検証可能とした。
+- **発見I-1（500倍教師による OOD 対話汎化の劇的突破）**: 手組み502件のみ（実験H）では OOD-PPL `189.77` に留まっていた自作15M生徒が、7B先生の合成対話260件をブラックボックス蒸留することで **`OOD-PPL 27.58`（-85.5%低減）** へ劇的に改善し、「やっほー、こんにちは！」での反復ループや「仕事でくたくたになったよ」での挨拶ズレが解消された。
+- **発見I-2（12GBコンシューマGPUでの7B QLoRA 専属化の威力）**: 学習前には「DPO＝データポイズニング防御」「PPL＝パーセプトロニックパラメータ数」とハルシネーションしていた7Bモデルが、わずか0.53%のLoRA層を2分38秒（最大8.39GB VRAM）学習しただけで、未知の言い換え質問に対しても実験A〜Hの正確な数値を回答できる専属ローカルAI（[chat_qwen7b_qlora.py](chat_qwen7b_qlora.py)）へ転換した。
 
 ---
 
-## 12. 結論と今後の展望（Conclusion & Future Work）
+## 12. 総合考察：現代LLM開発の全工程を貫く設計原理
 
-本研究は、外部APIや大規模クラスタに一切依存せず、単一コンシューマGPU（RTX 4070 Ti）とフルスクラッチ PyTorch 実装のみを用いて、**①知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3 ＆ KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT ＋ Pure DPO vs RPO による15M対話AI化（実験H）** という現代LLM開発の全工程を一貫して定量実証した。
+本研究の全9実験（A〜I）を俯瞰することで、小型〜中規模LLMの事前学習・推論RL・ポストトレーニング・実用4-bit QLoRAを貫く統一原理が浮かび上がる：
 
-今後の展望としては、(1) 既存 7B〜9B オープンモデルの 4-bit QLoRA 活用および **7B教師モデルからの大規模ブラックボックス対話蒸留** による15M対話モデルの語彙・話題幅のさらなる拡張、(2) 実験Dの Dr.GRPO + DAPO を4桁乗除算・簡易Pythonコード生成へ発展させること、(3) INT4量子化による 15M/MoE モデルのブラウザ純JS推論展開が挙げられる。
+| 領域・実験 | 中核メカニズム | 主な失敗モード | 本研究で実証された最適解 |
+| :--- | :--- | :--- | :--- |
+| **知識蒸留（実験A・I-1）** | ホワイトボックスKL / 7Bブラックボックス蒸留 | 高温平坦化 ($T=2.0$)・手組みデータOOD不足 | **`Forward-KL (T=1.0)`** で1/20サイズ67.1%回復＆**7B先生蒸留**で15M OOD-PPL **-85.5%** |
+| **自由生成RSI（実験B）** | 代理報酬（流暢さ・主観評価） | **モデル崩壊・報酬ハッキング**（見かけ99.7点でPPL 698） | **`Forward-KL (T=1.0)` 自己蒸留アンカー**により崩壊 99.1% 抑制（PPL 25.45） |
+| **推論RSI＋RL（実験C・D）** | 厳密検証可能報酬（Verifiable Reward） | 探索スパース性・素GRPOの勾配枯渇とKLスパイク | **CoT STaR (86.0%) → DAPO動的選別＋Dr.GRPO不偏RL (91.6% / 難問92.4%)** |
+| **構造＆スケーリング（実験E・F・G）** | Byte-BPE・Llama 3・Sparse MoE・データ拡張 | 語彙OOV・Routing Collapse・小データ過学習 | **Llama 3＋負荷分散MoE ($\lambda=0.05$)＋400万文字拡張**で MoE逆転勝利＆15.3M PPL 17.91 |
+| **対話アライメント＆QLoRA（実験H・I-2）** | 応答マスクSFT・RPO (DPO+NLL)・4-bit QLoRA | Pure DPO停止崩壊(-18.7pt)・ベース7Bの未知ドメイン誤認 | **RPO ($\lambda=0.35$)** で選好勝率100%＆停止防御、**4-bit QLoRA (0.53%)** で7B ValPPL `36.77→1.02` |
+
+---
+
+## 13. 結論と今後の展望（Conclusion & Future Work）
+
+本研究は、単一コンシューマGPU（RTX 4070 Ti / 12GB VRAM）のみを用いて、**①知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3 ＆ KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT ＋ Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）** の全9実験を一貫して定量実証した。
+
+今後の展望としては、(1) 実験Dの Dr.GRPO + DAPO を掛け算・4桁計算・簡易Pythonコード生成へ拡張すること、(2) INT4量子化により 15M DPO / Sparse MoE モデルをブラウザ純JSデモへ展開することが挙げられる。
 
 ---
 
@@ -343,6 +364,7 @@ $$
 8. Zelikman, E., Wu, Y., Mu, J., & Goodman, N. (2022). *STaR: Bootstrapping Reasoning With Reasoning*. NeurIPS.
 9. Rafailov, R., Sharma, A., Mitchell, E., Ermon, S., Manning, C. D., & Finn, C. (2023). *Direct Preference Optimization: Your Language Model is Secretly a Reward Model*. NeurIPS.
 10. Pang, R. Y., Yuan, W., Cho, K., He, H., Sukhbaatar, S., & Weston, J. (2024). *Iterative Reasoning Preference Optimization (RPO)*. NeurIPS.
-11. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
-12. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
-13. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.
+11. Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs*. NeurIPS.
+12. DeepSeek-AI (2025). *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*. arXiv:2501.12948.
+13. Liu, Z., et al. (2025). *Understanding R1-Zero-Like Training: A Critical Perspective (Dr.GRPO)*. arXiv:2503.20783.
+14. Yu, Q., et al. (2025). *DAPO: An Open-Source LLM Reinforcement Learning System at Scale*. arXiv:2503.14476.

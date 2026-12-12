@@ -21,13 +21,14 @@ tags:
   - scaling-laws
   - sft
   - dpo
+  - qlora
   - alignment
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代LLM全工程コンプリート（知識蒸留・モデル崩壊・STaR・Dr.GRPO・Llama 3・Sparse MoE・15Mスケーリング・SFT＋DPO）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × 現代LLM全工程コンプリート（全9実験 A〜I：知識蒸留・崩壊防止・STaR・Dr.GRPO・Llama 3・MoE・15M・SFT＋DPO・7B QLoRA＆7B→15M蒸留）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）を透明な実験室とし、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti）上で **現代LLM開発の全工程を網羅する8つの実証実験（実験A〜H：知識蒸留・10世代モデル崩壊防止・思考型STaR・Dr.GRPO+DAPO・自作Byte-BPE＋Llama 3刷新・Sparse MoE専門分業・400万文字15Mスケーリング・応答マスクSFT＋DPO対話アライメント）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語 Decoder-only Transformer（**Mini-GPT / Mini-Llama3-JA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM開発の全工程を網羅する9つの実証実験（実験A〜I）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -36,13 +37,13 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
 </p>
 
 - 🎮 **ライブデモ（ブラウザだけで推論・STaR vs Dr.GRPO対決）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base / 15M DPO / 11M MoE 重み含む全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🤗 **Hugging Face モデル（15M Base / 15M DPO / 7B蒸留15M / 11M MoE 重み全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全8実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全9実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全8つの実証実験と主要成果（実験A〜H）
+## 🔬 全9つの実証実験と主要成果（実験A〜I）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -122,6 +123,15 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ---
 
+### 9. 実験I：Qwen2.5-7B-4bit の実用活用「7B→15M ブラックボックス蒸留 ＆ 4-bit QLoRA 自分専用化」(`distill_7b_to_15m.py` / `qlora_7b_personal.py`)
+`Qwen2.5-7B-Instruct`（4-bit NF4 量子化・**VRAM 5.17GB / 205.4 tok/s** バッチ推論）を RTX 4070 Ti（12GB）上で動かし、2つの実用パイプラインを実証：
+- **7B先生（7.6B）→ 自作15M生徒（1/496サイズ）ブラックボックス対話蒸留**: 7B先生が自動合成した多様な日本語対話260件を蒸留＋RPO仕上げした結果、未知7B自然会話の **OOD-PPL が `189.77（実験H） → 27.58`（-85.5% / 約6.9倍改善）** へ劇的向上し、実験H未知選好勝率 **`100.0%`** ＆ 綺麗停止率 **`100.0%`** を両立！
+- **Qwen2.5-7B の 4-bit QLoRA 自分専用チューニング**: 全76億パラメータのわずか **`0.53%`（4,037万 / r=16・全7線形層）** のみを **最大VRAM 8.39GB・158.6秒** で学習（保存アダプタ `154.1MB`）。未知ドメイン **ValPPL `36.77 → 1.02`（-97.2%）**・独自事実再現率 **`12.5% → 66.7%`（5.3倍）** へ激変し、`python chat_qwen7b_qlora.py` で専属7BローカルAIと会話可能。
+
+![図9：実験I 7B→15Mブラックボックス蒸留＆Qwen2.5-7B 4-bit QLoRA実証](figures/fig9_qwen7b_distill_qlora.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -150,13 +160,16 @@ python distill_experiment.py
 python self_distill_rsi.py
 python reasoning_rsi.py
 
-# 実験D〜H：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字15M / SFT+DPO対話AI化
+# 実験D〜I：Dr.GRPO+DAPO / Byte-BPE+Llama 3 / Sparse MoE / 400万文字15M / SFT+DPO / 7B蒸留＆4-bit QLoRA
 python grpo_reasoning.py
 python llama3_bpe_experiment.py
 python moe_experiment.py
 python scaling_15m_experiment.py
 python sft_dpo_chat_15m.py
-python chat_15m.py  # 学習済み15M DPOモデルと対話！
+python distill_7b_to_15m.py
+python qlora_7b_personal.py
+python chat_15m.py           # 学習済み自作15M DPOモデルと対話！
+python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話！
 
 # 論文用グラフ（図1〜図3）の再生成
 python generate_figures.py
@@ -168,7 +181,11 @@ python generate_figures.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全8実験・完全版）**: 実験A〜Hの数理定式化・定量表・図1〜図8・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全9実験・完全版）**: 実験A〜Iの数理定式化・定量表・図1〜図9・総合考察（日本語／英語） |
+| `distill_7b_to_15m.py` / `distill_7b_to_15m_results.json` / `qwen7b_teacher_dialogues.json` | **実験I（前半）**: Qwen2.5-7B-4bit → 15M ブラックボックス対話蒸留スクリプト・教師データ・結果 |
+| `qlora_7b_personal.py` / `qlora_7b_results.json` / `chat_qwen7b_qlora.py` | **実験I（後半）**: Qwen2.5-7B 4-bit QLoRA (0.53%学習) スクリプト・結果・専属7B対話CLI |
+| `mini_llama3_ja_15m_distilled_7b.pt` | **実験I 学習済みモデル（FP16・32.3MB・HF公開）**: 7B教師蒸留＋RPO仕上げ15M生徒モデル |
+| `figures/fig9_qwen7b_distill_qlora.png` | 図9：実験I 7B→15Mブラックボックス蒸留＆Qwen2.5-7B 4-bit QLoRA実証 |
 | `sft_dpo_chat_15m.py` / `chat_sft_dpo_dataset.py` / `sft_dpo_results.json` | **実験H**: 15.3M 応答マスク SFT ＋ Pure DPO vs RPO (DPO+NLL) 実装・データセット・全ログ |
 | `chat_15m.py` / `mini_llama3_ja_15m_dpo.pt` | **実験H 対話CLI ＆ 学習済み15M DPOモデル（FP16・32.3MB・HF公開）** |
 | `figures/fig8_sft_dpo_alignment.png` | 図8：実験H Pure DPO ドリフト vs RPO 安定化＆4段階比較 |
