@@ -34,12 +34,15 @@ tags:
   - activation-steering
   - process-reward-model
   - test-time-compute
+  - diffusion-transformer
+  - flow-matching
+  - world-model
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × ポストTransformer × VLM × 解釈性SAE × 推論時スケーリング 全14実験コンプリート（実験A〜N）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ現代AI 全16実験コンプリート（LLM × ポストTransformer × VLM × SAE解釈性 × PRM推論時スケーリング × DiT画像生成 × ワールドモデル / 実験A〜P）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM・ポストTransformer・マルチモーダルVLM・メカニスティック解釈性・推論時スケーリング則を網羅する全14実験（実験A〜N）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの全領域を網羅する全16実験（実験A〜P）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -47,14 +50,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（Pure JS ブラウザ内推論：🧠 STaR vs Dr.GRPO ＋ ライブ PRM 推論時スケーリング・🎛️ 脳内ステアリング SAE・👁️ Mini-LLaVA 視覚QA＆視線マップ・🌀 DiffuLLaMA 並列ノイズ除去＆穴埋め・🦙 INT8 15M Llama 3チャット・🧩 Sparse MoE専門分業）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・Top-K SAE・Neural PRM・11M MoE・4M Mamba-2/Hybrid/DiffuLLaMA・5M Mini-LLaVA VLM 全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（10タブ Pure JS ブラウザ内推論：🌍 プレイアブル ワールドモデル「Mini-Genie」・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA 視覚QA＆視線・🌀 DiffuLLaMA 並列拡散＆穴埋め・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（全16実験の学習済み重み・図1〜16・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全14実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全16実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全14個の実証実験と主要成果（実験A〜N）
+## 🔬 全16個の実証実験と主要成果（実験A〜P）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -202,6 +205,28 @@ OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* と Snell et al
 
 ---
 
+### 15. 実験O：生成系マルチモーダル「Mini-DiT（Diffusion Transformer ＋ Rectified Flow Matching）」(`dit_flow_experiment.py`)
+SD3 / Flux / Sora 方式の **adaLN-Zero DiT ＋ 非PADマスク Cross-Attention（4.99M, 64×64 RGB）** をゼロから構築し、実験Lの学習済み `Mini-LLaVA` を審判とする閉ループ再読解で検証：
+- **Rectified Flow Matching が同一5M DDPM を `3.9倍` 圧倒**: 直線速度場により **`K=4`（`2.3ms/枚`）** で背景・色・配置を即座に結晶化（`Mini-LLaVA` 認識 **`27.7%`** / `K=32` で **`32.5%`** vs DDPM `8.4%`）。
+- **CFG 用量反応と過飽和トレードオフ**: $w=1.0$（`16.9%`）→ **$w=4.5$（最適帯 `36.1%`）** へ忠実度が倍増し、$w=7.0$ で過飽和クリップが `15.5%` へ4倍急増して反転。
+- **多図形生成＆Zero-Shot 未知組合せ（学習0回：`紫の星`・`緑の十字`）**: 4図形同時配置の全4色・4位置を一致生成し、学習0回の未知組合せでも **客観ピクセル色・配置 `100.0%`** を達成（輪郭形状における対称的な Compositional Entanglement も確認）。
+
+![図15：実験O 生成系マルチモーダル「Mini-DiT（Rectified Flow Matching vs DDPM）」](figures/fig15_mini_dit_flow.png)
+
+---
+
+### 16. 実験P：ミニ・ワールドモデル「Mini-Dreamer / Genie」（行動条件付きニューラル物理 ＆ 夢想内MPC）(`world_model_dreamer.py`)
+ゲームエンジンを使わず、**14倍前景重み付き Visual Autoencoder（595K）＋ Action-Conditioned Causal Dynamics Transformer（1.52M / 総計 2.11M）** だけで 32×32 RGB の2D物理世界（重力・壁反射・パドル操作・キャッチ/落下報酬）を丸ごと「頭の中でシミュレート」：
+- **小物体ロスレス符号化**: 画面の1.7%しかないボールを **PSNR `38.21 dB`・ボール誤差 `0.03px`・パドル誤差 `0.02px`** で 64次元潜在状態へ圧縮。
+- **25フレーム完全閉ループ夢想（実画像ゼロ）＆ イベント報酬検知 `90.0%`**: 行動条件付けでパドル誤差が `4.68px → 0.21px`（22倍高精度）へ劇減し、**Rollout-Stabilized（8歩閉ループ夢想逆伝播）** でキャッチ/落下報酬の符号検知率が **`78.8% → 90.0%`（`+11.2pt`）** へ向上。
+- **反事実アクション制御（誤差 `0.0〜0.4px`）**: 同一初期画面（`px=16.0`）から `LEFT`（`5.0px` / 真`5.0`）・`STAY`（`15.8px`）・`RIGHT`（`27.4px` / 真`27.0`）へ物理通りに分岐し、落下赤フラッシュまで夢想発火。
+- **Imagination-Only MPC で現実ゲーム `100.0%`（68/68）完全キャッチ**: 現実シミュレータを見ず「夢の中の10歩先読み」だけで行動選択した結果、無作為方策 **`45.3%`** に対し **`100.0%`（Oracle 実シミュレータと同点！）** を達成！
+- **ブラウザデモ Space に Tab 10 追加**: Pure JS INT8（約 `2.1 MB`）で、ゲームエンジン無し・操作ボタンだけで AI の想像世界が動く **プレイアブル「Mini-Genie」** を体験可能！
+
+![図16：実験P ミニ・ワールドモデル「Mini-Dreamer / Genie」（25歩閉ループ夢想＆夢想内MPC）](figures/fig16_world_model.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -246,6 +271,8 @@ python sae_steering_experiment.py
 python test_time_scaling_prm.py
 python test_time_scaling_atomic.py
 python run_ood_prm_ablation.py
+python dit_flow_experiment.py
+python world_model_dreamer.py
 python chat_15m.py           # 学習済み自作15M DPOモデルと対話！
 python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話！
 
@@ -255,6 +282,8 @@ python generate_fig11_post_transformer.py
 python generate_fig12_vlm.py
 python generate_fig13_sae.py
 python generate_fig14_tts.py
+python generate_fig15_dit.py
+python generate_fig16_world_model.py
 ```
 
 ---
@@ -263,7 +292,11 @@ python generate_fig14_tts.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全14実験・完全版）**: 実験A〜Nの数理定式化・定量表・図1〜図14・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全16実験・完全版）**: 実験A〜Pの数理定式化・定量表・図1〜図16・総合考察（日本語／英語） |
+| `world_model_dreamer.py` / `generate_fig16_world_model.py` / `world_model_results.json` | **実験P**: ミニ・ワールドモデル（Visual AE＋行動条件付き Dynamics Transformer・25歩閉ループ夢想・反事実分岐・夢想内MPC 100%） |
+| `mini_world_model_2m.pt` / `figures/fig16_world_model.png` | **実験P 学習済みワールドモデル（FP16・約4.2MB・HF公開）＆ 図16** |
+| `dit_flow_experiment.py` / `generate_fig15_dit.py` / `dit_flow_results.json` | **実験O**: フルスクラッチ Mini-DiT（4.99M・Rectified Flow vs DDPM・CFG用量反応・Mini-LLaVA閉ループ読解・Zero-Shot生成） |
+| `mini_dit_flow_5m.pt` / `figures/fig15_mini_dit_flow.png` | **実験O 学習済み Mini-DiT 重み（FP16・約10MB・HF公開）＆ 図15** |
 | `test_time_scaling_prm.py` / `test_time_scaling_atomic.py` / `run_ood_prm_ablation.py` | **実験N**: ISO-Param ORM vs PRM・Step-Level PRM Beam Search・高温 OOD 検証器過最適化アブレーション |
 | `test_time_scaling_results.json` / `generate_fig14_tts.py` / `figures/fig14_test_time_scaling.png` | **実験N 結果＆図14**: 2レジーム検証器AUROC・スケーリング曲線・OOD防衛・難問救出トレース |
 | `prm_verifier_3digit.pt` / `prm_verifier_3digit_ood.pt` / `prm_verifier_mult.pt` | **実験N 学習済み PRM 検証器重み（FP16・各約1.2MB・HF公開）**: 3ステップ途中検証器モデル群 |

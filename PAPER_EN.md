@@ -374,11 +374,51 @@ To dissect *when* Test-Time Compute Scaling succeeds versus collapses (Lightman 
 
 ---
 
-## 17. Synthesis & Conclusion
+## 17. Experiment O: Generative Multimodal Image Synthesis — Mini-DiT (Diffusion Transformer + Rectified Flow Matching)
 
-Across all fourteen experiments (A–N) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from from-scratch Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch multimodal Vision-Language Model (**Mini-LLaVA 5.15M**), **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE` & bi-directional causal steering)**, and **Test-Time Compute Scaling (`PRM` / Step-Level Beam Search / OOD verifier defense)**.
+### 17.1 Setup: adaLN-Zero DiT + Cross-Attention & Closed-Loop Mini-LLaVA Judge
+We implement a complete **Mini-DiT (`4,987,747` params, SD3 / Flux / Sora lineage)** from scratch (`dit_flow_experiment.py`): 64×64 RGB patchify (`p=4` → 256 tokens), 6 `adaLN-Zero` DiT blocks with pad-masked Cross-Attention to Japanese concept prompt tokens, a 3×3 residual Conv Refiner, and 5× foreground-weighted velocity/noise loss over 8,000 scenes strictly excluding `(Purple, Star)` and `(Green, Cross)`. We run an ISO-Param head-to-head between **Rectified Flow Matching** and **DDPM ($\epsilon$-pred + DDIM)** (5,600 steps each) and evaluate generated images via **Closed-Loop Multimodal Cycle-Consistency (`Text → Mini-DiT Image → Frozen Experiment L Mini-LLaVA Read-Back`)**.
 
-Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO + live INT8 PRM Test-Time Scaling**, **INT8 `Mini-Llama3-JA` 15.3M chat & Layer-4 SAE brain-steering sliders**, **INT8 `Mini-LLaVA` 5.15M live visual QA & gaze heatmaps**, **INT8 `Mini-DiffuLLaMA` 4.07M parallel denoising & infilling**, and **INT8 Sparse MoE expert routing**, with all code, papers, and weights released under the MIT license.
+![Figure 15: Experiment O From-Scratch Mini-DiT Rectified Flow Matching vs. DDPM](figures/fig15_mini_dit_flow.png)
+
+| Objective (ISO-Param 4.99M DiT, Identical Noise, CFG $w=3.0$) | `K=2` Recog. | `K=4` (`2.3ms`) Recog. / Exact Cap. | `K=16` (`5.9ms`) Recog. / Pixel | `K=32` Recog. / Exact Cap. |
+| :--- | :---: | :---: | :---: | :---: |
+| **🏆 ① Rectified Flow Matching (SD3/Flux)** | **15.7%** | **27.7%** / **16.7%** | **31.3%** / **27.7%** | **32.5%** / **25.0%** |
+| ② DDPM ($\epsilon$-prediction + DDIM) | 9.6% | 13.3% / 0.0% | 8.4% / 9.6% | 8.4% / 0.0% |
+
+### 17.2 Key Findings
+- **Rectified Flow Outperforms DDPM by 3.9× in Few-Step Generation**: Straight-line velocity trajectories crystallize vivid backgrounds, colors, and layouts in just **`K=4` steps (`2.3ms/img`, `27.7%` VLM recognition)** while DDPM remains muddy noise (`K=4`: `0.0%` exact caption; `K=32`: `8.4%`).
+- **CFG Fidelity vs. Over-Saturation Trade-Off**: Sweeping CFG scale $w$ at $K=16$ doubles fidelity from $w=1.0$ (`16.9%`) → **$w=4.5$ (`36.1%` peak, `3.8%` saturation clip)**, before $w=7.0$ spikes saturation clipping 4× to **`15.5%`** and degrades recognition (`33.7%`).
+- **Multi-Object Synthesis & Symmetric Zero-Shot Compositional Entanglement**: Four-object scenes accurately render all 4 colors and quadrants; on 40 unseen Zero-Shot `(Purple, Star)` / `(Green, Cross)` prompts, `Mini-DiT` hits **`100.0%` pixel color & spatial placement** while exhibiting shape boundary entanglement symmetric to `Mini-LLaVA`'s recognition entanglement.
+
+---
+
+## 18. Experiment P: Mini World Model — "Mini-Dreamer / Genie" (Action-Conditioned Neural Physics & Imagination-Only MPC)
+
+### 18.1 Setup: Visual AE + Action-Conditioned Causal Dynamics Transformer (2.11M)
+To synthesize an interactive world without a game engine (`world_model_dreamer.py`), we build a 2D physics environment (**Mini-Bounce Catcher**, 32×32 RGB: gravity, wall bounces, controllable paddle `LEFT/STAY/RIGHT`, catch `+1.0` / miss `-1.0`) and train a **2.11M Mini-WorldModel** comprising a **14× foreground-weighted Visual Autoencoder (`595K`, 32×32×3 $\leftrightarrow$ 64d latent)** and a **4-layer Action-Conditioned Causal Dynamics Transformer (`1.52M`)**. We evaluate 80 unseen 25-frame episodes under **100% pure closed-loop neural imagination** ($t=2\ldots 25$, zero real pixels fed back), counterfactual action branching, and **Imagination-Only MPC** (planning 10 steps ahead solely inside the world model's dream to play the real game!).
+
+![Figure 16: Experiment P Mini World Model — 25-Frame Closed-Loop Neural Dream & Imagination-Only MPC](figures/fig16_world_model.png)
+
+| World Model (25-Frame Pure Closed-Loop Dream, 80 Unseen Episodes) | Avg PSNR ↑ | Paddle Err ↓ | Ball Err ↓ | Reward Sign Acc ↑ | Imagination MPC Catch (40 Eps) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| ① No-Action Baseline (Actions Masked) | 20.65 dB | 4.68 px | 4.63 px | 72.5% | — *(Random: 45.3%)* |
+| ② Action 1-Step Teacher Forcing | **25.20 dB** | **0.21 px** | **2.60 px** | 78.8% | **100.0% (68/68)** |
+| **🏆 ③ Action Rollout-Stabilized (Noise + 8-Step Unrolled Dream)** | 23.50 dB | 0.23 px | 3.01 px | **90.0% (`+11.2pt`)** | **100.0% (68/68)** *(Oracle: 100.0%)* |
+
+### 18.2 Key Findings
+- **Sub-Pixel Tiny-Object Compression (`38.21 dB`, `0.03px` Ball Error)**: Weighting non-background pixels 14× lifts Visual AE PSNR from `22.52 → 38.21 dB`, preserving the 1.7%-area bouncing ball to `0.03px` and paddle to `0.02px`.
+- **25-Frame Closed-Loop Dreaming & `+11.2pt` Causal Reward Accuracy**: Action conditioning cuts paddle drift 22× (`4.68 → 0.21px`), while multi-step rollout backpropagation lifts catch/miss reward event sign accuracy from **`78.8% → 90.0%` (`+11.2pt`)**.
+- **Exact Counterfactual Branching (`0.0–0.4px` Error)**: Starting from the *exact same frame* (`px=16.0`), feeding `LEFT` vs. `STAY` vs. `RIGHT` diverges the imagined paddle to **`5.0px` (true `5.0`)**, **`15.8px` (`16.0`)**, and **`27.4px` (`27.0`)** (`22.4px` span), even hallucinating the red miss-flash on branches where the paddle moves out of the ball's path.
+- **Imagination-Only MPC Achieves 100.0% (68/68) Real-World Catch Rate**: Planning solely inside 10-step neural dreams (zero access to the true simulator during planning) boosts real-world catch rate from **`45.3%` (Random)** to **`100.0%` (`68/68`)**, tying the Oracle real-simulator upper bound!
+
+---
+
+## 19. Synthesis & Conclusion
+
+Across all sixteen experiments (A–P) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch Vision-Language Model (**Mini-LLaVA 5.15M**), **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE` & bi-directional steering)**, **Test-Time Compute Scaling (`PRM` / Step-Level Beam Search / OOD defense)**, **Generative Image Synthesis (`Mini-DiT` Rectified Flow)**, and an **Action-Conditioned Neural World Model (`Mini-Dreamer / Genie`, 100% imagination-only MPC)**.
+
+Our zero-server 10-tab Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Playable INT8 Mini-Genie World Model (zero game engine!)**, **Layer-4 SAE brain-steering sliders**, **live INT8 PRM Test-Time Scaling**, **Mini-LLaVA visual QA & gaze heatmaps**, **Mini-DiffuLLaMA parallel denoising & infilling**, **15.3M Mini-Llama3 chat**, and **Sparse MoE expert routing**, all released under the MIT license.
 
 ---
 
@@ -412,3 +452,8 @@ Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-
 26. Lightman, H., et al. (2023). *Let's Verify Step by Step (Process Reward Models)*. ICLR 2024 (OpenAI).
 27. Snell, C., Lee, J., Xu, K., & Kumar, A. (2024). *Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters*. ICLR 2025 (Google DeepMind).
 28. Yue, Y., et al. (2025). *Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?*. arXiv:2504.13837.
+29. Peebles, W., & Xie, S. (2023). *Scalable Diffusion Models with Transformers (DiT)*. ICCV.
+30. Lipman, Y., et al. (2023) / Liu, X., et al. (2023). *Flow Matching for Generative Modeling / Rectified Flow*. ICLR.
+31. Esser, P., et al. (2024). *Scaling Rectified Flow Transformers for High-Resolution Image Synthesis (Stable Diffusion 3)*. ICML.
+32. Ha, D., & Schmidhuber, J. (2018). *World Models*. NeurIPS.
+33. Hafner, D., et al. (2023) / Bruce, J., et al. (2024). *Mastering Diverse Domains through World Models (DreamerV3) / Genie: Generative Interactive Environments*. ICML.

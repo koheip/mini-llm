@@ -1,18 +1,18 @@
 ---
-title: "RTX 4070 Ti 1枚だけで現代LLM・ポストTransformer・VLM・SAE脳内ステアリング・PRM推論時スケーリングの全14実験＋9タブPure-JSデモをゼロから完遂してみた"
+title: "RTX 4070 Ti 1枚だけで現代AIの全16実験（LLM・Mamba-2・拡散LLM・VLM・SAE脳内操縦・PRM・DiT画像生成・ワールドモデル）＋10タブPure-JSブラウザ推論デモを完全制覇してみた"
 emoji: "⛩️"
 type: "tech"
 topics: ["LLM", "PyTorch", "機械学習", "深層学習", "Transformer"]
 published: false
 ---
 
-# RTX 4070 Ti 1枚だけで現代LLM・ポストTransformer・VLM・SAE脳内ステアリング・PRM推論時スケーリングの全14実験＋9タブPure-JSデモをゼロから完遂してみた
+# RTX 4070 Ti 1枚だけで現代AIの全16実験（LLM・Mamba-2・拡散LLM・VLM・SAE脳内操縦・PRM・DiT画像生成・ワールドモデル）＋10タブPure-JSブラウザ推論デモを完全制覇してみた
 
 こんにちは、koheip です。
 
-「LLM（大規模言語モデル）の中身を本当に理解したい」と思い立ち、**既存の事前学習済みモデルや高水準ラッパーに頼らず、PyTorch の基礎演算だけで日本語モデル群（Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM）をゼロから実装**してみました。
+「現代AIの中身を本当に自分の手で理解したい」と思い立ち、**既存の事前学習済みモデルや高水準ラッパーに頼らず、PyTorch の基礎演算だけで小規模AIモデル群（Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel）をゼロから実装**してみました。
 
-せっかく自宅PCに **NVIDIA GeForce RTX 4070 Ti（VRAM 12GB）** があるので、ただ動かすだけでなく、現代フロンティアAIを支える **全14個の実証実験（実験A〜N：テキストLLM → ポストTransformer → 視覚VLM → メカニスティック解釈性 → 推論時スケーリング則）** をすべて透明な実験室で検証し、さらに **実用オフラインアプリ（Local RAG 7B v2.1）** まで作り切りました。
+自宅PCの **NVIDIA GeForce RTX 4070 Ti（VRAM 12GB）1枚だけ** で、現代フロンティアAIの全領域を貫く **全16個の実証実験（実験A〜P：テキストLLM → ポストTransformer → 視覚VLM → メカニスティック解釈性 → 推論時スケーリング → DiT画像生成 → ワールドモデル）** を完全制覇し、さらに **10タブ Pure-JS ブラウザデモ** と **実用オフラインアプリ（Local RAG 7B v2.1）** まで作り切りました！
 
 1. **実験A（知識蒸留）**: 540万パラメータの先生から、**1/20サイズ（26.6万 / 1MB）** の超軽量生徒へ知識を移せるか？
 2. **実験B（モデル崩壊 & 自己蒸留RSI）**: 100% 自己生成データで10世代学習すると本当に壊れるのか？ 報酬ハッキングはどう防ぐか？
@@ -28,20 +28,21 @@ published: false
 12. **実験L（マルチモーダル視覚VLM：Mini-LLaVA 5.15M）**: 自作LLMに「目（Mini-ViT + MLP Projector）」を繋ぎ、画像を見て日本語で答え・**視線ヒートマップ**を可視化できるか？
 13. **実験M（メカニスティック解釈性：SAE ＆ 脳内特徴ステアリング）**: Anthropic「Golden Gate Claude」の日本語15M版！ 単一特徴ベクトルで **AIオタク化（0%→91.7%）** と **誠実拒否の双方向ON/OFF（87.5%→0%）** を操縦できるか？
 14. **実験N（推論時スケーリング則：PRM ＆ Step-Level Beam Search）**: 途中式検証器 PRM（Step 1検知 `98.1%`）は ORM をどこまで圧倒し、いつ **検証器過最適化（OOD 報酬ハッキング）** が起きるのか？
+15. **実験O（生成系マルチモーダル：Mini-DiT ＋ Rectified Flow Matching）**: SD3/Flux/Sora 方式の DiT で日本語プロンプトから画像を生成し、実験Lの `Mini-LLaVA` で閉ループ再読解！ Rectified Flow vs DDPM の `K=4` 決着は？
+16. **実験P（ミニ・ワールドモデル：Mini-Dreamer / Genie）**: ゲームエンジン無しで操作入力（左・待機・右）に応じてAIの想像だけで物理世界が25フレーム連続稼働し、**「夢の中の先読み計画」だけで現実ゲームを `100.0%`（68/68）完全キャッチ** できるか？
 
 ---
 
-## 🎮 まずはブラウザで触ってみてください（9タブ・サーバー不要・登録不要）
+## 🎮 まずはブラウザで触ってみてください（10タブ・サーバー不要・登録不要）
 
-実験で作ったモデルの重みを Float16 / INT8 バイナリへ書き出し、**Pure JavaScript だけでブラウザ内推論する 9タブ静的デモ（Hugging Face Space）** を公開しました。バックエンドサーバーが一切ないので、待ち時間ゼロ・維持費0円で世界中の誰でもそのまま体験できます。
+実験で作ったモデルの重みを Float16 / INT8 バイナリへ書き出し、**Pure JavaScript だけでブラウザ内推論する 10タブ静的デモ（Hugging Face Space）** を公開しました。バックエンドサーバーが一切ないので、待ち時間ゼロ・維持費0円で世界中の誰でもそのまま体験できます。
 
 👉 **ライブデモ（ブラウザで即体験）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 
-- **🧠 思考型RSI & Dr.GRPO ＋ ライブ PRM 推論時スケーリングタブ**: 好きな3桁計算を入れると、`1位 → 10位 → 100位` とリアルタイム `<思考>` しながら解き、さらに **INT8 ニューラル PRM（約620KB）による `N=8` 並列思考の途中ステップ採点＆重み付き多数決** や `901-456` での **⚔️ STaR vs Dr.GRPO 同時対決** も体験可能！
+- **🌍 プレイアブル ワールドモデル「Mini-Genie」タブ (INT8 2.1MB)**: ゲームエンジン一切なし！ `⬅️ 左 / ⏸️ 待機 / ➡️ 右` ボタンや **反事実3画面同時分岐** で、2.11M ニューラルネットワークの想像だけで重力ボールとパドルが動くミニ Genie をライブ体験！
 - **🎛️ 脳内ステアリング SAE タブ (INT8 15M + Layer 4 SAE)**: スライダー1本で自作 15M Llama 3 の中間層に単一概念ベクトルを加減算！ 「こんにちは！」が突如 Transformer 技術解説に豹変したり、時刻質問のオフライン拒否が消えたりする **Golden Gate 現象** を `64.9 t/s` でリアルタイム体験！
-- **👁️ ミニVLM「Mini-LLaVA」タブ (INT8 5.62MB)**: 好きな色・形の図形を配置して日本語で質問すると、**わずか約0.4秒** で日本語回答しながら **「AIが画像のどこを見たか（8×8 クロスモーダル視線ヒートマップ）」** をリアルタイム表示！
-- **🌀 拡散LLM「DiffuLLaMA」タブ (INT8 3.94MB)**: ノイズ `░░░░░░░░░░░░` の中から左右同時に日本語が結晶化する並列ノイズ除去と、通常LLMには不可能な **双方向穴埋め（Infilling）** をライブ体験！
-- **🦙 15M Llama 3 チャット / 🧩 Sparse MoE 専門分業色分け / ✨ 知識蒸留バトル / 💬 ミニGPTチャット / 📊 全14実験グラフ（図1〜図14）** も一式収録！
+- **🧠 思考型RSI・Dr.GRPO & ライブ PRM タブ**: 3桁計算のリアルタイム `<思考>` 対決に加え、**INT8 ニューラル PRM（613KB）による `N=8` 並列思考＆重み付き多数決** もライブ体験！
+- **👁️ ミニVLM「Mini-LLaVA」/ 🌀 拡散LLM「DiffuLLaMA」/ 🦙 15M Llama 3 / 🧩 Sparse MoE / ✨ 知識蒸留 / 💬 チャット / 📊 全16実験グラフ（図1〜図16）** も一式収録！
 
 関連リンク：
 - 🤗 **Hugging Face モデル（全重み公開）＆ 日英統合論文 (`PAPER.md` / `PAPER_EN.md`)**: https://huggingface.co/koheip/mini-gpt-ja
@@ -311,15 +312,38 @@ OpenAI o1 / Lightman et al. (2023) と Google DeepMind Snell et al. (2024) の�
 
 ---
 
-## 仕上げ：全モデルを Float16 / INT8 書き出し → サーバー不要の 9タブ Pure-JS 静的Space 公開！
+## 実験O：生成系マルチモーダル「Mini-DiT（Diffusion Transformer ＋ Rectified Flow Matching）」
 
-研究で生まれた全モデルをコンパクトなバイナリへ量子化・書き出しし、**外部ライブラリゼロ・Pure JavaScript のみ** で動く無料 Static Space へ統合展開しました：
+SD3 / Flux / Sora の心臓部である **adaLN-Zero DiT ＋ 非PADマスク Cross-Attention（4.99M, 64×64 RGB）** をゼロから実装し、実験Lの学習済み `Mini-LLaVA` を外部審判とする **閉ループ検証（Text → Mini-DiT 生成 → Mini-LLaVA 日本語再読解）** を行いました。
 
-- 🧠 **STaR vs Dr.GRPO ＋ ライブ PRM 推論時スケーリング（INT8 `~620 KB`）**: ブラウザ内で `N=8` 並列思考を 3ステップ PRM リアルタイム採点＆重み付き多数決！
+![図15：実験O 生成系マルチモーダル「Mini-DiT（Rectified Flow Matching vs DDPM）」](https://huggingface.co/koheip/mini-gpt-ja/resolve/main/figures/fig15_mini_dit_flow.png)
+
+- **Rectified Flow が同一5M DDPM を `3.9倍` 圧倒**: 直線速度場によりわずか **`K=4` ステップ（`2.3ms/枚`）** で鮮やかな背景・色・配置を即座に結晶化（`Mini-LLaVA` 認識 `27.7%` / `K=32` で `32.5%`）したのに対し、DDPM は `K=4` では灰色の砂嵐（完全説明 `0.0%`）、`K=32` でも `8.4%` に留まりました。
+- **CFG 用量反応と過飽和トレードオフ**: $w=1.0$（`16.9%`）→ **$w=4.5$（最適ピーク `36.1%` / クリップ率 `3.8%`）** へ忠実度が倍増した後、$w=7.0$ で過飽和クリップが **`15.5%`（4倍）** へ急増して反転する現象を定量再現しました。
+- **Zero-Shot 未知組合せ（`紫の星`・`緑の十字`）**: 4図形同時プロンプトでも全4色・4位置を正確に配置し、学習0回の未知組合せでも **客観ピクセル色・配置 `100.0%`** を達成（輪郭形状では実験Lの VLM と対称的な Compositional Entanglement を確認）。
+
+---
+
+## 実験P：ミニ・ワールドモデル「Mini-Dreamer / Genie」（行動条件付きニューラル物理 ＆ 夢想内MPC `100.0%`）
+
+いよいよ最終フロンティア、**ゲームエンジン無しでAIの想像だけで物理世界が動く「ワールドモデル」** です！ **14倍前景重み付き Visual AE（595K, 38.2 dB, ボール誤差 0.03px）＋ 行動条件付き Causal Dynamics Transformer（1.52M / 総計 2.11M）** で、32×32 RGB の重力ボール＆パドル世界を丸ごとシミュレートしました。
+
+![図16：実験P ミニ・ワールドモデル「Mini-Dreamer / Genie」（25歩閉ループ夢想＆夢想内MPC）](https://huggingface.co/koheip/mini-gpt-ja/resolve/main/figures/fig16_world_model.png)
+
+- **25フレーム完全閉ループ夢想（実画像ゼロ）**: 最初の2フレームで初速度を観測した後は実ピクセル入力ゼロ。行動条件付けでパドル誤差が `4.68px → 0.21px`（22倍高精度）へ劇減し、**Rollout-Stabilized（8歩閉ループ夢想逆伝播）** でキャッチ/落下報酬の符号検知率が **`78.8% → 90.0%`（`+11.2pt`）** へ飛躍しました。
+- **反事実アクション制御（誤差 `0.0〜0.4px`）**: 同一初期画面（`px=16.0`）から操作入力だけを変えると、`LEFT` 夢想 **`5.0px`（真`5.0`）**・`STAY` **`15.8px`**・`RIGHT` **`27.4px`（真`27.0`）** へ分岐し、パドルを外した分岐では床の赤フラッシュまで夢想発火！
+- **Imagination-Only MPC で現実ゲーム `100.0%`（68/68）完全キャッチ**: 現実の物理エンジンを一切見ず、ワールドモデルの「夢の中の10歩先読み」だけで行動を選んだ結果、無作為方策 **`45.3%`** に対し **`100.0%`（68/68・Oracle 実シミュレータと完全同点！）** を達成しました！
+
+---
+
+## 仕上げ：全モデルを Float16 / INT8 書き出し → サーバー不要の 10タブ Pure-JS 静的Space 公開！
+
+研究で生まれた全モデルをコンパクトなバイナリへ量子化・書き出しし、**外部ライブラリゼロ・Pure JavaScript のみ** で動く無料 10タブ Static Space へ統合展開しました：
+
+- 🌍 **プレイアブル ワールドモデル「Mini-Genie」（INT8 `2.1 MB`）**: ゲームエンジンゼロ！ 操作ボタンと反事実3画面同時分岐で、2.11M ニューラルネットワークの純粋な想像だけで物理世界をライブプレイ！
 - 🎛️ **Layer 4 SAE 脳内ステアリング（15M INT8 + `37 KB` 辞書ベクトル）**: スライダー1本で AIオタク化＆誠実拒否 ON/OFF を `64.9 t/s` で生操縦！
-- 👁️ **Mini-LLaVA 5.15M（INT8 `5.62 MB`）**: 約 `0.4秒` で視覚QA＋8×8視線ヒートマップをライブ表示
-- 🌀 **DiffuLLaMA 4.07M（INT8 `3.94 MB`）**: 並列ノイズ除去＆双方向穴埋めをステップ再生
-- 🦙 **Mini-Llama3-JA 15.3M（INT8 `14.8 MB`）** ＆ 🧩 **Sparse MoE 8 Experts（INT8 `2.79 MB`）** ＆ ✨ **知識蒸留生徒（各 `0.51 MB`）**
+- 🧠 **STaR vs Dr.GRPO ＋ ライブ PRM 推論時スケーリング（INT8 `613 KB`）**: ブラウザ内で `N=8` 並列思考を 3ステップ PRM リアルタイム採点＆重み付き多数決！
+- 👁️ **Mini-LLaVA 5.15M（INT8 `5.62 MB`）** / 🌀 **DiffuLLaMA 4.07M（INT8 `3.94 MB`）** / 🦙 **Mini-Llama3-JA 15.3M（INT8 `14.8 MB`）** / 🧩 **Sparse MoE 8 Experts（INT8 `2.79 MB`）**
 
 さらに手元の実用応用として、Qwen2.5-7B-4bit ＋ 実験Iの QLoRA ＋ 日本語ベクトル Embedding（`multilingual-e5-small` / CPU稼働・VRAM追加0MB）＋ 永続チャット履歴・Markdown書き出しを備えた完全オフライン **「Local RAG 7B v2.1」**（言い換え10問ベンチ Top-1 `50% → 90%`・Top-3 `100%`）も構築しました。
 
@@ -327,10 +351,10 @@ OpenAI o1 / Lightman et al. (2023) と Google DeepMind Snell et al. (2024) の�
 
 ## おわりに
 
-巨大なAIをAPIで叩くだけでは見えなかった **「蒸留のKL方向」「報酬ハッキング崩壊」「検証可能報酬＋Dr.GRPOによる難問突破」「Sparse MoEの専門分業とスケーリング逆転」「Pure DPOのドリフトとRPO防御」「Mamba-2 / Hybrid の $O(1)$ 記憶と拡散LLMの双方向穴埋め」「VLMの視線移動と組合せハルシネーション」「SAEによる重ね合わせ分離とGolden Gate双方向脳内操縦」「PRM途中検証と高温OOD検証器過最適化の法則」** まで、単一GPU 1枚とフルスクラッチコードだけで丸ごと体感できたのは最高の学びでした。
+巨大なAIをAPIで叩くだけでは見えなかった **「知識蒸留」「報酬ハッキング崩壊」「Dr.GRPO 強化学習」「Sparse MoE 専門分業＆逆転」「Pure DPO ドリフトと RPO」「Mamba-2 / 拡散LLM」「VLM 視線移動」「SAE 重ね合わせ分離＆Golden Gate 脳内操縦」「PRM 途中検証＆OOD過最適化」「DiT Rectified Flow 画像生成」「ゲームエンジン無しのワールドモデル夢想＆100% MPC」** まで、単一GPU 1枚とフルスクラッチコードだけで全16実験（A〜P）を丸ごと体感できたのは最高の学びでした。
 
-ぜひ 9タブのブラウザライブデモや公開モデル・日英論文を触って遊んでみてください！
+ぜひ 10タブのブラウザライブデモや公開モデル・日英論文を触って遊んでみてください！
 
-- 🎮 **ライブデモ Space（9タブ・サーバー不要）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🎮 **ライブデモ Space（10タブ・サーバー不要）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 - 🤗 **Hugging Face モデル（全重み公開）＆ 統合論文 (`PAPER.md` / `PAPER_EN.md`)**: https://huggingface.co/koheip/mini-gpt-ja
-- 💻 **GitHub リポジトリ（全14実験再現コード）**: https://github.com/koheip/mini-llm
+- 💻 **GitHub リポジトリ（全16実験再現コード）**: https://github.com/koheip/mini-llm

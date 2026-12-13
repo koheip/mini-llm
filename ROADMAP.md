@@ -1,10 +1,10 @@
-# 🗺️ Mini-GPT Research Lab — 統合マスターロードマップ（全14実験 A〜N ＋ 実用RAG v2.1 完遂版）
+# 🗺️ Mini-GPT Research Lab — グランドフィナーレ完全制覇マップ（全16実験 A〜P ＋ 10タブライブSpace ＋ 実用RAG v2.1）
 
-単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）上で、現代LLM・ポストTransformer・マルチモーダル視覚VLM・メカニスティック解釈性（SAE＆脳内ステアリング）・推論時スケーリング則（PRM＆Step-Level Beam Search）の全14実験と実用オフラインアプリまでを完全制覇した記録、および今後の展開候補リストです。
+単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）上で、現代AIの全主要領域をゼロから PyTorch 基礎演算のみで実装・実証した **全16実験（A〜P）完全制覇記録** です。
 
 ---
 
-## ✅ 完了済みの全実績（全14実験 A〜N ＋ 9タブライブSpace ＋ Local RAG 7B v2.1）
+## 🏆 完全制覇した全16実験 ＆ ライブ展開
 
 | 区分 | 内容 | 主な成果 |
 | :--- | :--- | :--- |
@@ -19,30 +19,20 @@
 | **実験I（7B蒸留＆QLoRA）** | Qwen2.5-7B-4bit → 15M蒸留 ＆ 7B 4-bit QLoRA | 15M OOD-PPL **-85.5%(`189.8→27.6`)** / 7B QLoRA(**0.53%学習・8.39GB**)でValPPL **`36.77→1.02`** |
 | **実験J（掛け算＆Python）** | 2桁×2桁掛け算(最大4桁) ＆ AST実実行検証Python | 掛け算 **`0.5%→51.3%→60.3%(難57.5%)`**、実行検証Python **`96.59%`** |
 | **実験K（ポストTransformer）** | Llama 3 vs Mamba-2 (SSD) vs Hybrid vs DiffuLLaMA | **Hybrid 1位(`BPC 4.40 / -14.5% PPL / メモリ-70.6%`)**、Mamba-2 $O(1)$ `16.4×`省メモリ、拡散LLM双方向穴埋め |
-| **実験L（視覚VLM Mini-LLaVA）** | Early-Conv Mini-ViT + 2層MLP + Mini-Llama3 (5.15M) | 未知画像 **色・形認識 `100.0%`・日本語完全説明 `98.8%`**、クロスモーダル視線移動可視化、Zero-Shot組合せ幻覚検証 |
+| **実験L（視覚VLM Mini-LLaVA）** | Early-Conv Mini-ViT + 2層MLP + Mini-Llama3 (5.15M) | 未知画像 **色・形認識 `100.0%`・日本語完全説明 `98.8%`**、クロスモーダル視線移動可視化 |
 | **実験M（解釈性SAE＆操縦）** | Layer 4 Top-K+AuxK SAE (`384→3,072`)＆双方向ステアリング | 生存率 **`100%`**・CE復元 **`96.8%`**・Raw #328重ね合わせ分離・AIオタク化 **`0%→91.7%`**・誠実拒否 ON/OFF **`87.5%→0%`** |
-| **実験N（PRM推論時スケーリング）** | ISO-Param ORM vs PRM (~600K) ＆ Step-Level Beam Search | PRM Step 1検知 **`95.8%〜98.1%`**・最難関誤差 **`-32.9%`削減 (`92.4%→94.9%`)**・高温OOD崩壊 (`89%→15%`) の二重防御実証 |
-| **ブラウザSpace 9タブ完備** | Pure-JS Float16/INT8 ライブ推論デモ（サーバー不要） | **SAE脳内ステアリング (`64.9 t/s`)** / **ライブPRM並列思考** / Mini-LLaVA視線 / DiffuLLaMA穴埋め / 15Mチャット / MoE色分け |
-| **実用アプリ `Local RAG 7B v2.1`** | 完全オフライン資料検索＋7B QLoRA＋永続履歴・MD書出 | `multilingual-e5-small`(CPU・VRAM 0MB)＋BM25ハイブリッドで言い換え10問 **Top-1 `50%→90%`・Top-3 `100%`**、会話履歴自動保存＆MD出力 |
+| **実験N（PRM推論時スケーリング）** | ISO-Param ORM vs PRM (~600K) ＆ Step-Level Beam Search | PRM Step 1検知 **`95.8%〜98.1%`**・最難関誤差 **`-32.9%`削減 (`92.4%→94.9%`)**・高温OOD崩壊 (`89%→15%`) の二重防御 |
+| **実験O（Mini-DiT 画像生成）** | adaLN-Zero DiT + Cross-Attention (4.99M) Flow vs DDPM | Rectified Flow が `K=4` (`2.3ms`) で DDPM を **`3.9倍` 圧倒**・CFG最適帯 `w=4.5` (`36.1%`)・Zero-Shot色配置 **`100%`** |
+| **実験P（ミニ・ワールドモデル）** | 14倍重みVisual AE (38.2dB) ＋ 行動条件Causal Dynamics (2.11M) | 25歩純夢想（パドル `0.21px`・報酬検知 `90.0%`）・反事実分岐 `0.0〜0.4px`・**夢想内MPC `100.0%` (68/68)** |
+| **ブラウザSpace 10タブ完備** | Pure-JS Float16/INT8 ライブ推論デモ（サーバー不要） | **プレイアブル Mini-Genie** / **SAE脳内操縦** / **ライブPRM** / **Mini-LLaVA視線** / **DiffuLLaMA穴埋め** / **15Mチャット** / **MoE** |
+| **実用アプリ `Local RAG 7B v2.1`** | 完全オフライン資料検索＋7B QLoRA＋永続履歴・MD書出 | `multilingual-e5-small`(CPU・VRAM 0MB)＋BM25ハイブリッドで言い換え10問 **Top-1 `50%→90%`・Top-3 `100%`** |
 
 ---
 
-## 🎯 今後の展開候補（いつでも再開可能）
-
-### Track A：📣 発信・ポートフォリオ展開（全14実験・準備完了！）
-- **Zenn / Qiita / Note 記事公開**: `ARTICLE_JA.md`（全14実験・図1〜図14埋め込み済み）
-- **X・LinkedIn 投稿**: `SOCIAL_POSTS.md` / `GROCKBOT_POST_HANDOFF.txt`（日英4パターン＋おすすめ画像4枚）
-- **公開済み3リポジトリ**:
-  - ライブデモ: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-  - HF Model & 論文: https://huggingface.co/koheip/mini-gpt-ja
-  - GitHub: https://github.com/koheip/mini-llm
-
-### Track B：🛠️ `Local RAG 7B v2.1` の実用アプリ強化・独立公開
-- **デスクトップ起動**: `C:\Users\kohei\Desktop\Local RAG 7B.lnk`
-- **拡張候補**: Excel (`.xlsx`) / PowerPoint (`.pptx`) / スキャンPDF (OCR) 対応、音声入力・読み上げ、独立 GitHub リポジトリ公開
-
-### Track C：🔬 残り2大フロンティア（生成AI × 世界モデル）
-1. **🎨 生成系マルチモーダル（Mini-DiT：Diffusion Transformer 画像生成）**
-   - テキスト条件から砂嵐ノイズを段階的に画像へ変える Diffusion Transformer（Sora / Flux の心臓部）をゼロから構築・可視化。
-2. **🌍 ミニ・ワールドモデル（Dreamer / Genie の原理：行動→次フレーム予測）**
-   - ゲームエンジン無しで、操作入力に応じてAIの想像だけで次の世界（2D物理・画面）が動くミニ・シミュレータを構築。
+## 🔗 公開リンク ＆ 発信資産（いつでも即公開可能）
+- 🎮 **10タブ ライブデモ Space**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face Model（全重み＆日英統合論文）**: https://huggingface.co/koheip/mini-gpt-ja
+- 💻 **GitHub（全16実験再現コード）**: https://github.com/koheip/mini-llm
+- 📝 **Zenn / Qiita / Note 記事**: `ARTICLE_JA.md`（全16実験・図1〜図16埋め込み済み）
+- 📣 **X / LinkedIn 投稿文**: `SOCIAL_POSTS.md` / `GROCKBOT_POST_HANDOFF.txt`
+- 🛠️ **実用オフラインアプリ**: `C:\Users\kohei\Desktop\Local RAG 7B.lnk`

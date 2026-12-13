@@ -467,9 +467,53 @@ OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* および Snell
 
 ---
 
-## 17. 総合考察および結論：単一コンシューマGPU上での現代LLM・ポストTransformer・VLM・解釈性・推論時スケーリング 全14実験の完遂
+## 17. 実験O：生成系マルチモーダル「Mini-DiT（Diffusion Transformer ＋ Rectified Flow Matching）」
 
-本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）、⑫フルスクラッチ視覚言語モデル Mini-LLaVA 5.15M による日本語VQA＆視線可視化（実験L）、⑬Anthropic式 Sparse Autoencoder (SAE) ＆ 単一特徴因果ステアリング「Golden Gate Mini-Llama3」（実験M）、⑭推論時スケーリング則 Process Reward Model (PRM) ＆ Step-Level Beam Search・OOD検証器過最適化の解明（実験N）** の全14実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` + リアルタイム Layer 4 脳内特徴ステアリング、ライブ PRM 推論時スケーリング、`Sparse MoE`、`Mini-DiffuLLaMA`、`Mini-LLaVA VLM`）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
+### 17.1 設計：adaLN-Zero DiT + Cross-Attention ＆ 実験L Mini-LLaVA 閉ループ検証
+
+SD3 / Flux / Sora の中核アーキテクチャである **Diffusion Transformer (`Mini-DiT`, `4,987,747` パラメータ)** を PyTorch の基礎演算のみから構築した（[dit_flow_experiment.py](dit_flow_experiment.py)）。64×64 RGB 画像を `patch=4`（$16 \times 16 = 256$ パッチ）へ分割し、日本語プロンプト単語トークン列（背景・位置・色・形・個数、26語彙）への **非PAD厳密マスク付き Cross-Attention ＋ `adaLN-Zero` 6層 DiT ＋ 3×3 Conv Refiner** で条件付きノイズ除去を行う。学習データ $8{,}000$ 枚からは実験Lと全く同じ **`(紫, 星)` と `(緑, 十字)` を完全除外** し、前景図形画素へ5倍空間重みを課して **ISO-Param 対決（Rectified Flow Matching vs DDPM $\epsilon$-予測, 各 5,600 ステップ）** を実施。評価には実験Lの凍結済み `Mini-LLaVA` を外部審判とする **閉ループ検証（Text → Mini-DiT 画像生成 → Mini-LLaVA 日本語再読解）** を導入した。
+
+### 17.2 定量結果と3つの発見
+
+![図15：実験O 生成系マルチモーダル「Mini-DiT（Rectified Flow Matching vs DDPM）」](figures/fig15_mini_dit_flow.png)
+
+| 手法（同一 4.99M DiT・同一初期ノイズ・CFG $w=3.0$） | `K=2` 認識率 | `K=4` (`2.3ms`) 認識率 / 完全説明 | `K=16` (`5.9ms`) 認識率 / Pixel色＆形 | `K=32` 認識率 / 完全説明 |
+| :--- | :---: | :---: | :---: | :---: |
+| **🏆 ① Rectified Flow Matching（SD3/Flux方式）** | **15.7%** | **27.7%** / **16.7%** | **31.3%** / **27.7%** | **32.5%** / **25.0%** |
+| ② DDPM（$\epsilon$-予測 + DDIM） | 9.6% | 13.3% / 0.0% | 8.4% / 9.6% | 8.4% / 0.0% |
+
+- **発見O-1（Rectified Flow 直線軌道による少数ステップ圧勝）**: 直線速度場 $v^* = x_1 - x_0$ を学習する Rectified Flow は、わずか **`K=4` ステップ（`2.3ms/枚`）** で背景・色・配置を即座に結晶化（`27.7%`）し、同一ノイズの DDPM（`K=4` では灰色の砂嵐、`K=32` でも `8.4%`）を **3.9倍** 上回った。
+- **発見O-2（CFG 用量反応と過飽和トレードオフ）**: $K=16$ で CFG スケール $w$ を掃引すると、$w=1.0$（`16.9%`）→ $w=3.0$（`31.3%`）→ **$w=4.5$（最適ピーク `36.1%` / クリップ率 `3.8%`）** へ忠実度が倍増した一方、$w=7.0$ では過飽和クリップ画素率が **`15.5%`（4倍）** へ急騰し認識率が `33.7%` へ反転した。
+- **発見O-3（多図形生成 ＆ Zero-Shot 組合せにおける Compositional Entanglement）**: 4図形同時プロンプトでも全4色・全4位置を一致生成し、学習0回の **`紫の星`・`緑の十字`（40枚）** でも **客観ピクセル色・配置 `100.0%`** を達成。一方、未経験の輪郭形状にはゆらぎが残り、実験Lの `Mini-LLaVA` 側と対称的な **Compositional Entanglement** が生成モデル側にも出現することを確認した。
+
+---
+
+## 18. 実験P：ミニ・ワールドモデル「Mini-Dreamer / Genie」（行動条件付きニューラル物理 ＆ 夢想内MPC）
+
+### 18.1 設計：Visual AE ＋ Action-Conditioned Causal Dynamics Transformer (2.11M)
+
+ゲームエンジンを用いずに AI の想像（ニューラルネットワーク）だけで次の物理フレームと報酬をシミュレートする **ワールドモデル（`Mini-Dreamer / Genie`）** をフルスクラッチ構築した（[world_model_dreamer.py](world_model_dreamer.py)）。32×32 RGB の2D物理環境「Mini-Bounce Catcher」（重力加速・壁反射・パドル操作 `LEFT/STAY/RIGHT`・キャッチ `+1.0` / 落下 `-1.0`）に対し、**①14倍前景重み付き Visual Autoencoder（`595K`, 32×32×3 RGB $\leftrightarrow$ 64次元潜在状態）** と **②行動条件付き Causal Dynamics Transformer（4層 `d=192`, `1.52M`, 総計 `2.11M`）** を構築し、80本の完全未知エピソードで **25フレーム完全閉ループ夢想（$t=0,1$ のみ実フレーム観測、$t=2\ldots 25$ は100%自己想像）**・反事実分岐・夢想内プランニング（Imagination-Only MPC）を検証した。
+
+### 18.2 定量結果と4つの発見
+
+![図16：実験P ミニ・ワールドモデル「Mini-Dreamer / Genie」（25歩閉ループ夢想＆夢想内MPC）](figures/fig16_world_model.png)
+
+| モデル条件（25フレーム完全閉ループ夢想・80未知エピソード） | 平均 PSNR ↑ | パドル誤差 ↓ | ボール誤差 ↓ | 報酬イベント符号一致 ↑ | 夢想内 MPC キャッチ率 (40戦) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| ① No-Action 対照（行動入力マスク） | 20.65 dB | 4.68 px | 4.63 px | 72.5% | — *(Random: 45.3%)* |
+| ② Action 1-Step Teacher Forcing | **25.20 dB** | **0.21 px** | **2.60 px** | 78.8% | **100.0% (68/68)** |
+| **🏆 ③ Action Rollout-Stabilized（潜在ノイズ＋8歩夢想逆伝播）** | 23.50 dB | 0.23 px | 3.01 px | **90.0% (`+11.2pt`)** | **100.0% (68/68)** *(Oracle: 100.0%)* |
+
+- **発見P-1（14倍前景重み付き Visual AE による小物体ロスレス符号化）**: 通常の均等 MSE AE（PSNR `22.5 dB`）では画面の 1.7% しかない小物体ボールが消失したのに対し、非背景画素へ14倍重みを課した Visual AE はわずか7.2秒の学習で **未知復元 PSNR `38.21 dB`・ボール誤差 `0.03 px`・パドル誤差 `0.02 px`** の超精密圧縮を実現した。
+- **発見P-2（25フレーム完全閉ループ夢想と Rollout 安定化によるイベント報酬検知 `+11.2pt`）**: 行動条件付けによりパドル夢想誤差が `4.68 px → 0.21 px`（**22倍高精度**）へ劇減。さらに潜在ノイズ注入＋8歩閉ループ夢想逆伝播（Rollout-Stabilized）により、キャッチ/落下イベント報酬の符号検知率が **`78.8% → 90.0%`（`+11.2pt`）** へ飛躍し、重力落下→壁反射→パドル跳ね返しまで実物理と酷似した25フレーム連続夢想を再現した。
+- **発見P-3（反事実アクション制御：誤差 `0.0〜0.4 px` の未来分岐）**: 同一の初期フレーム（`px=16.0`）から行動入力だけを変えると、`LEFT` 連続夢想が **`5.0 px`（真値 `5.0 px`）**、`STAY` が **`15.8 px`（真値 `16.0 px`）**、`RIGHT` が **`27.4 px`（真値 `27.0 px`）** へ物理通りに分岐（分岐幅 `22.4 px`）し、パドルを外した分岐では床の赤フラッシュまで夢想発火した。
+- **発見P-4（Imagination-Only MPC：ゲームエンジン無しの100%完全キャッチ）**: 現実の物理シミュレータを一切参照せず、ワールドモデルの「夢の中」で10歩先の未来フレームと予測報酬を並列夢想して行動選択しただけで、無作為方策 **`45.3%`（24/53）** に対し **`100.0%`（68/68・Oracle 実シミュレータと完全同点！）** を達成した。
+
+---
+
+## 19. 総合考察および結論：単一コンシューマGPU上での現代AI 全16実験（A〜P）の完全制覇
+
+本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（A）、②10世代モデル崩壊と報酬ハッキング防止（B）、③思考型STaR（C）、④Dr.GRPO + DAPO 強化学習（D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（E）、⑥Sparse MoE 日本語専門分業（F）、⑦400万文字スケーリング則・MoE逆転・15.3M本気版（G）、⑧SFT＋Pure DPO vs RPO 15M対話AI化（H）、⑨Qwen2.5-7B-4bit 蒸留＆4-bit QLoRA（I）、⑩2桁×2桁掛け算＆実行検証Python生成（J）、⑪ポストTransformer 4大対決：Llama 3 vs Mamba-2 vs Hybrid vs DiffuLLaMA（K）、⑫フルスクラッチ視覚VLM Mini-LLaVA 5.15M（L）、⑬Anthropic式 Top-K+AuxK SAE＆脳内特徴ステアリング（M）、⑭推論時スケーリング則 PRM＆OOD検証器過最適化の解明（N）、⑮生成系マルチモーダル Mini-DiT＋Rectified Flow Matching（O）、⑯行動条件付きミニ・ワールドモデル Mini-Dreamer/Genie＆夢想内MPC 100%キャッチ（P）** の全16実験を一貫して定量実証した。さらに、Pure-JS INT8 ブラウザ内推論エンジン（10タブ：**プレイアブル Mini-Genie ワールドモデル**・**Layer 4 SAE 脳内ステアリング**・**ライブ PRM 推論時スケーリング**・**Mini-LLaVA 視覚QA＆視線**・**DiffuLLaMA 並列拡散**・**15M Llama 3チャット**・**Sparse MoE 専門分業**）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
 
 ---
 
@@ -503,3 +547,8 @@ OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* および Snell
 26. Lightman, H., et al. (2023). *Let's Verify Step by Step (Process Reward Models)*. ICLR 2024 (OpenAI).
 27. Snell, C., Lee, J., Xu, K., & Kumar, A. (2024). *Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters*. ICLR 2025 (Google DeepMind).
 28. Yue, Y., et al. (2025). *Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?*. arXiv:2504.13837.
+29. Peebles, W., & Xie, S. (2023). *Scalable Diffusion Models with Transformers (DiT)*. ICCV.
+30. Lipman, Y., et al. (2023) / Liu, X., et al. (2023). *Flow Matching for Generative Modeling / Rectified Flow*. ICLR.
+31. Esser, P., et al. (2024). *Scaling Rectified Flow Transformers for High-Resolution Image Synthesis (Stable Diffusion 3)*. ICML.
+32. Ha, D., & Schmidhuber, J. (2018). *World Models*. NeurIPS.
+33. Hafner, D., et al. (2023) / Bruce, J., et al. (2024). *Mastering Diverse Domains through World Models (DreamerV3) / Genie: Generative Interactive Environments*. ICML.

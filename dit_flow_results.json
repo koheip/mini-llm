@@ -1,0 +1,342 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "params": 4987747,
+  "train_images": 8000,
+  "held_out_combos": [
+    [
+      "紫",
+      "星"
+    ],
+    [
+      "緑",
+      "十字"
+    ]
+  ],
+  "train_sec": {
+    "flow": 169.4,
+    "ddpm": 169.9
+  },
+  "train_history": {
+    "flow": [
+      {
+        "step": 400,
+        "loss": 0.40508,
+        "sec": 13.0
+      },
+      {
+        "step": 800,
+        "loss": 0.14079,
+        "sec": 25.0
+      },
+      {
+        "step": 1200,
+        "loss": 0.12359,
+        "sec": 37.0
+      },
+      {
+        "step": 1600,
+        "loss": 0.11249,
+        "sec": 48.9
+      },
+      {
+        "step": 2000,
+        "loss": 0.10433,
+        "sec": 60.7
+      },
+      {
+        "step": 2400,
+        "loss": 0.09839,
+        "sec": 72.6
+      },
+      {
+        "step": 2800,
+        "loss": 0.0926,
+        "sec": 84.9
+      },
+      {
+        "step": 3200,
+        "loss": 0.08796,
+        "sec": 97.1
+      },
+      {
+        "step": 3600,
+        "loss": 0.08476,
+        "sec": 109.2
+      },
+      {
+        "step": 4000,
+        "loss": 0.08166,
+        "sec": 121.4
+      },
+      {
+        "step": 4400,
+        "loss": 0.07982,
+        "sec": 133.4
+      },
+      {
+        "step": 4800,
+        "loss": 0.07777,
+        "sec": 145.5
+      },
+      {
+        "step": 5200,
+        "loss": 0.07663,
+        "sec": 157.4
+      },
+      {
+        "step": 5600,
+        "loss": 0.07569,
+        "sec": 169.4
+      }
+    ],
+    "ddpm": [
+      {
+        "step": 400,
+        "loss": 0.24364,
+        "sec": 12.0
+      },
+      {
+        "step": 800,
+        "loss": 0.08232,
+        "sec": 24.0
+      },
+      {
+        "step": 1200,
+        "loss": 0.06649,
+        "sec": 36.3
+      },
+      {
+        "step": 1600,
+        "loss": 0.06014,
+        "sec": 48.9
+      },
+      {
+        "step": 2000,
+        "loss": 0.05502,
+        "sec": 61.1
+      },
+      {
+        "step": 2400,
+        "loss": 0.05024,
+        "sec": 73.3
+      },
+      {
+        "step": 2800,
+        "loss": 0.04855,
+        "sec": 85.6
+      },
+      {
+        "step": 3200,
+        "loss": 0.04704,
+        "sec": 97.5
+      },
+      {
+        "step": 3600,
+        "loss": 0.04442,
+        "sec": 109.5
+      },
+      {
+        "step": 4000,
+        "loss": 0.04305,
+        "sec": 121.6
+      },
+      {
+        "step": 4400,
+        "loss": 0.04151,
+        "sec": 133.7
+      },
+      {
+        "step": 4800,
+        "loss": 0.04033,
+        "sec": 145.8
+      },
+      {
+        "step": 5200,
+        "loss": 0.03997,
+        "sec": 157.9
+      },
+      {
+        "step": 5600,
+        "loss": 0.03864,
+        "sec": 169.9
+      }
+    ]
+  },
+  "step_comparison": {
+    "flow": [
+      {
+        "steps": 2,
+        "ms_per_img": 0.59,
+        "vlm_caption_exact_pct": 5.6,
+        "vlm_recognition_pct": 15.7,
+        "pixel_color_pct": 73.5,
+        "pixel_shape_pct": 14.5,
+        "pixel_both_pct": 12.0,
+        "clip_saturation_pct": 49.3
+      },
+      {
+        "steps": 4,
+        "ms_per_img": 2.27,
+        "vlm_caption_exact_pct": 16.7,
+        "vlm_recognition_pct": 27.7,
+        "pixel_color_pct": 92.8,
+        "pixel_shape_pct": 19.3,
+        "pixel_both_pct": 19.3,
+        "clip_saturation_pct": 29.71
+      },
+      {
+        "steps": 8,
+        "ms_per_img": 5.84,
+        "vlm_caption_exact_pct": 16.7,
+        "vlm_recognition_pct": 28.9,
+        "pixel_color_pct": 100.0,
+        "pixel_shape_pct": 25.3,
+        "pixel_both_pct": 25.3,
+        "clip_saturation_pct": 1.81
+      },
+      {
+        "steps": 16,
+        "ms_per_img": 5.92,
+        "vlm_caption_exact_pct": 13.9,
+        "vlm_recognition_pct": 31.3,
+        "pixel_color_pct": 100.0,
+        "pixel_shape_pct": 27.7,
+        "pixel_both_pct": 27.7,
+        "clip_saturation_pct": 1.25
+      },
+      {
+        "steps": 32,
+        "ms_per_img": 12.74,
+        "vlm_caption_exact_pct": 25.0,
+        "vlm_recognition_pct": 32.5,
+        "pixel_color_pct": 100.0,
+        "pixel_shape_pct": 28.9,
+        "pixel_both_pct": 28.9,
+        "clip_saturation_pct": 1.28
+      }
+    ],
+    "ddpm": [
+      {
+        "steps": 2,
+        "ms_per_img": 0.47,
+        "vlm_caption_exact_pct": 0.0,
+        "vlm_recognition_pct": 9.6,
+        "pixel_color_pct": 39.8,
+        "pixel_shape_pct": 18.1,
+        "pixel_both_pct": 8.4,
+        "clip_saturation_pct": 5.04
+      },
+      {
+        "steps": 4,
+        "ms_per_img": 3.48,
+        "vlm_caption_exact_pct": 0.0,
+        "vlm_recognition_pct": 13.3,
+        "pixel_color_pct": 47.0,
+        "pixel_shape_pct": 14.5,
+        "pixel_both_pct": 10.8,
+        "clip_saturation_pct": 1.56
+      },
+      {
+        "steps": 8,
+        "ms_per_img": 3.26,
+        "vlm_caption_exact_pct": 0.0,
+        "vlm_recognition_pct": 12.0,
+        "pixel_color_pct": 45.8,
+        "pixel_shape_pct": 13.3,
+        "pixel_both_pct": 8.4,
+        "clip_saturation_pct": 0.59
+      },
+      {
+        "steps": 16,
+        "ms_per_img": 9.43,
+        "vlm_caption_exact_pct": 0.0,
+        "vlm_recognition_pct": 8.4,
+        "pixel_color_pct": 47.0,
+        "pixel_shape_pct": 16.9,
+        "pixel_both_pct": 9.6,
+        "clip_saturation_pct": 0.58
+      },
+      {
+        "steps": 32,
+        "ms_per_img": 12.97,
+        "vlm_caption_exact_pct": 0.0,
+        "vlm_recognition_pct": 8.4,
+        "pixel_color_pct": 48.2,
+        "pixel_shape_pct": 13.3,
+        "pixel_both_pct": 8.4,
+        "clip_saturation_pct": 0.59
+      }
+    ]
+  },
+  "cfg_ablation": [
+    {
+      "cfg_scale": 1.0,
+      "vlm_caption_exact_pct": 8.3,
+      "vlm_recognition_pct": 16.9,
+      "pixel_color_pct": 95.2,
+      "pixel_shape_pct": 19.3,
+      "pixel_both_pct": 19.3,
+      "clip_saturation_pct": 0.61
+    },
+    {
+      "cfg_scale": 2.0,
+      "vlm_caption_exact_pct": 11.1,
+      "vlm_recognition_pct": 20.5,
+      "pixel_color_pct": 98.8,
+      "pixel_shape_pct": 26.5,
+      "pixel_both_pct": 25.3,
+      "clip_saturation_pct": 0.86
+    },
+    {
+      "cfg_scale": 3.0,
+      "vlm_caption_exact_pct": 13.9,
+      "vlm_recognition_pct": 31.3,
+      "pixel_color_pct": 100.0,
+      "pixel_shape_pct": 27.7,
+      "pixel_both_pct": 27.7,
+      "clip_saturation_pct": 1.25
+    },
+    {
+      "cfg_scale": 4.5,
+      "vlm_caption_exact_pct": 22.2,
+      "vlm_recognition_pct": 36.1,
+      "pixel_color_pct": 98.8,
+      "pixel_shape_pct": 25.3,
+      "pixel_both_pct": 25.3,
+      "clip_saturation_pct": 3.83
+    },
+    {
+      "cfg_scale": 7.0,
+      "vlm_caption_exact_pct": 25.0,
+      "vlm_recognition_pct": 33.7,
+      "pixel_color_pct": 94.0,
+      "pixel_shape_pct": 31.3,
+      "pixel_both_pct": 30.1,
+      "clip_saturation_pct": 15.54
+    }
+  ],
+  "zeroshot_generation": {
+    "vlm_caption_exact_pct": 0.0,
+    "vlm_recognition_pct": 0.0,
+    "pixel_color_pct": 100.0,
+    "pixel_shape_pct": 0.0,
+    "pixel_both_pct": 0.0,
+    "clip_saturation_pct": 0.54
+  },
+  "demo_prompts": [
+    "白背景で左上に赤の丸、右下に青の星があり、計2個です。",
+    "黒背景で左上に緑のひし形、右上に黄の三角、右下に青の十字があり、計3個です。",
+    "灰背景で左上に赤の四角、右上に緑の丸、左下に青の三角、右下に橙の星があり、計4個です。",
+    "白背景で中央に紫の星があり、計1個です。",
+    "黒背景で中央に緑の十字があり、計1個です。",
+    "白背景で左上に紫の星、右下に緑の十字があり、計2個です。"
+  ],
+  "demo_vlm_readback": [
+    "白背景で左上に赤の丸、右下に青のひし形があり、計2個です。",
+    "黒背景で左上に緑のひし形、右上に黄の三角、右下に青のひし形があり、計3個です。",
+    "灰背景で左上に赤の四角、右上に緑の丸、左下に青の丸、右下に橙の四角があり、計4個です。",
+    "白背景で中央に紫のひし形があり、計1個です。",
+    "黒背景で中央に緑のひし形があり、計1個です。",
+    "白背景で左上に紫の十字、右下に緑の星があり、計2個です。"
+  ]
+}
