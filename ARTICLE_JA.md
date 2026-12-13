@@ -1,12 +1,12 @@
 ---
-title: "RTX 4070 Ti 1枚だけで現代AIの全16実験（LLM・Mamba-2・拡散LLM・VLM・SAE脳内操縦・PRM・DiT画像生成・ワールドモデル）＋10タブPure-JSブラウザ推論デモを完全制覇してみた"
+title: "RTX 4070 Ti 1枚だけで現代AIの全16実験（LLM・Mamba-2・拡散LLM・VLM・SAE脳内操縦・PRM・DiT画像生成・ワールドモデル）＋11タブPure-JSブラウザ推論デモを完全制覇してみた"
 emoji: "⛩️"
 type: "tech"
 topics: ["LLM", "PyTorch", "機械学習", "深層学習", "Transformer"]
 published: false
 ---
 
-# RTX 4070 Ti 1枚だけで現代AIの全16実験（LLM・Mamba-2・拡散LLM・VLM・SAE脳内操縦・PRM・DiT画像生成・ワールドモデル）＋10タブPure-JSブラウザ推論デモを完全制覇してみた
+# RTX 4070 Ti 1枚だけで現代AIの全16実験（LLM・Mamba-2・拡散LLM・VLM・SAE脳内操縦・PRM・DiT画像生成・ワールドモデル）＋11タブPure-JSブラウザ推論デモを完全制覇してみた
 
 こんにちは、koheip です。
 
@@ -33,13 +33,14 @@ published: false
 
 ---
 
-## 🎮 まずはブラウザで触ってみてください（10タブ・サーバー不要・登録不要）
+## 🎮 まずはブラウザで触ってみてください（全11タブ・サーバー不要・登録不要）
 
-実験で作ったモデルの重みを Float16 / INT8 バイナリへ書き出し、**Pure JavaScript だけでブラウザ内推論する 10タブ静的デモ（Hugging Face Space）** を公開しました。バックエンドサーバーが一切ないので、待ち時間ゼロ・維持費0円で世界中の誰でもそのまま体験できます。
+実験で作ったモデルの重みを Float16 / INT8 バイナリへ書き出し、**Pure JavaScript だけでブラウザ内推論する 全11タブ静的デモ（Hugging Face Space）** を公開しました。バックエンドサーバーが一切ないので、待ち時間ゼロ・維持費0円で世界中の誰でもそのまま体験できます。
 
 👉 **ライブデモ（ブラウザで即体験）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 
-- **🌍 プレイアブル ワールドモデル「Mini-Genie」タブ (INT8 2.1MB)**: ゲームエンジン一切なし！ `⬅️ 左 / ⏸️ 待機 / ➡️ 右` ボタンや **反事実3画面同時分岐** で、2.11M ニューラルネットワークの想像だけで重力ボールとパドルが動くミニ Genie をライブ体験！
+- **🌍 プレイアブル ワールドモデル「Mini-Genie」タブ (INT8 1.85MB)**: ゲームエンジン0行！ `⬅️ 左 / ⏸️ 待機 / ➡️ 右` ボタンや **反事実3画面同時分岐（367ms）**、**ライブ夢想内MPC自動プレイ** で、2.11M ニューラルネットワークの想像だけで重力ボールとパドルが動くミニ Genie をライブ体験！
+- **🎨 ミニ画像生成「Mini-DiT」＋閉ループVLM採点タブ (INT8 5.38MB)**: 日本語プロンプトから **わずか4歩（約6秒）** で純ノイズが画像へ変わる Rectified Flow をライブ観察し、そのまま **実験Lの自作VLM「Mini-LLaVA」へ渡して日本語採点（約480ms）** させられる完全閉ループを体験！
 - **🎛️ 脳内ステアリング SAE タブ (INT8 15M + Layer 4 SAE)**: スライダー1本で自作 15M Llama 3 の中間層に単一概念ベクトルを加減算！ 「こんにちは！」が突如 Transformer 技術解説に豹変したり、時刻質問のオフライン拒否が消えたりする **Golden Gate 現象** を `64.9 t/s` でリアルタイム体験！
 - **🧠 思考型RSI・Dr.GRPO & ライブ PRM タブ**: 3桁計算のリアルタイム `<思考>` 対決に加え、**INT8 ニューラル PRM（613KB）による `N=8` 並列思考＆重み付き多数決** もライブ体験！
 - **👁️ ミニVLM「Mini-LLaVA」/ 🌀 拡散LLM「DiffuLLaMA」/ 🦙 15M Llama 3 / 🧩 Sparse MoE / ✨ 知識蒸留 / 💬 チャット / 📊 全16実験グラフ（図1〜図16）** も一式収録！
@@ -336,11 +337,12 @@ SD3 / Flux / Sora の心臓部である **adaLN-Zero DiT ＋ 非PADマスク Cro
 
 ---
 
-## 仕上げ：全モデルを Float16 / INT8 書き出し → サーバー不要の 10タブ Pure-JS 静的Space 公開！
+## 仕上げ：全モデルを Float16 / INT8 書き出し → サーバー不要の 全11タブ Pure-JS 静的Space 公開！
 
-研究で生まれた全モデルをコンパクトなバイナリへ量子化・書き出しし、**外部ライブラリゼロ・Pure JavaScript のみ** で動く無料 10タブ Static Space へ統合展開しました：
+研究で生まれた全モデルをコンパクトなバイナリへ量子化・書き出しし、**外部ライブラリゼロ・Pure JavaScript のみ** で動く無料 11タブ Static Space へ統合展開しました：
 
-- 🌍 **プレイアブル ワールドモデル「Mini-Genie」（INT8 `2.1 MB`）**: ゲームエンジンゼロ！ 操作ボタンと反事実3画面同時分岐で、2.11M ニューラルネットワークの純粋な想像だけで物理世界をライブプレイ！
+- 🌍 **プレイアブル ワールドモデル「Mini-Genie」（INT8 `1.85 MB`）**: ゲームエンジンゼロ！ 操作ボタン・ライブ夢想内MPC・反事実3画面同時分岐で、2.11M ニューラルネットワークの純粋な想像だけで物理世界をライブプレイ！
+- 🎨 **ミニ画像生成「Mini-DiT」（INT8 `5.38 MB`）＋ 閉ループVLM採点**: 日本語プロンプトから4歩でリアルタイム画像生成し、実験Lの自作VLM「Mini-LLaVA」がそのまま日本語で採点！
 - 🎛️ **Layer 4 SAE 脳内ステアリング（15M INT8 + `37 KB` 辞書ベクトル）**: スライダー1本で AIオタク化＆誠実拒否 ON/OFF を `64.9 t/s` で生操縦！
 - 🧠 **STaR vs Dr.GRPO ＋ ライブ PRM 推論時スケーリング（INT8 `613 KB`）**: ブラウザ内で `N=8` 並列思考を 3ステップ PRM リアルタイム採点＆重み付き多数決！
 - 👁️ **Mini-LLaVA 5.15M（INT8 `5.62 MB`）** / 🌀 **DiffuLLaMA 4.07M（INT8 `3.94 MB`）** / 🦙 **Mini-Llama3-JA 15.3M（INT8 `14.8 MB`）** / 🧩 **Sparse MoE 8 Experts（INT8 `2.79 MB`）**
@@ -353,8 +355,8 @@ SD3 / Flux / Sora の心臓部である **adaLN-Zero DiT ＋ 非PADマスク Cro
 
 巨大なAIをAPIで叩くだけでは見えなかった **「知識蒸留」「報酬ハッキング崩壊」「Dr.GRPO 強化学習」「Sparse MoE 専門分業＆逆転」「Pure DPO ドリフトと RPO」「Mamba-2 / 拡散LLM」「VLM 視線移動」「SAE 重ね合わせ分離＆Golden Gate 脳内操縦」「PRM 途中検証＆OOD過最適化」「DiT Rectified Flow 画像生成」「ゲームエンジン無しのワールドモデル夢想＆100% MPC」** まで、単一GPU 1枚とフルスクラッチコードだけで全16実験（A〜P）を丸ごと体感できたのは最高の学びでした。
 
-ぜひ 10タブのブラウザライブデモや公開モデル・日英論文を触って遊んでみてください！
+ぜひ全11タブのブラウザライブデモや公開モデル・日英論文を触って遊んでみてください！
 
-- 🎮 **ライブデモ Space（10タブ・サーバー不要）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🎮 **ライブデモ Space（全11タブ・サーバー不要）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 - 🤗 **Hugging Face モデル（全重み公開）＆ 統合論文 (`PAPER.md` / `PAPER_EN.md`)**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub リポジトリ（全16実験再現コード）**: https://github.com/koheip/mini-llm

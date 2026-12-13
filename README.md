@@ -50,7 +50,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（10タブ Pure JS ブラウザ内推論：🌍 プレイアブル ワールドモデル「Mini-Genie」・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA 視覚QA＆視線・🌀 DiffuLLaMA 並列拡散＆穴埋め・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🎮 **ライブデモ（全11タブ Pure JS ブラウザ内推論：🌍 プレイアブル ワールドモデル「Mini-Genie」・🎨 4歩画像生成「Mini-DiT」→自作VLM閉ループ採点・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA 視覚QA＆視線・🌀 DiffuLLaMA 並列拡散＆穴埋め・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 - 🤗 **Hugging Face モデル（全16実験の学習済み重み・図1〜16・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
 - 📄 **統合研究論文（全16実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
@@ -221,7 +221,7 @@ SD3 / Flux / Sora 方式の **adaLN-Zero DiT ＋ 非PADマスク Cross-Attention
 - **25フレーム完全閉ループ夢想（実画像ゼロ）＆ イベント報酬検知 `90.0%`**: 行動条件付けでパドル誤差が `4.68px → 0.21px`（22倍高精度）へ劇減し、**Rollout-Stabilized（8歩閉ループ夢想逆伝播）** でキャッチ/落下報酬の符号検知率が **`78.8% → 90.0%`（`+11.2pt`）** へ向上。
 - **反事実アクション制御（誤差 `0.0〜0.4px`）**: 同一初期画面（`px=16.0`）から `LEFT`（`5.0px` / 真`5.0`）・`STAY`（`15.8px`）・`RIGHT`（`27.4px` / 真`27.0`）へ物理通りに分岐し、落下赤フラッシュまで夢想発火。
 - **Imagination-Only MPC で現実ゲーム `100.0%`（68/68）完全キャッチ**: 現実シミュレータを見ず「夢の中の10歩先読み」だけで行動選択した結果、無作為方策 **`45.3%`** に対し **`100.0%`（Oracle 実シミュレータと同点！）** を達成！
-- **ブラウザデモ Space に Tab 10 追加**: Pure JS INT8（約 `2.1 MB`）で、ゲームエンジン無し・操作ボタンだけで AI の想像世界が動く **プレイアブル「Mini-Genie」** を体験可能！
+- **ブラウザデモ Space に Tab 10（Mini-Genie）＆ Tab 11（Mini-DiT＋閉ループVLM採点）を追加（全11タブ完全版）**: Pure JS INT8 で、ゲームエンジン0行のワールドモデル（`1.85 MB`）と4歩画像生成→自作VLM日本語採点（`5.38 MB`）をブラウザ単体でライブ体験可能！
 
 ![図16：実験P ミニ・ワールドモデル「Mini-Dreamer / Genie」（25歩閉ループ夢想＆夢想内MPC）](figures/fig16_world_model.png)
 
