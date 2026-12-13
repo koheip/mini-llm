@@ -327,11 +327,35 @@ We build a complete **Mini-LLaVA (5,145,776 params)** from scratch (`vlm_llava_e
 
 ---
 
-## 15. Synthesis & Conclusion
+## 15. Experiment M: Mechanistic Interpretability — Sparse Autoencoder (SAE) & Causal Feature Steering ("Golden Gate Mini-Llama3")
 
-Across all twelve experiments (A–L) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from from-scratch Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**) and a from-scratch multimodal Vision-Language Model (**Mini-LLaVA 5.15M**).
+### 15.1 Setup: 8× Sparse Dictionary Learning at Layer 4 & Single-Feature Intervention
+To peer inside our own 15.34M-parameter Japanese model (`mini_llama3_ja_15m_distilled_7b.pt`), we apply Anthropic-style dictionary learning (*Towards Monosemanticity* / *Golden Gate Claude*) and OpenAI-style **Top-K + AuxK SAEs** directly to the **Layer 4 middle residual stream** (50% depth, $h \in \mathbb{R}^{384}$, mean norm $\|h\| = 26.27$, `sae_steering_experiment.py`). Across a 4-domain balanced corpus (111,881 training tokens / 20,668 strictly held-out evaluation tokens spanning modern chat, offline refusal, AI/LLM technical Q&A, and Meiji literature), we expand $384 \to 3{,}072$ latents ($8\times$) and benchmark `L1-SAE`, `Top-K (k=16) + AuxK`, and `Top-K (k=32) + AuxK`.
 
-Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO**, **INT8 `Mini-LLaVA` 5.15M live visual QA & gaze heatmaps**, **INT8 `Mini-DiffuLLaMA` 4.07M parallel denoising & infilling**, **INT8 15.3M `Mini-Llama3-JA` chat**, and **INT8 Sparse MoE expert routing**, with all code, papers, and weights released under the MIT license.
+![Figure 13: Experiment M Sparse Autoencoder (SAE) Monosemanticity & Causal Feature Steering](figures/fig13_sae_steering.png)
+
+| SAE Architecture (Layer 4: 384d → 3,072 Latents) | Active $L_0$ (Sparsity) | Explained Var $R^2$ | Alive Features | Live-Spliced **CE Loss Recovered** |
+| :--- | :---: | :---: | :---: | :---: |
+| ① L1-SAE (ReLU + L1) | `7.3` (99.76% sparse) | 65.9% | **42.7%** (57.3% dead) | 78.1% |
+| ② Top-K SAE ($k=16$ + AuxK) | `16.0` (99.48% sparse) | 86.3% | **100.0%** | 95.5% |
+| **🏆 ③ Top-K SAE ($k=32$ + AuxK)** | **`32.0` (98.96% sparse)** | **88.3%** | **100.0% (0 dead)** | **96.8%** |
+
+### 15.2 Key Findings
+- **Zero Dead Latents & 96.8% Lossless Residual Reconstruction**: While `L1-SAE` loses 57.3% of its dictionary to dead latents (`78.1%` CE recovered), `Top-K (k=32) + AuxK` maintains **100.0% alive features**, **`88.3%` $R^2$**, and **`96.8%` live-spliced CE Loss Recovered** at `98.96%` sparsity.
+- **Direct Evidence of Superposition Disentanglement**: Across 6 verifiable Japanese concepts, single-feature F1 climbs from **26.5% (Raw 384 neurons) → 39.5% (Top-K SAE, `+13.0pt`)**, led by **Dialogue Quotes `「…」`** (`18.3% → 51.3%`, `+33.0pt`, `#2515`) and **Polite Japanese** (`37.7% → 67.8%`, `+30.1pt`, `#706`). Strikingly, **`Raw Neuron #328`** is polysemantic—serving as the top raw neuron for *both* `AI/LLM Tech` and `Katakana Loanwords`—whereas the SAE cleanly disentangles them into **`#1741`** (`RMSNorm / SwiGLU / STaR`) and **`#861`** (`ソフト / メール / サイト`).
+- **Bi-Directional "Golden Gate Mini-Llama3" Causal Steering**: Injecting a single unit decoder vector $h \leftarrow h + \alpha \cdot d_f$ at Layer 4 causally controls behavior on 12 unseen everyday prompts and 8 real-time prompts:
+  - **AI-Tech Obsession (`#1741`)**: Everyday greetings turn into Transformer/ML explanations from **`0.0% (α=0) → 83.3% (α=+8) → 91.7% (α=+14)`** (e.g., `"こんにちは！元気ですか？"` shifts from `"こんにちは！今日も元気ですか？"` to `"AIと日本語同士が強く結びついているかを動的に重み付けするTransformerは..."`).
+  - **Refusal ON (`#668`)**: Everyday greetings trigger spontaneous offline refusal from **`0.0% (α=-12) → 8.3% (α=0) → 33.3% (α=+8) → 41.7% (α=+14)`** (e.g., `"おはようございます！いい朝ですね。"` + `α=+8` produces `"おはようございます！...何かお手伝いできることはできません。気象庁や天気予報アプリでご確認ください。"`).
+  - **Refusal OFF Ablation (`#668`, Negative $\alpha$)**: Subtracting the *exact same feature* on 8 real-time weather/clock/stock prompts drops offline refusal from **`87.5% (α=0) → 50.0% (α=-14) → 0.0% (α=-20)`**, proving bi-directional causal necessity and sufficiency.
+- **Inverted-U Over-Steering Boundary**: $\alpha \in [+8, +14]$ (~30–53% of residual norm $\|h\|$) yields maximal coherent steering (`100%` coherence), whereas pushing past $\alpha \ge +20$ (>76% of $\|h\|$) triggers degenerate repetition loops, reproducing Anthropic's over-steering collapse boundary.
+
+---
+
+## 16. Synthesis & Conclusion
+
+Across all thirteen experiments (A–M) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from from-scratch Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch multimodal Vision-Language Model (**Mini-LLaVA 5.15M**), and **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE` & bi-directional causal feature steering)**.
+
+Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO**, **INT8 `Mini-LLaVA` 5.15M live visual QA & gaze heatmaps**, **INT8 `Mini-DiffuLLaMA` 4.07M parallel denoising & infilling**, **INT8 15.3M `Mini-Llama3-JA` chat & real-time Layer-4 SAE brain-steering sliders**, and **INT8 Sparse MoE expert routing**, with all code, papers, and weights released under the MIT license.
 
 ---
 
@@ -359,3 +383,6 @@ Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-
 20. Liu, H., Li, C., Wu, Q., & Lee, Y. J. (2023/2024). *Visual Instruction Tuning (LLaVA / LLaVA-1.5)*. NeurIPS / CVPR.
 21. Radford, A., et al. (2021). *Learning Transferable Visual Models From Natural Language Supervision (CLIP)*. ICML.
 22. Xiao, T., et al. (2021). *Early Convolutions Help Transformers See Better*. NeurIPS.
+23. Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*. Transformer Circuits Thread (Anthropic).
+24. Templeton, A., et al. (2024). *Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet (Golden Gate Claude)*. Transformer Circuits Thread (Anthropic).
+25. Gao, L., et al. (2024). *Scaling and Evaluating Sparse Autoencoders (Top-K + AuxK)*. arXiv:2406.04093 (OpenAI).

@@ -29,12 +29,15 @@ tags:
   - vlm
   - multimodal
   - llava
+  - mechanistic-interpretability
+  - sparse-autoencoder
+  - activation-steering
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × ポストTransformer × 視覚VLM 全12実験コンプリート（実験A〜L）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × ポストTransformer × 視覚VLM × 解釈性SAE 全13実験コンプリート（実験A〜M）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM・ポストTransformer・マルチモーダル視覚VLMを網羅する全12実験（実験A〜L）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM・ポストTransformer・マルチモーダル視覚VLM・メカニスティック解釈性（SAE＆脳内ステアリング）を網羅する全13実験（実験A〜M）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -42,14 +45,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（Pure JS ブラウザ内推論：STaR vs Dr.GRPO・👁️ Mini-LLaVA 視覚QA＆視線ヒートマップ・🌀 DiffuLLaMA 並列ノイズ除去＆穴埋め・🦙 INT8 15M Llama 3チャット・🧩 Sparse MoE専門分業）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・11M MoE・4M Mamba-2/Hybrid/DiffuLLaMA・5M Mini-LLaVA VLM 全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（Pure JS ブラウザ内推論：🎛️ 脳内つまみステアリング SAE・👁️ Mini-LLaVA 視覚QA＆視線マップ・🌀 DiffuLLaMA 並列ノイズ除去＆穴埋め・🦙 INT8 15M Llama 3チャット・🧩 Sparse MoE専門分業・🧠 STaR vs Dr.GRPO）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・Top-K SAE・11M MoE・4M Mamba-2/Hybrid/DiffuLLaMA・5M Mini-LLaVA VLM 全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全12実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全13実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全12個の実証実験と主要成果（実験A〜L）
+## 🔬 全13個の実証実験と主要成果（実験A〜M）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -172,6 +175,20 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ---
 
+### 13. 実験M：メカニスティック解釈性「Sparse Autoencoder (SAE) ＆ 脳内特徴ステアリング — Golden Gate Mini-Llama3」(`sae_steering_experiment.py`)
+Anthropic *Towards Monosemanticity* / *Golden Gate Claude* と OpenAI *Top-K + AuxK SAE* を自作 15.34M 日本語モデル（`Mini-Llama3-JA-15M`）の **50%中間層（Layer 4 残差ストリーム, `d=384 → 8倍拡張 3,072特徴`, `||h||=26.3`）** へフルスクラッチ適用：
+- **Top-K SAE ($k=32$ + AuxK) で死滅特徴ゼロ ＆ CE復元率 `96.8%`**: 従来の L1-SAE（生存率 `42.7%` / CE復元 `78.1%`）に対し、`98.96%` 疎のまま **特徴生存率 `100.0%`・説明分散 $R^2=88.3\%$・実モデル組込 CE復元率 `96.8%`** を達成。
+- **「重ね合わせ（Superposition）」分離の直接証拠**: 6概念平均の単一特徴 F1 が **Raw 384 ニューロン `26.5%` → SAE 特徴 `39.5%`（`+13.0pt`）** へ躍進（会話引用「…」 **`+33.0pt`**・敬語 **`+30.1pt`**）。生ニューロン **`Raw #328`** は「AI技術」と「カタカナ」両方に発火する多義ニューロンだったが、SAE が **`#1741`（AI技術）** と **`#861`（カタカナ）** へ完全分離！
+- **単一特徴ベクトルによる双方向「Golden Gate Mini-Llama3」因果ステアリング**: Layer 4 へ単一の単位ベクトル $d_f$ を加算/減算（$h \leftarrow h + \alpha \cdot d_f$）するだけで行動を自在操縦：
+  - **AIオタク化 (`#1741`)**: 日常会話12問で **`0.0% (α=0) → 83.3% (α=+8) → 91.7% (α=+14)`**（「こんにちは！元気ですか？」が突如 Transformer 技術解説へ変貌）。
+  - **誠実拒否 ON (`#668`)**: 日常会話12問で **`0.0% (α=-12) → 8.3% (α=0) → 41.7% (α=+14)`**（「おはようございます！」に対し突然「何かお手伝いできることはできません。気象庁や天気予報アプリでご確認ください。」と拒否発火）。
+  - **誠実拒否 OFF 解除 (`#668` 負介入)**: 天気・時刻・株価等8問の拒否率が **`87.5% (α=0) → 50.0% (α=-14) → 0.0% (α=-20)`** へ完全消失！
+- **ブラウザデモ Space に Tab 9 追加**: Pure JS で 15M Llama 3 の Layer 4 残差ストリームへリアルタイムに SAE 特徴ベクトルを加減算し、スライダーで性格・拒否を操縦可能！
+
+![図13：実験M メカニスティック解釈性「Sparse Autoencoder (SAE) ＆ 脳内特徴ステアリング」](figures/fig13_sae_steering.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -212,6 +229,7 @@ python reasoning_hard_grpo.py
 python post_transformer_experiment.py
 python run_diffullama_and_mqar2.py
 python vlm_llava_experiment.py
+python sae_steering_experiment.py
 python chat_15m.py           # 学習済み自作15M DPOモデルと対話！
 python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話！
 
@@ -219,6 +237,7 @@ python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話
 python generate_figures.py
 python generate_fig11_post_transformer.py
 python generate_fig12_vlm.py
+python generate_fig13_sae.py
 ```
 
 ---
@@ -227,7 +246,10 @@ python generate_fig12_vlm.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全12実験・完全版）**: 実験A〜Lの数理定式化・定量表・図1〜図12・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全13実験・完全版）**: 実験A〜Mの数理定式化・定量表・図1〜図13・総合考察（日本語／英語） |
+| `sae_steering_experiment.py` / `generate_fig13_sae.py` / `sae_steering_results.json` | **実験M**: Layer 4 Top-K+AuxK SAE（384→3,072特徴）・単一意味性解析・双方向因果ステアリング |
+| `sae_llama3_15m_layer4.pt` | **実験M 学習済み Top-K SAE 重み（FP16・約4.7MB・HF公開）**: Mini-Llama3-JA-15M Layer 4 辞書 |
+| `figures/fig13_sae_steering.png` | 図13：実験M SAEアーキテクチャ比較・重ね合わせ分離・双方向因果ステアリング＆生成デモ |
 | `vlm_llava_experiment.py` / `generate_fig12_vlm.py` / `vlm_llava_results.json` | **実験L**: フルスクラッチ Mini-LLaVA (5.15M) 3段階学習・5タスク評価・Zero-Shot検証・視線解析 |
 | `mini_llava_ja_5m.pt` | **実験L 学習済みミニVLM（FP16・約10MB・HF公開）**: Mini-ViT + MLP Projector + Mini-Llama3 |
 | `figures/fig12_mini_llava_vlm.png` | 図12：実験L 自作ミニVLM（認識100%・日本語説明98.8%・未知画像ギャラリー・クロスモーダル視線マップ） |

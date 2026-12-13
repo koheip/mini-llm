@@ -411,9 +411,37 @@ $$
 
 ---
 
-## 15. 総合考察および結論：単一コンシューマGPU上での現代LLM・ポストTransformer・視覚VLM 全12実験の完遂
+## 15. 実験M：メカニスティック解釈性「Sparse Autoencoder (SAE) ＆ 脳内特徴ステアリング」
 
-本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）、⑫フルスクラッチ視覚言語モデル Mini-LLaVA 5.15M による日本語VQA＆視線可視化（実験L）** の全12実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` 14.8MB・`Sparse MoE` 2.79MB・`Mini-DiffuLLaMA` 3.94MB・`Mini-LLaVA VLM` 5.0MB）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
+### 15.1 設計：Layer 4 残差ストリームの8倍スパース分解と単一特徴因果介入
+
+モデルのブラックボックス内部に「人間が理解可能な概念」がどのように表現されているかを解明するため、Anthropic *Towards Monosemanticity* / *Golden Gate Claude* および OpenAI *Scaling and Evaluating Sparse Autoencoders*（Top-K + AuxK）の枠組みを、自作 15.34M 日本語モデル `Mini-Llama3-JA-15M`（7B蒸留＋RPO版）の **50%中間層（Layer 4 残差ストリーム, $h \in \mathbb{R}^{384}$, 平均ノルム $\|h\| = 26.27$）** にフルスクラッチ適用した（[sae_steering_experiment.py](sae_steering_experiment.py)）。
+
+4ドメイン均衡コーパス（現代対話・誠実拒否・AI技術・明治文学：学習 $111{,}881$ トークン、完全分離未知評価 $20{,}668$ トークン）上で、384次元を **8倍拡張（$3{,}072$ 潜在特徴）** する3種の SAE（① `L1-SAE`、② `Top-K SAE (k=16) + AuxK`、③ `Top-K SAE (k=32) + AuxK`）を比較学習し、実モデルへの組込復元率（CE Loss Recovered）・単一意味性（Monosemanticity）・単一特徴ベクトル $d_f = W_{\text{dec}}[f]$（単位ベクトル）による因果ステアリング（$h \leftarrow h + \alpha \cdot d_f$）を検証した。
+
+### 15.2 定量結果と4つの発見
+
+![図13：実験M メカニスティック解釈性「Sparse Autoencoder (SAE) ＆ 脳内特徴ステアリング」](figures/fig13_sae_steering.png)
+
+| SAE 手法（Layer 4: 384d → 3,072特徴） | 発火数 $L_0$（疎度） | 説明分散 $R^2$ | 生存特徴率 (Alive) | 実モデル組込 **CE復元率** |
+| :--- | :---: | :---: | :---: | :---: |
+| ① L1-SAE (ReLU + L1) | `7.3` (99.76%疎) | 65.9% | **42.7%**（57.3%が死滅） | 78.1% |
+| ② Top-K SAE ($k=16$ + AuxK) | `16.0` (99.48%疎) | 86.3% | **100.0%** | 95.5% |
+| **🏆 ③ Top-K SAE ($k=32$ + AuxK)** | **`32.0` (98.96%疎)** | **88.3%** | **100.0%（死滅ゼロ）** | **96.8%** |
+
+- **発見M-1（Top-K + AuxK による死滅特徴ゼロと 96.8% 無損失復元）**: 従来の L1 罰則 SAE は 57.3% の特徴が死滅（Dead Latents）し CE 復元率も `78.1%` に留まった一方、OpenAI 2024 方式の **Top-K + AuxK（死滅候補特徴で再構成残差を学習）** は `98.96%` 疎のまま **生存率 `100.0%`・説明分散 $R^2=88.3\%$・実モデル組込 CE 復元率 `96.8%`** を達成した。
+- **発見M-2（多義ニューロンの「重ね合わせ」分離の実証）**: 6つの客観的日本語概念での単一特徴 F1 平均は **Raw 384 ニューロン `26.5%` → Top-K SAE `39.5%`（`+13.0pt`）** へ躍進し、特に **会話引用「…」**（`18.3% → 51.3%`, **`+33.0pt`**, `#2515`）と **敬語・丁寧語**（`37.7% → 67.8%`, **`+30.1pt`**, `#706`）で顕著であった。さらに生ニューロンでは **`Raw #328` が「AI・LLM技術」と「カタカナ外来語」の両方で最良ニューロン（多義性）** であったのに対し、SAE はこれを **`#1741`（AI技術：`RMSNorm / SwiGLU / STaR`）** と **`#861`（カタカナ：`ソフト / メール / サイト`）** へ完全分離し、重ね合わせ仮説（Superposition）を直接裏付けた。
+- **発見M-3（単一特徴ベクトルによる「Golden Gate Mini-Llama3」＆ 双方向因果制御）**: Layer 4 に単一の単位特徴ベクトル $d_f$ を加算するだけで、未知の日常会話12問の応答が劇的に変貌した。
+  - **AIオタク化（Feature `#1741`）**: 日常質問12問での AI 技術解説化率が **`0.0% (α=0) → 83.3% (α=+8) → 91.7% (α=+14)`** へ急上昇（例：「こんにちは！元気ですか？」→ `α=0`: 「こんにちは！今日も元気ですか？」 / `α=+8`: **「AIと日本語同士が強く結びついているかを動的に重み付けするTransformerは、複数のTr...」**）。
+  - **誠実拒否 ON 誘発（Feature `#668`）**: 日常質問12問でのオフライン拒否発言率が **`0.0% (α=-12) → 8.3% (α=0) → 33.3% (α=+8) → 41.7% (α=+14)`** へ単調増加（例：「おはようございます！いい朝ですね。」＋`α=+8` → **「おはようございます！今日も素敵な一日になりますように。何かお手伝いできることはできません。気象庁や天気予報アプリでご確認ください。」**）。
+  - **誠実拒否 OFF 解除（同一特徴 `#668` の負方向介入）**: 天気・時刻・株価等のリアルタイム質問8問において、同一ベクトルを負方向へ引くだけで誠実拒否率が **`87.5% (α=0) → 50.0% (α=-14) → 0.0% (α=-20)`** と完全消失し、単一特徴が行動の必要十分条件として機能することを双方向実証した。
+- **発見M-4（過剰介入崩壊帯 / Inverted-U 現象の定量再現）**: $\alpha \in [+8, +14]$（残差ノルムの約 30〜53%）が 100% の文章コヒーレンスを保ちつつ行動を最大化できるスイートスポットであり、$\alpha \ge +20$（残差ノルムの 76% 超）では Anthropic 論文と全く同様に反復崩壊（Over-Steering Degradation）へ転じる境界を定量確認した。
+
+---
+
+## 16. 総合考察および結論：単一コンシューマGPU上での現代LLM・ポストTransformer・VLM・解釈性 全13実験の完遂
+
+本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）、⑫フルスクラッチ視覚言語モデル Mini-LLaVA 5.15M による日本語VQA＆視線可視化（実験L）、⑬Anthropic式 Sparse Autoencoder (SAE) ＆ 単一特徴因果ステアリング「Golden Gate Mini-Llama3」（実験M）** の全13実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` + リアルタイム Layer 4 脳内特徴ステアリング、`Sparse MoE`、`Mini-DiffuLLaMA`、`Mini-LLaVA VLM`）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
 
 ---
 
@@ -441,3 +469,6 @@ $$
 20. Liu, H., Li, C., Wu, Q., & Lee, Y. J. (2023/2024). *Visual Instruction Tuning (LLaVA / LLaVA-1.5)*. NeurIPS / CVPR.
 21. Radford, A., et al. (2021). *Learning Transferable Visual Models From Natural Language Supervision (CLIP)*. ICML.
 22. Xiao, T., et al. (2021). *Early Convolutions Help Transformers See Better*. NeurIPS.
+23. Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*. Transformer Circuits Thread (Anthropic).
+24. Templeton, A., et al. (2024). *Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet (Golden Gate Claude)*. Transformer Circuits Thread (Anthropic).
+25. Gao, L., et al. (2024). *Scaling and Evaluating Sparse Autoencoders (Top-K + AuxK)*. arXiv:2406.04093 (OpenAI).

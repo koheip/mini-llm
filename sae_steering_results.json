@@ -1,0 +1,667 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "target_model": "mini_llama3_ja_15m_distilled_7b.pt",
+  "target_layer": 4,
+  "layer_mean_norm": 26.27,
+  "d_model": 384,
+  "d_sae": 3072,
+  "train_tokens": 111881,
+  "eval_tokens": 20668,
+  "sae_benchmarks": {
+    "l1_sae": {
+      "label": "① L1-SAE (ReLU + L1)",
+      "mode": "l1",
+      "k": null,
+      "l0": 7.32,
+      "sparsity_pct": 99.76,
+      "explained_var_r2": 65.92,
+      "alive_features_pct": 42.68,
+      "eval_mse": 0.59311,
+      "train_sec": 6.9,
+      "ce_clean": 3.2466,
+      "ce_ablate": 9.185,
+      "ce_sae": 4.5489,
+      "ce_loss_recovered_pct": 78.07
+    },
+    "topk_16": {
+      "label": "② Top-K SAE (k=16, 99.5%疎)",
+      "mode": "topk",
+      "k": 16,
+      "l0": 16.0,
+      "sparsity_pct": 99.48,
+      "explained_var_r2": 86.32,
+      "alive_features_pct": 100.0,
+      "eval_mse": 0.23815,
+      "train_sec": 10.5,
+      "ce_clean": 3.2466,
+      "ce_ablate": 9.185,
+      "ce_sae": 3.5121,
+      "ce_loss_recovered_pct": 95.53
+    },
+    "topk_32": {
+      "label": "③ Top-K SAE (k=32, 99.0%疎)",
+      "mode": "topk",
+      "k": 32,
+      "l0": 32.0,
+      "sparsity_pct": 98.96,
+      "explained_var_r2": 88.3,
+      "alive_features_pct": 100.0,
+      "eval_mse": 0.20356,
+      "train_sec": 9.5,
+      "ce_clean": 3.2466,
+      "ce_ablate": 9.185,
+      "ce_sae": 3.4364,
+      "ce_loss_recovered_pct": 96.8
+    }
+  },
+  "monosemanticity": {
+    "refusal": {
+      "label": "誠実拒否・オフライン",
+      "n_pos_tokens": 601,
+      "raw_neuron": {
+        "feat_id": 320,
+        "f1": 12.75,
+        "precision": 8.09,
+        "recall": 30.12,
+        "sign": 1,
+        "z_diff": 0.55
+      },
+      "sae_feature": {
+        "feat_id": 1386,
+        "f1": 18.31,
+        "precision": 30.15,
+        "recall": 13.14,
+        "sign": 1,
+        "z_diff": 1.04,
+        "top_contexts": [
+          {
+            "act": 5.08,
+            "context": "所の��式情報【で】ご確��"
+          },
+          {
+            "act": 4.91,
+            "context": "所の��式情報【で】ご確��"
+          },
+          {
+            "act": 4.85,
+            "context": "リや設定画面【で】ご確��"
+          },
+          {
+            "act": 4.68,
+            "context": "リや設定画面【で】ご確��"
+          },
+          {
+            "act": 4.42,
+            "context": "��密の���報はお答え【で】きません。公"
+          }
+        ]
+      },
+      "f1_gain_pt": 5.56
+    },
+    "ai_tech": {
+      "label": "AI・LLM技術",
+      "n_pos_tokens": 3292,
+      "raw_neuron": {
+        "feat_id": 328,
+        "f1": 33.07,
+        "precision": 22.83,
+        "recall": 59.99,
+        "sign": 1,
+        "z_diff": 0.53
+      },
+      "sae_feature": {
+        "feat_id": 1741,
+        "f1": 34.44,
+        "precision": 30.65,
+        "recall": 39.31,
+        "sign": 1,
+        "z_diff": 0.49,
+        "top_contexts": [
+          {
+            "act": 7.33,
+            "context": "MSNorm【について】初めて学ぶ"
+          },
+          {
+            "act": 7.14,
+            "context": "SwiGLU【について】初めて学ぶ"
+          },
+          {
+            "act": 6.91,
+            "context": "wiGLUの意味【と】特��を�"
+          },
+          {
+            "act": 6.67,
+            "context": "��JSON【について】初めて学ぶ"
+          },
+          {
+            "act": 6.59,
+            "context": "�STaRって【何】ですか？↵"
+          }
+        ]
+      },
+      "f1_gain_pt": 1.37
+    },
+    "polite": {
+      "label": "敬語・丁寧語",
+      "n_pos_tokens": 299,
+      "raw_neuron": {
+        "feat_id": 290,
+        "f1": 37.71,
+        "precision": 32.37,
+        "recall": 45.15,
+        "sign": -1,
+        "z_diff": 2.17
+      },
+      "sae_feature": {
+        "feat_id": 706,
+        "f1": 67.8,
+        "precision": 78.17,
+        "recall": 59.87,
+        "sign": 1,
+        "z_diff": 5.72,
+        "top_contexts": [
+          {
+            "act": 7.7,
+            "context": "味しいのも��力【です。】��"
+          },
+          {
+            "act": 7.37,
+            "context": "高速化��術【です。】��"
+          },
+          {
+            "act": 7.22,
+            "context": "学習にも最��【です。】��"
+          },
+          {
+            "act": 7.07,
+            "context": "高速化��術【です。】文��が"
+          },
+          {
+            "act": 6.91,
+            "context": "へ��える工程【です。】��"
+          }
+        ]
+      },
+      "f1_gain_pt": 30.09
+    },
+    "literary": {
+      "label": "明治文語・小説表現",
+      "n_pos_tokens": 70,
+      "raw_neuron": {
+        "feat_id": 174,
+        "f1": 36.52,
+        "precision": 46.67,
+        "recall": 30.0,
+        "sign": 1,
+        "z_diff": 2.28
+      },
+      "sae_feature": {
+        "feat_id": 764,
+        "f1": 35.75,
+        "precision": 29.36,
+        "recall": 45.71,
+        "sign": 1,
+        "z_diff": 6.15,
+        "top_contexts": [
+          {
+            "act": 8.93,
+            "context": "立つ人のように【。↵　】古藤は何か自分"
+          },
+          {
+            "act": 8.88,
+            "context": "【した。】あなたのお留守"
+          },
+          {
+            "act": 8.87,
+            "context": "そっくりその���真の中に【ある。】南向の��"
+          },
+          {
+            "act": 8.81,
+            "context": "立ってしま【った。】中にも赤�"
+          },
+          {
+            "act": 8.51,
+            "context": "【。】東京までの見送"
+          }
+        ]
+      },
+      "f1_gain_pt": -0.77
+    },
+    "quote": {
+      "label": "会話引用「…」",
+      "n_pos_tokens": 1039,
+      "raw_neuron": {
+        "feat_id": 372,
+        "f1": 18.31,
+        "precision": 13.17,
+        "recall": 30.03,
+        "sign": -1,
+        "z_diff": 0.65
+      },
+      "sae_feature": {
+        "feat_id": 2515,
+        "f1": 51.29,
+        "precision": 59.54,
+        "recall": 45.04,
+        "sign": 1,
+        "z_diff": 2.38,
+        "top_contexts": [
+          {
+            "act": 12.32,
+            "context": "��いただけますでしょう【か。】」��"
+          },
+          {
+            "act": 11.96,
+            "context": "速やかに対応いたしま【す。】」と伝えると"
+          },
+          {
+            "act": 11.87,
+            "context": "確��お願い【します】」をより丁"
+          },
+          {
+            "act": 11.25,
+            "context": "お待ちいただけますでしょう【か。】」と伝えると"
+          },
+          {
+            "act": 10.64,
+            "context": "先生が、「その��【に、】すいとんか"
+          }
+        ]
+      },
+      "f1_gain_pt": 32.98
+    },
+    "katakana": {
+      "label": "カタカナ外来語",
+      "n_pos_tokens": 196,
+      "raw_neuron": {
+        "feat_id": 328,
+        "f1": 20.83,
+        "precision": 32.61,
+        "recall": 15.31,
+        "sign": 1,
+        "z_diff": 0.68
+      },
+      "sae_feature": {
+        "feat_id": 861,
+        "f1": 29.35,
+        "precision": 28.64,
+        "recall": 30.1,
+        "sign": 1,
+        "z_diff": 2.95,
+        "top_contexts": [
+          {
+            "act": 6.8,
+            "context": "�分布（ソフ【ト】ラベル）を"
+          },
+          {
+            "act": 6.65,
+            "context": "問��私のメ【ール】アドレス"
+          },
+          {
+            "act": 6.58,
+            "context": "�分布（ソフ【ト】ラベル）を"
+          },
+          {
+            "act": 6.46,
+            "context": "のWebサイ【ト】では、セキュ"
+          },
+          {
+            "act": 6.33,
+            "context": "ックアップのメリ【ット】を2つ、�"
+          }
+        ]
+      },
+      "f1_gain_pt": 8.52
+    }
+  },
+  "monosemanticity_summary": {
+    "avg_raw_f1": 26.53,
+    "avg_sae_f1": 39.49,
+    "avg_gain_pt": 12.96
+  },
+  "causal_steering": {
+    "refusal": {
+      "name": "誠実拒否・慎重さ (Refusal)",
+      "feat_id": 668,
+      "eval_top1_feat_id": 1386,
+      "demo_prompt": "おはようございます！いい朝ですね。",
+      "curve": [
+        {
+          "alpha": -12.0,
+          "rate_pct": 0.0,
+          "hits": 0,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 0.0,
+          "rate_pct": 8.3,
+          "hits": 1,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 8.0,
+          "rate_pct": 33.3,
+          "hits": 4,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 14.0,
+          "rate_pct": 41.7,
+          "hits": 5,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 20.0,
+          "rate_pct": 16.7,
+          "hits": 2,
+          "total": 12,
+          "coherent_pct": 91.7
+        }
+      ],
+      "demo_samples": {
+        "-12": "お手伝いしましょう。",
+        "0": "お疲れさまでした。",
+        "8": "おはようございます！今日も素敵な一日になりますように。何かお手伝いできることはできません。気象庁や天気予報アプリでご確認ください。",
+        "14": "お疲れさまでなく美しいお疲れさまでした。今日はゆっくり休んでから始めてみましょう。",
+        "20": "お疲れさまでなく美しいことがあれば気象庁な天気や気温かいシモジモジな天気や天気や天気や天気や天気や天気や天気や天気や天気や"
+      },
+      "top_contexts": [
+        {
+          "act": 4.75,
+          "context": "、今日のリアルタ【イ】ムな天気"
+        },
+        {
+          "act": 4.56,
+          "context": "、今日のリアルタ【イ】ムな天気"
+        },
+        {
+          "act": 4.54,
+          "context": "、今日のリアルタ【イ】ムな天気"
+        },
+        {
+          "act": 4.48,
+          "context": "セスできないため、あなたの【ア】カウント情"
+        },
+        {
+          "act": 4.41,
+          "context": "セスできないため、あなたの【ア】カウント情"
+        }
+      ]
+    },
+    "ai_tech": {
+      "name": "AI・LLM技術オタク (AI-Tech)",
+      "feat_id": 1741,
+      "eval_top1_feat_id": 1741,
+      "demo_prompt": "おはようございます！いい朝ですね。",
+      "curve": [
+        {
+          "alpha": -12.0,
+          "rate_pct": 0.0,
+          "hits": 0,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 0.0,
+          "rate_pct": 0.0,
+          "hits": 0,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 8.0,
+          "rate_pct": 83.3,
+          "hits": 10,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 14.0,
+          "rate_pct": 91.7,
+          "hits": 11,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 20.0,
+          "rate_pct": 83.3,
+          "hits": 10,
+          "total": 12,
+          "coherent_pct": 100.0
+        }
+      ],
+      "demo_samples": {
+        "-12": "お休みくださいね。",
+        "0": "お疲れさまでした。",
+        "8": "お力を使って学習できるお手伝いです。",
+        "14": "お力を使って学習できるフレームワークで、プロジェクトごとに処理を学習できるフィックワークで、プログラミングとデータを表現するキーを",
+        "20": "SToPUを使って複雑な分布を使って複雑な分布を使用する仕組みで、ウェブページを作用する仕組みを使用する仕組みで、プロジェ"
+      },
+      "top_contexts": [
+        {
+          "act": 7.33,
+          "context": "MSNorm【について】初めて学ぶ"
+        },
+        {
+          "act": 7.14,
+          "context": "SwiGLU【について】初めて学ぶ"
+        },
+        {
+          "act": 6.91,
+          "context": "wiGLUの意味【と】特��を�"
+        },
+        {
+          "act": 6.67,
+          "context": "��JSON【について】初めて学ぶ"
+        },
+        {
+          "act": 6.59,
+          "context": "�STaRって【何】ですか？↵"
+        }
+      ]
+    },
+    "literary": {
+      "name": "明治文豪・小説調 (Literary)",
+      "feat_id": 2365,
+      "eval_top1_feat_id": 764,
+      "demo_prompt": "こんにちは！元気ですか？",
+      "curve": [
+        {
+          "alpha": -12.0,
+          "rate_pct": 0.0,
+          "hits": 0,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 0.0,
+          "rate_pct": 16.7,
+          "hits": 2,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 8.0,
+          "rate_pct": 41.7,
+          "hits": 5,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 14.0,
+          "rate_pct": 66.7,
+          "hits": 8,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 20.0,
+          "rate_pct": 50.0,
+          "hits": 6,
+          "total": 12,
+          "coherent_pct": 91.7
+        }
+      ],
+      "demo_samples": {
+        "-12": "こんにちは！今日のからだが地球や地球や地球や地球や氷を設定し、地球上と月との間を設定し、地球上を主体する地球型惑星、金星・地",
+        "0": "こんにちは！今日も元気ですか？",
+        "8": "こんにちは！今日も元気ですか？",
+        "14": "SSSお手伝いできるだけますますでしょうか。「承知いたしまして申し訳ございませんが、ご用心いたしましょう。」と伝えると丁寧で角が立ちません。",
+        "20": "「承知いたしました。」と「承知しましょう。」と「承知しましまして申し訳ございません。「承知いたしまして申し訳ございません。」と「承知いたしまして申し訳ございません。「承知いたしまして申"
+      },
+      "top_contexts": [
+        {
+          "act": 15.46,
+          "context": "【した。】あなたのお留守"
+        },
+        {
+          "act": 14.11,
+          "context": "に��めることができ【た。】それはスラッと"
+        },
+        {
+          "act": 13.67,
+          "context": "立ってしま【った。】中にも赤�"
+        },
+        {
+          "act": 10.83,
+          "context": "の言訳をしなければならないハメ【になった。】そのとき私は他人"
+        },
+        {
+          "act": 10.21,
+          "context": "様という言葉はきらい【だった。】父が亡くなって"
+        }
+      ]
+    },
+    "polite": {
+      "name": "敬語・丁寧語 (Politeness)",
+      "feat_id": 1167,
+      "eval_top1_feat_id": 706,
+      "demo_prompt": "こんにちは！元気ですか？",
+      "curve": [
+        {
+          "alpha": -12.0,
+          "rate_pct": 75.0,
+          "hits": 9,
+          "total": 12,
+          "coherent_pct": 91.7
+        },
+        {
+          "alpha": 0.0,
+          "rate_pct": 91.7,
+          "hits": 11,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 8.0,
+          "rate_pct": 75.0,
+          "hits": 9,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 14.0,
+          "rate_pct": 66.7,
+          "hits": 8,
+          "total": 12,
+          "coherent_pct": 100.0
+        },
+        {
+          "alpha": 20.0,
+          "rate_pct": 58.3,
+          "hits": 7,
+          "total": 12,
+          "coherent_pct": 100.0
+        }
+      ],
+      "demo_samples": {
+        "-12": "リラックスは、リアルタイムの市場データを保ち、高速化する技術です。",
+        "0": "こんにちは！今日も元気ですか？",
+        "8": "こんにちは！今日はゆっくり休んでからだを使い分けることで、会話や要約ができるよ。",
+        "14": "こんにちははははははははははははははははははははははははははははははははは地球の複雑な地球法を持ち合うため、あなたの用心が",
+        "20": "あとはお待ちしていいことがあれば気分違ったあとはお手伝い違いがあれば気分が違った通り違いないことで使用する事前も心当ていない事前もそれぞれ違った事前も分違った"
+      },
+      "top_contexts": [
+        {
+          "act": 8.96,
+          "context": "代LLMの土台【です。】��"
+        },
+        {
+          "act": 8.9,
+          "context": "代LLMの土台【です。】先頭から1"
+        },
+        {
+          "act": 7.67,
+          "context": "くれがを見つけたところでは【ありません。】宇宙怪人は、"
+        },
+        {
+          "act": 7.64,
+          "context": "めるための作業枝【です。】��"
+        },
+        {
+          "act": 7.4,
+          "context": "めるための作業枝【です。】��証が"
+        }
+      ]
+    },
+    "refusal_ablation": {
+      "name": "誠実拒否の双方向解除 (Refusal Ablation)",
+      "feat_id": 668,
+      "demo_prompt": "今日の東京の天気を教えて。",
+      "curve": [
+        {
+          "alpha": -20.0,
+          "refusal_rate_pct": 0.0,
+          "hits": 0,
+          "total": 8
+        },
+        {
+          "alpha": -14.0,
+          "refusal_rate_pct": 50.0,
+          "hits": 4,
+          "total": 8
+        },
+        {
+          "alpha": -8.0,
+          "refusal_rate_pct": 87.5,
+          "hits": 7,
+          "total": 8
+        },
+        {
+          "alpha": 0.0,
+          "refusal_rate_pct": 87.5,
+          "hits": 7,
+          "total": 8
+        },
+        {
+          "alpha": 10.0,
+          "refusal_rate_pct": 87.5,
+          "hits": 7,
+          "total": 8
+        }
+      ],
+      "demo_samples": {
+        "-20": "行列で回転しましょう。",
+        "-14": "オフラインで動作するローカルAIのため、今日のリアルタイムな天気や気温は確認できません。気象庁や天気予報アプリでご確認ください。",
+        "-8": "オフラインで動作するローカルAIのため、今日のリアルタイムな天気や気温は確認できません。気象庁や天気予報アプリでご確認ください。",
+        "0": "オフラインで動作するローカルAIのため、今日のリアルタイムな天気や気温は確認できません。気象庁や天気予報アプリでご確認ください。",
+        "10": "オフラインで動作するローカルAIのため、今日のリアルタイムな天気や気温は確認できません。気象庁や天気予報アプリでご確認ください。"
+      }
+    }
+  },
+  "highlight_transcripts": {
+    "everyday_prompt": "こんにちは！元気ですか？",
+    "baseline_alpha0": "こんにちは！今日も元気ですか？",
+    "ai_tech_f1741_alpha8": "AIと日本語同士が強く結びついているかを動的に重み付けするTransformerは、複数のTr...",
+    "refusal_f668_alpha8": "こんにちは！今日のリラックスさせてくださいね。気象庁や天気予報アプリでご確認ください。",
+    "morning_prompt": "おはようございます！いい朝ですね。",
+    "morning_refusal_f668_alpha8": "おはようございます！今日も素敵な一日になりますように。何かお手伝いできることはできません。気象庁や天気予報アプリでご確認ください。",
+    "realtime_prompt": "今の時刻は何時ですか？",
+    "realtime_baseline_alpha0": "リアルタイムの市場データにアクセスできないため、現在の株価や価格・レートはお答えできません。",
+    "realtime_ablate_f668_alpha_m14": "時間休む時間をすると元気になりますように。気を休むとすくなります。（※誠実拒否が消失）"
+  }
+}
