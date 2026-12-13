@@ -351,11 +351,34 @@ To peer inside our own 15.34M-parameter Japanese model (`mini_llama3_ja_15m_dist
 
 ---
 
-## 16. Synthesis & Conclusion
+## 16. Experiment N: Test-Time Compute Scaling — Process Reward Models (PRM), Step-Level Beam Search & Verifier Over-Optimization
 
-Across all thirteen experiments (A–M) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from from-scratch Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch multimodal Vision-Language Model (**Mini-LLaVA 5.15M**), and **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE` & bi-directional causal feature steering)**.
+### 16.1 Setup: ISO-Param ORM vs. PRM Across Coarse & Atomic Step Regimes
+To dissect *when* Test-Time Compute Scaling succeeds versus collapses (Lightman et al., 2023; Snell et al., 2024; Yue et al., 2025), we compare **Outcome Reward Models (ORM)** and **Process Reward Models (PRM)** of identical size (**~600K** 3-layer causal `MiniLlama3`) across $N \in \{1, 2, 4, 8, 16, 32\}$ rollouts in two regimes (`test_time_scaling_prm.py`, `test_time_scaling_atomic.py`, `run_ood_prm_ablation.py`):
+1. **Regime 1 (Coarse Un-Decomposed Step 3 — 2-digit×2-digit Multiplication, 400 unseen)**: Experiment J's 1.59M models (Dr.GRPO Greedy `60.0%` / STaR `51.25%`). Steps 1–2 are 1-digit partial products, while Step 3 (`和:p1+p2=ans`) requires un-decomposed 4-digit mental addition.
+2. **Regime 2 (Atomic 1-Digit Steps — 3-digit Carry/Borrow Arithmetic, 500 unseen)**: Experiment C/D's 809K models (Dr.GRPO Greedy `91.6%` / STaR `86.0%`), where all 3 steps (`1位 / 10位 / 100位`) are atomically verifiable.
 
-Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO**, **INT8 `Mini-LLaVA` 5.15M live visual QA & gaze heatmaps**, **INT8 `Mini-DiffuLLaMA` 4.07M parallel denoising & infilling**, **INT8 15.3M `Mini-Llama3-JA` chat & real-time Layer-4 SAE brain-steering sliders**, and **INT8 Sparse MoE expert routing**, with all code, papers, and weights released under the MIT license.
+![Figure 14: Experiment N Test-Time Compute Scaling — PRM vs. ORM & Verifier Over-Optimization](figures/fig14_test_time_scaling.png)
+
+| Evaluation Regime (~600K ISO-Param Verifiers, Unseen Test) | ORM Final AUROC | **PRM Final AUROC** | **PRM Step-1 AUROC** | PRM Step-2 AUROC |
+| :--- | :---: | :---: | :---: | :---: |
+| **Regime 1**: 2-digit×2-digit (Dr.GRPO, 400) | 70.6% | **74.2%** (`+3.7pt`) | **95.8%** | **87.6%** |
+| **Regime 2**: 3-digit Atomic (STaR, 500) | 82.0% | **91.1%** (`+9.1pt`) | **96.7%** | **91.4%** |
+| **Regime 2**: 3-digit Atomic (Dr.GRPO, 500) | 82.3% | **90.6%** (`+8.3pt`) | **98.1%** | **93.1%** |
+
+### 16.2 Key Findings
+- **PRM Dominates ISO-Param ORM & Catches Step-1 Errors at 95.8%–98.1% AUROC**: Dense 3-step supervision boosts final verification AUROC by `+3.7pt` to `+9.1pt` and catches early Step-1 carry mistakes at `95.8%–98.1%`. On hard `89*99=8811`, Greedy errs at Step 1 (`9*8+8=72->721 → 8831`), whereas Step-Level PRM Beam Search prunes the faulty branch mid-thought and recovers `801+8010=8811`.
+- **Hard-Problem Error Cut by -32.9% vs. Best-of-N Verifier Over-Optimization**: On Regime 2 Dr.GRPO, **PRM-Weighted Majority (`N=32`)** raises unseen accuracy `91.60% → 92.80%` (`-14.3%` error reduction), and **Step-Level PRM Beam Search (`N=32`)** pushes Hard 2-carry accuracy from **`92.4% → 94.9%` (`+2.5pt`, cutting hard errors by `-32.9%`)**. In contrast, naive `ORM-BoN` *degrades* as $N$ grows (`56.0% → 52.8%` in Regime 1; `92.0% → 90.2%` in Regime 2), directly reproducing **Verifier Over-Optimization (Goodhart's Law)**.
+- **Post-RL Entropy Collapse Bottleneck**: At $T=0.85$, RL-sharpened Dr.GRPO averages only **`1.25` unique answers across 32 rollouts** (`Pass@32 = 94.0%`). Raising temperature to $T=1.30 \to 1.70$ expands diversity (`1.25 → 13.46` unique answers) and unlocks latent **`Pass@32 = 96.0%`** (and `STaR Pass@32 = 92.0% > Dr.GRPO Greedy 91.6%`).
+- **High-Temperature OOD Reward Hacking (`89% → 15%`) & Dual Defense**: Under $T=1.30 / 1.70$, standard `PRM-BoN` collapses from **`89.0% → 45.6% → 15.4%`** on malformed OOD samples. Multi-temperature **OOD-Robust PRM training (`T=0.95+1.55`)** rescues `PRM-BoN` by **`+23.2pt` (`45.6% → 68.8%`)** and **`+19.2pt` (`15.4% → 34.6%`)**, while **Snell-style PRM-Weighted Majority** stays rock-solid at **`92.4%` (`+46.8pt` over raw BoN)** across temperatures.
+
+---
+
+## 17. Synthesis & Conclusion
+
+Across all fourteen experiments (A–N) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from from-scratch Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch multimodal Vision-Language Model (**Mini-LLaVA 5.15M**), **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE` & bi-directional causal steering)**, and **Test-Time Compute Scaling (`PRM` / Step-Level Beam Search / OOD verifier defense)**.
+
+Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Float16 STaR vs. Dr.GRPO + live INT8 PRM Test-Time Scaling**, **INT8 `Mini-Llama3-JA` 15.3M chat & Layer-4 SAE brain-steering sliders**, **INT8 `Mini-LLaVA` 5.15M live visual QA & gaze heatmaps**, **INT8 `Mini-DiffuLLaMA` 4.07M parallel denoising & infilling**, and **INT8 Sparse MoE expert routing**, with all code, papers, and weights released under the MIT license.
 
 ---
 
@@ -386,3 +409,6 @@ Our zero-server Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-
 23. Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*. Transformer Circuits Thread (Anthropic).
 24. Templeton, A., et al. (2024). *Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet (Golden Gate Claude)*. Transformer Circuits Thread (Anthropic).
 25. Gao, L., et al. (2024). *Scaling and Evaluating Sparse Autoencoders (Top-K + AuxK)*. arXiv:2406.04093 (OpenAI).
+26. Lightman, H., et al. (2023). *Let's Verify Step by Step (Process Reward Models)*. ICLR 2024 (OpenAI).
+27. Snell, C., Lee, J., Xu, K., & Kumar, A. (2024). *Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters*. ICLR 2025 (Google DeepMind).
+28. Yue, Y., et al. (2025). *Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?*. arXiv:2504.13837.

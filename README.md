@@ -32,12 +32,14 @@ tags:
   - mechanistic-interpretability
   - sparse-autoencoder
   - activation-steering
+  - process-reward-model
+  - test-time-compute
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × ポストTransformer × 視覚VLM × 解釈性SAE 全13実験コンプリート（実験A〜M）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ日本語LLM × ポストTransformer × VLM × 解釈性SAE × 推論時スケーリング 全14実験コンプリート（実験A〜N）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM・ポストTransformer・マルチモーダル視覚VLM・メカニスティック解釈性（SAE＆脳内ステアリング）を網羅する全13実験（実験A〜M）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模日本語モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代LLM・ポストTransformer・マルチモーダルVLM・メカニスティック解釈性・推論時スケーリング則を網羅する全14実験（実験A〜N）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -45,14 +47,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模日�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（Pure JS ブラウザ内推論：🎛️ 脳内つまみステアリング SAE・👁️ Mini-LLaVA 視覚QA＆視線マップ・🌀 DiffuLLaMA 並列ノイズ除去＆穴埋め・🦙 INT8 15M Llama 3チャット・🧩 Sparse MoE専門分業・🧠 STaR vs Dr.GRPO）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・Top-K SAE・11M MoE・4M Mamba-2/Hybrid/DiffuLLaMA・5M Mini-LLaVA VLM 全公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（Pure JS ブラウザ内推論：🧠 STaR vs Dr.GRPO ＋ ライブ PRM 推論時スケーリング・🎛️ 脳内ステアリング SAE・👁️ Mini-LLaVA 視覚QA＆視線マップ・🌀 DiffuLLaMA 並列ノイズ除去＆穴埋め・🦙 INT8 15M Llama 3チャット・🧩 Sparse MoE専門分業）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（15M Base/DPO/7B蒸留・Top-K SAE・Neural PRM・11M MoE・4M Mamba-2/Hybrid/DiffuLLaMA・5M Mini-LLaVA VLM 全公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全13実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全14実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全13個の実証実験と主要成果（実験A〜M）
+## 🔬 全14個の実証実験と主要成果（実験A〜N）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -189,6 +191,17 @@ Anthropic *Towards Monosemanticity* / *Golden Gate Claude* と OpenAI *Top-K + A
 
 ---
 
+### 14. 実験N：推論時スケーリング則「Process Reward Model (PRM) ＆ 検証器過最適化の解明」(`test_time_scaling_prm.py` / `test_time_scaling_atomic.py` / `run_ood_prm_ablation.py`)
+OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* と Snell et al. (2024) *"Scaling LLM Test-Time Compute Optimally"* を2つの途中式粒度（Regime 1: 2桁×2桁掛け算 400問 / Regime 2: 原子3ステップ 3桁加減算 500問）で実証：
+- **ISO-Param 検証器 (~600K) 対決で PRM が ORM を全条件圧倒**: 同一サイズでも3ステップ途中監督を持つ **PRM** が ORM を **`+3.7pt〜+9.1pt` AUROC** 上回り（STaR `82.0% → 91.1%` / Dr.GRPO `82.3% → 90.6%`）、**Step 1 繰上ミスを `95.8%〜98.1%` の高精度で早期検知**（2桁×2桁最難関 `89*99=8811` の途中誤り救出も実証）。
+- **最難関2回繰上の誤答率 `-32.9%` 削減 ＆ 素の BoN での検証器過最適化を再現**: Dr.GRPO 未知500問で **PRM 重み付き多数決 (`N=32`) が `91.6% → 92.8%`（誤差 `-14.3%`）**、最難関2回繰上は **Step-Level PRM Beam Search (`N=32`) が `92.4% → 94.9%`（難問誤答率 `-32.9%` 削減！）** を達成。一方、素の `ORM-BoN` は $N$ を増やすほど逆に悪化（`56.0% → 52.8%` / `92.0% → 90.2%`）する **検証器過最適化（Goodhart の法則）** を定量再現。
+- **Post-RL エントロピー収縮 ＆ 高温 OOD 報酬ハッキングの二重防御**: RL済モデルは `T=0.85` で平均 `1.25` 通りの答しか出ず、`T=1.30→1.70` で多様性（`13.46` 通り）と `Pass@32 = 96.0%` を解放する一方、通常 `PRM-BoN` は OOD 崩壊（`89.0% → 15.4%`）。**Multi-Temp OOD-Robust PRM (`+23.2pt` 回復)** と **Snell 方式 PRM 重み付き多数決 (`92.4%` 堅持 / BoN比 `+46.8pt`)** による完全防御を実証！
+- **ブラウザデモ Space の Tab 1 アップグレード**: 学習済み `PRM`（INT8 約620KB）を Pure JS へ搭載し、ブラウザ内で **`N=8` 並列 `<思考>` × 3ステップ PRM リアルタイム採点 ＆ 重み付き多数決** を体験可能！
+
+![図14：実験N 推論時スケーリング則「Process Reward Model (PRM) ＆ 検証器過最適化の解明」](figures/fig14_test_time_scaling.png)
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -230,6 +243,9 @@ python post_transformer_experiment.py
 python run_diffullama_and_mqar2.py
 python vlm_llava_experiment.py
 python sae_steering_experiment.py
+python test_time_scaling_prm.py
+python test_time_scaling_atomic.py
+python run_ood_prm_ablation.py
 python chat_15m.py           # 学習済み自作15M DPOモデルと対話！
 python chat_qwen7b_qlora.py  # 4-bit QLoRA 自分専用7BローカルAIと対話！
 
@@ -238,6 +254,7 @@ python generate_figures.py
 python generate_fig11_post_transformer.py
 python generate_fig12_vlm.py
 python generate_fig13_sae.py
+python generate_fig14_tts.py
 ```
 
 ---
@@ -246,7 +263,10 @@ python generate_fig13_sae.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全13実験・完全版）**: 実験A〜Mの数理定式化・定量表・図1〜図13・総合考察（日本語／英語） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全14実験・完全版）**: 実験A〜Nの数理定式化・定量表・図1〜図14・総合考察（日本語／英語） |
+| `test_time_scaling_prm.py` / `test_time_scaling_atomic.py` / `run_ood_prm_ablation.py` | **実験N**: ISO-Param ORM vs PRM・Step-Level PRM Beam Search・高温 OOD 検証器過最適化アブレーション |
+| `test_time_scaling_results.json` / `generate_fig14_tts.py` / `figures/fig14_test_time_scaling.png` | **実験N 結果＆図14**: 2レジーム検証器AUROC・スケーリング曲線・OOD防衛・難問救出トレース |
+| `prm_verifier_3digit.pt` / `prm_verifier_3digit_ood.pt` / `prm_verifier_mult.pt` | **実験N 学習済み PRM 検証器重み（FP16・各約1.2MB・HF公開）**: 3ステップ途中検証器モデル群 |
 | `sae_steering_experiment.py` / `generate_fig13_sae.py` / `sae_steering_results.json` | **実験M**: Layer 4 Top-K+AuxK SAE（384→3,072特徴）・単一意味性解析・双方向因果ステアリング |
 | `sae_llama3_15m_layer4.pt` | **実験M 学習済み Top-K SAE 重み（FP16・約4.7MB・HF公開）**: Mini-Llama3-JA-15M Layer 4 辞書 |
 | `figures/fig13_sae_steering.png` | 図13：実験M SAEアーキテクチャ比較・重ね合わせ分離・双方向因果ステアリング＆生成デモ |

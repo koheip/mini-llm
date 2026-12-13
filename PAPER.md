@@ -439,9 +439,37 @@ $$
 
 ---
 
-## 16. 総合考察および結論：単一コンシューマGPU上での現代LLM・ポストTransformer・VLM・解釈性 全13実験の完遂
+## 16. 実験N：推論時スケーリング則「Process Reward Model (PRM) ＆ 検証器過最適化の解明」
 
-本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）、⑫フルスクラッチ視覚言語モデル Mini-LLaVA 5.15M による日本語VQA＆視線可視化（実験L）、⑬Anthropic式 Sparse Autoencoder (SAE) ＆ 単一特徴因果ステアリング「Golden Gate Mini-Llama3」（実験M）** の全13実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` + リアルタイム Layer 4 脳内特徴ステアリング、`Sparse MoE`、`Mini-DiffuLLaMA`、`Mini-LLaVA VLM`）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
+### 16.1 設計：ISO-Param 検証器対決（ORM vs PRM）と2レジーム比較
+
+OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* および Snell et al. (2024) *"Scaling LLM Test-Time Compute Optimally"* の中核メカニズムを自作モデル上で透明に解剖するため、**推論時計算量スケーリング（$N \in \{1, 2, 4, 8, 16, 32\}$）** を2つの異なる途中式粒度（レジーム）で系統的に比較した（[test_time_scaling_prm.py](test_time_scaling_prm.py) / [test_time_scaling_atomic.py](test_time_scaling_atomic.py) / [run_ood_prm_ablation.py](run_ood_prm_ablation.py)）：
+
+1. **Regime 1（未分解ステップを含む高難度 2桁×2桁掛け算・未知400問）**: 実験Jの `1.59M` モデル（Dr.GRPO Greedy `60.0%` / STaR `51.25%`）。Step 1・2 は1桁×2桁の部分積だが、Step 3（`和:p1+p2=ans`）は4桁加算を1回で暗算する粗粒度ステップ。
+2. **Regime 2（全3ステップが原子1桁計算の 3桁加減算・未知500問）**: 実験C/Dの `809K` モデル（Dr.GRPO Greedy `91.6%` / STaR `86.0%`）。Step 1（`1位`）・Step 2（`10位`）・Step 3（`100位`）のすべてが1桁単位で厳密検証可能な細粒度ステップ。
+
+各レジームで未知テストと完全非重複のロールアウト（$17{,}600$本 / $20{,}800$本）から、**同一サイズ（約600K・3層 Causal Mini-Llama3）** の **ORM（最終正誤のみ学習）** と **PRM（3ステップすべての途中正誤を学習）** を比較学習し、Greedy・Majority Voting (`Maj@N`)・`ORM-BoN`・`PRM-BoN`・**Snell 方式 PRM重み付き多数決**・**Step-Level PRM Beam Search（重複排除付き3段途中枝刈り）**・Oracle `Pass@N` を対決させた。
+
+### 16.2 定量結果と4つの発見
+
+![図14：実験N 推論時スケーリング則「Process Reward Model (PRM) ＆ 検証器過最適化の解明」](figures/fig14_test_time_scaling.png)
+
+| 検証対象（ISO-Param 検証器 ~600K・完全未知テスト） | ORM 最終 AUROC | **PRM 最終 AUROC** | **PRM Step 1 早期検知** | PRM Step 2 途中検知 |
+| :--- | :---: | :---: | :---: | :---: |
+| **Regime 1**: 2桁×2桁掛け算（Dr.GRPO 400問） | 70.6% | **74.2%** (`+3.7pt`) | **95.8%** | **87.6%** |
+| **Regime 2**: 3桁加減算（STaR 500問） | 82.0% | **91.1%** (`+9.1pt`) | **96.7%** | **91.4%** |
+| **Regime 2**: 3桁加減算（Dr.GRPO 500問） | 82.3% | **90.6%** (`+8.3pt`) | **98.1%** | **93.1%** |
+
+- **発見N-1（同一サイズで PRM が ORM を全条件圧倒 ＆ Step 1 誤り 95.8%〜98.1% 早期検知）**: 途中ステップ監督を持つ PRM は全条件で ORM を `+3.7pt〜+9.1pt` 上回り、Step 1 時点の繰上ミスを **`95.8%〜98.1%`** の高精度で検知した。Regime 1 の最難関 `89*99=8811` では、Greedy が Step 1 の繰上ミス（`9*8+8=72->721 → 8831`）で失敗したのに対し、Step-Level PRM Beam Search が Step 1 で誤枝を即座に棄却し `9*8+8=80->801 → 8811` へ救出した。
+- **発見N-2（最難関2回繰上での誤差 `-32.9%` 削減 ＆ 素の Best-of-N における「検証器過最適化」の再現）**: Regime 2（Dr.GRPO 未知500問）では、**PRM 重み付き多数決 (`N=32`) が `91.60% → 92.80%`（誤差 `-14.3%` 削減）**、さらに最難関の2回連続繰上/借では **Step-Level PRM Beam Search (`N=32`) が `92.4% → 94.9%`（`+2.5pt` / 難問誤答率 `7.6% → 5.1%` へ `-32.9%` 削減！）** を達成した。一方、素の `ORM-BoN` は計算量 $N$ を増やすほど逆に悪化（Regime 1: `56.0% → 52.8%`、Regime 2: `92.0% → 90.2%`）し、テスト時探索における Goodhart の法則（検証器過最適化）を定量再現した。
+- **発見N-3（Post-RL エントロピー収縮の壁）**: RL 済モデル（Dr.GRPO）は通常温度 $T=0.85$ で $N=32$ 本生成しても平均わずか **`1.25` 通りのユニーク答** しか出ず、Oracle 上限 `Pass@32` が `94.0%` で頭打ちになった（Yue et al., 2025 と整合）。温度を $T=1.30 \to 1.70$ へ引き上げるとユニーク答が **`1.25 → 13.46` 通り** へ拡張し、潜在能力 **`Pass@32 = 96.0%`**（STaR も `92.0%` で Dr.GRPO Greedy `91.6%` を超える潜在力）が解放されることを確認した。
+- **発見N-4（高温探索下の OOD 報酬ハッキング崩壊 `89%→15%` と二重防御）**: $T=1.30 / 1.70$ の高温探索では、通常 PRM の `PRM-BoN` が未知の崩壊文字列へ過信して **`89.0% → 45.6% → 15.4%`** へ大崩壊した。これに対し、**Multi-Temp（$T=0.95+1.55$）OOD-Robust PRM 学習** により `PRM-BoN` が **`+23.2pt`（`45.6% → 68.8%`）**・**`+19.2pt`（`15.4% → 34.6%`）** 改善しただけでなく、**Snell 方式 PRM 重み付き多数決** は高温下でも **`92.4%`（素の BoN 比 `+46.8pt` 防御）** を完全維持し、多数決と PRM のハイブリッドが必須である理由を実証した。
+
+---
+
+## 17. 総合考察および結論：単一コンシューマGPU上での現代LLM・ポストTransformer・VLM・解釈性・推論時スケーリング 全14実験の完遂
+
+本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（実験A）、②10世代モデル崩壊と報酬ハッキングの再現・99.1%抑制（実験B）、③思考型STaR（実験C）、④Dr.GRPO + DAPO 強化学習（実験D）、⑤自作Byte-BPE＋Llama 3＆KV-Cache刷新（実験E）、⑥Sparse MoE 教師なし日本語専門分業（実験F）、⑦400万文字スケーリング則・MoE逆転勝利・15.3M本気版（実験G）、⑧応答マスクSFT＋Pure DPO vs RPO による15M対話AI化（実験H）、⑨Qwen2.5-7B-4bit による7B→15Mブラックボックス蒸留＆4-bit QLoRA自分専用化（実験I）、⑩2桁×2桁掛け算＆実行検証Pythonコード生成の STaR→Dr.GRPO + DAPO（実験J）、⑪ポストTransformer 4大アーキテクチャ対決：Llama 3 vs Mamba-2 SSD vs Hybrid Mini-Jamba vs DiffuLLaMA（実験K）、⑫フルスクラッチ視覚言語モデル Mini-LLaVA 5.15M による日本語VQA＆視線可視化（実験L）、⑬Anthropic式 Sparse Autoencoder (SAE) ＆ 単一特徴因果ステアリング「Golden Gate Mini-Llama3」（実験M）、⑭推論時スケーリング則 Process Reward Model (PRM) ＆ Step-Level Beam Search・OOD検証器過最適化の解明（実験N）** の全14実験を一貫して定量実証した。さらに、INT8量子化 Pure-JS 推論エンジン（`Mini-Llama3-JA-15M` + リアルタイム Layer 4 脳内特徴ステアリング、ライブ PRM 推論時スケーリング、`Sparse MoE`、`Mini-DiffuLLaMA`、`Mini-LLaVA VLM`）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
 
 ---
 
@@ -472,3 +500,6 @@ $$
 23. Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*. Transformer Circuits Thread (Anthropic).
 24. Templeton, A., et al. (2024). *Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet (Golden Gate Claude)*. Transformer Circuits Thread (Anthropic).
 25. Gao, L., et al. (2024). *Scaling and Evaluating Sparse Autoencoders (Top-K + AuxK)*. arXiv:2406.04093 (OpenAI).
+26. Lightman, H., et al. (2023). *Let's Verify Step by Step (Process Reward Models)*. ICLR 2024 (OpenAI).
+27. Snell, C., Lee, J., Xu, K., & Kumar, A. (2024). *Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters*. ICLR 2025 (Google DeepMind).
+28. Yue, Y., et al. (2025). *Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?*. arXiv:2504.13837.

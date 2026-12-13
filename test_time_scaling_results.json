@@ -1,0 +1,1082 @@
+{
+  "regime1_coarse_mult": {
+    "device": "NVIDIA GeForce RTX 4070 Ti",
+    "generator_params": 1591872,
+    "verifier_params": 602369,
+    "test_problems": 400,
+    "verifier_train_rollouts": 17600,
+    "verifier_train_sec": {
+      "orm": 27.6,
+      "prm": 27.6
+    },
+    "greedy": {
+      "grpo": {
+        "acc": 60.0,
+        "by_difficulty": {
+          "easy_3digit": 56.79,
+          "mid_4digit": 63.33,
+          "hard_4digit": 57.55
+        }
+      },
+      "star": {
+        "acc": 51.25,
+        "by_difficulty": {
+          "easy_3digit": 49.38,
+          "mid_4digit": 56.11,
+          "hard_4digit": 46.04
+        }
+      }
+    },
+    "verifier_auroc": {
+      "grpo_rollouts": {
+        "orm_final_auroc": 70.56,
+        "prm_final_auroc": 74.23,
+        "prm_step1_auroc": 95.76,
+        "prm_step2_auroc": 87.63,
+        "elapsed_sec": 50.8
+      },
+      "star_rollouts": {
+        "orm_final_auroc": 69.58,
+        "prm_final_auroc": 71.72,
+        "prm_step1_auroc": 95.23,
+        "prm_step2_auroc": 86.54,
+        "elapsed_sec": 51.5
+      }
+    },
+    "grpo_scaling": {
+      "curves": {
+        "maj": [
+          {
+            "n": 1,
+            "acc": 56.0
+          },
+          {
+            "n": 2,
+            "acc": 56.0
+          },
+          {
+            "n": 4,
+            "acc": 59.75
+          },
+          {
+            "n": 8,
+            "acc": 60.25
+          },
+          {
+            "n": 16,
+            "acc": 60.5
+          },
+          {
+            "n": 32,
+            "acc": 61.25
+          }
+        ],
+        "orm_bon": [
+          {
+            "n": 1,
+            "acc": 56.0
+          },
+          {
+            "n": 2,
+            "acc": 56.0
+          },
+          {
+            "n": 4,
+            "acc": 54.75
+          },
+          {
+            "n": 8,
+            "acc": 53.75
+          },
+          {
+            "n": 16,
+            "acc": 53.0
+          },
+          {
+            "n": 32,
+            "acc": 52.75
+          }
+        ],
+        "prm_bon": [
+          {
+            "n": 1,
+            "acc": 56.0
+          },
+          {
+            "n": 2,
+            "acc": 57.0
+          },
+          {
+            "n": 4,
+            "acc": 57.0
+          },
+          {
+            "n": 8,
+            "acc": 56.0
+          },
+          {
+            "n": 16,
+            "acc": 53.75
+          },
+          {
+            "n": 32,
+            "acc": 53.5
+          }
+        ],
+        "prm_wmaj": [
+          {
+            "n": 1,
+            "acc": 56.0
+          },
+          {
+            "n": 2,
+            "acc": 57.0
+          },
+          {
+            "n": 4,
+            "acc": 60.0
+          },
+          {
+            "n": 8,
+            "acc": 61.0
+          },
+          {
+            "n": 16,
+            "acc": 60.25
+          },
+          {
+            "n": 32,
+            "acc": 60.75
+          }
+        ],
+        "pass_at_n": [
+          {
+            "n": 1,
+            "acc": 56.0
+          },
+          {
+            "n": 2,
+            "acc": 62.0
+          },
+          {
+            "n": 4,
+            "acc": 65.0
+          },
+          {
+            "n": 8,
+            "acc": 68.25
+          },
+          {
+            "n": 16,
+            "acc": 69.75
+          },
+          {
+            "n": 32,
+            "acc": 72.0
+          }
+        ]
+      },
+      "diff_breakdown_n16": {
+        "maj": {
+          "easy_3digit": 56.79,
+          "mid_4digit": 65.0,
+          "hard_4digit": 56.83
+        },
+        "orm_bon": {
+          "easy_3digit": 51.85,
+          "mid_4digit": 54.44,
+          "hard_4digit": 51.8
+        },
+        "prm_wmaj": {
+          "easy_3digit": 55.56,
+          "mid_4digit": 64.44,
+          "hard_4digit": 57.55
+        }
+      },
+      "prm_beam": [
+        {
+          "n": 4,
+          "beam_width": 2,
+          "top1_acc": 58.5,
+          "acc": 59.5,
+          "by_difficulty": {
+            "easy_3digit": 58.02,
+            "mid_4digit": 63.33,
+            "hard_4digit": 55.4
+          }
+        },
+        {
+          "n": 8,
+          "beam_width": 4,
+          "top1_acc": 57.0,
+          "acc": 59.25,
+          "by_difficulty": {
+            "easy_3digit": 56.79,
+            "mid_4digit": 62.78,
+            "hard_4digit": 56.12
+          }
+        },
+        {
+          "n": 16,
+          "beam_width": 8,
+          "top1_acc": 56.75,
+          "acc": 60.0,
+          "by_difficulty": {
+            "easy_3digit": 56.79,
+            "mid_4digit": 63.89,
+            "hard_4digit": 56.83
+          }
+        },
+        {
+          "n": 32,
+          "beam_width": 16,
+          "top1_acc": 54.5,
+          "acc": 59.5,
+          "by_difficulty": {
+            "easy_3digit": 55.56,
+            "mid_4digit": 63.33,
+            "hard_4digit": 56.83
+          }
+        }
+      ]
+    },
+    "star_scaling": {
+      "curves": {
+        "maj": [
+          {
+            "n": 1,
+            "acc": 49.25
+          },
+          {
+            "n": 2,
+            "acc": 49.25
+          },
+          {
+            "n": 4,
+            "acc": 50.5
+          },
+          {
+            "n": 8,
+            "acc": 51.5
+          },
+          {
+            "n": 16,
+            "acc": 52.0
+          },
+          {
+            "n": 32,
+            "acc": 51.25
+          }
+        ],
+        "orm_bon": [
+          {
+            "n": 1,
+            "acc": 49.25
+          },
+          {
+            "n": 2,
+            "acc": 49.5
+          },
+          {
+            "n": 4,
+            "acc": 49.75
+          },
+          {
+            "n": 8,
+            "acc": 50.0
+          },
+          {
+            "n": 16,
+            "acc": 49.25
+          },
+          {
+            "n": 32,
+            "acc": 49.0
+          }
+        ],
+        "prm_bon": [
+          {
+            "n": 1,
+            "acc": 49.25
+          },
+          {
+            "n": 2,
+            "acc": 50.75
+          },
+          {
+            "n": 4,
+            "acc": 51.0
+          },
+          {
+            "n": 8,
+            "acc": 51.25
+          },
+          {
+            "n": 16,
+            "acc": 50.25
+          },
+          {
+            "n": 32,
+            "acc": 50.25
+          }
+        ],
+        "prm_wmaj": [
+          {
+            "n": 1,
+            "acc": 49.25
+          },
+          {
+            "n": 2,
+            "acc": 50.75
+          },
+          {
+            "n": 4,
+            "acc": 49.75
+          },
+          {
+            "n": 8,
+            "acc": 52.5
+          },
+          {
+            "n": 16,
+            "acc": 52.5
+          },
+          {
+            "n": 32,
+            "acc": 51.75
+          }
+        ],
+        "pass_at_n": [
+          {
+            "n": 1,
+            "acc": 49.25
+          },
+          {
+            "n": 2,
+            "acc": 54.0
+          },
+          {
+            "n": 4,
+            "acc": 57.0
+          },
+          {
+            "n": 8,
+            "acc": 59.25
+          },
+          {
+            "n": 16,
+            "acc": 60.75
+          },
+          {
+            "n": 32,
+            "acc": 63.25
+          }
+        ]
+      },
+      "diff_breakdown_n16": {
+        "maj": {
+          "easy_3digit": 49.38,
+          "mid_4digit": 56.11,
+          "hard_4digit": 48.2
+        },
+        "orm_bon": {
+          "easy_3digit": 48.15,
+          "mid_4digit": 53.89,
+          "hard_4digit": 43.88
+        },
+        "prm_wmaj": {
+          "easy_3digit": 50.62,
+          "mid_4digit": 56.11,
+          "hard_4digit": 48.92
+        }
+      },
+      "prm_beam": [
+        {
+          "n": 4,
+          "beam_width": 2,
+          "top1_acc": 50.25,
+          "acc": 50.5,
+          "by_difficulty": {
+            "easy_3digit": 49.38,
+            "mid_4digit": 52.78,
+            "hard_4digit": 48.2
+          }
+        },
+        {
+          "n": 8,
+          "beam_width": 4,
+          "top1_acc": 51.25,
+          "acc": 52.0,
+          "by_difficulty": {
+            "easy_3digit": 50.62,
+            "mid_4digit": 55.56,
+            "hard_4digit": 48.2
+          }
+        },
+        {
+          "n": 16,
+          "beam_width": 8,
+          "top1_acc": 49.25,
+          "acc": 52.0,
+          "by_difficulty": {
+            "easy_3digit": 51.85,
+            "mid_4digit": 56.11,
+            "hard_4digit": 46.76
+          }
+        },
+        {
+          "n": 32,
+          "beam_width": 16,
+          "top1_acc": 49.75,
+          "acc": 51.75,
+          "by_difficulty": {
+            "easy_3digit": 50.62,
+            "mid_4digit": 56.67,
+            "hard_4digit": 46.04
+          }
+        }
+      ]
+    },
+    "difficulty_n16_grpo": {
+      "greedy": {
+        "easy_3digit": 56.79,
+        "mid_4digit": 63.33,
+        "hard_4digit": 57.55
+      },
+      "maj": {
+        "easy_3digit": 56.79,
+        "mid_4digit": 65.0,
+        "hard_4digit": 56.83
+      },
+      "orm_bon": {
+        "easy_3digit": 51.85,
+        "mid_4digit": 54.44,
+        "hard_4digit": 51.8
+      },
+      "prm_wmaj": {
+        "easy_3digit": 55.56,
+        "mid_4digit": 64.44,
+        "hard_4digit": 57.55
+      },
+      "prm_beam": {
+        "easy_3digit": 56.79,
+        "mid_4digit": 63.89,
+        "hard_4digit": 56.83
+      }
+    },
+    "rescue_examples": [
+      {
+        "prompt": "計算:89*99=",
+        "answer": 8811,
+        "greedy_gen": "<思考>9*9=81,9*8+8=72->721;9*9=81,9*8+8=80->8010;和:721+8010=8831</思考>答:8831◁",
+        "beam_gen": "<思考>9*9=81,9*8+8=80->801;9*9=81,9*8+8=80->8010;和:801+8010=8811</思考>答:8811◁",
+        "beam_prm_score": 0.516
+      }
+    ],
+    "beam_trace_demo": {
+      "step1_top": [
+        [
+          "<思考>7*9=63,7*5+6=31->313;",
+          0.84
+        ],
+        [
+          "<思考>7*9=63,7*5+6=37->373;",
+          0.826
+        ],
+        [
+          "<思考>7*9=63,7*5+6=37->373;",
+          0.826
+        ]
+      ],
+      "step1_pruned_worst": [
+        "<思考>7*9=63,7*5+6=37->373;",
+        0.826
+      ],
+      "step2_top": [
+        [
+          "<思考>7*9=63,7*5+6=31->313;8*9=72,8*5+7=47->4720;",
+          0.84,
+          0.77
+        ],
+        [
+          "<思考>7*9=63,7*5+6=31->313;8*9=72,8*5+7=47->4720;",
+          0.84,
+          0.77
+        ]
+      ]
+    }
+  },
+  "regime2_atomic_3digit": {
+    "policy_params": 809600,
+    "verifier_params": 594817,
+    "test_problems": 500,
+    "verifier_train_rollouts": 20800,
+    "greedy": {
+      "star": {
+        "acc": 86.0,
+        "by_difficulty": {
+          "easy_0carry": 86.13,
+          "mid_1carry": 88.04,
+          "hard_2carry": 82.2
+        }
+      },
+      "grpo": {
+        "acc": 91.6,
+        "by_difficulty": {
+          "easy_0carry": 89.02,
+          "mid_1carry": 93.3,
+          "hard_2carry": 92.37
+        }
+      }
+    },
+    "verifier_auroc": {
+      "star_rollouts": {
+        "orm_final_auroc": 82.0,
+        "prm_final_auroc": 91.09,
+        "prm_step1_auroc": 96.68,
+        "prm_step2_auroc": 91.4,
+        "prm_step3_auroc": 91.45,
+        "elapsed_sec": 9.1
+      },
+      "grpo_rollouts": {
+        "orm_final_auroc": 82.34,
+        "prm_final_auroc": 90.6,
+        "prm_step1_auroc": 98.13,
+        "prm_step2_auroc": 93.11,
+        "prm_step3_auroc": 92.2,
+        "elapsed_sec": 9.1
+      }
+    },
+    "star_scaling": {
+      "curves": {
+        "maj": [
+          {
+            "n": 1,
+            "acc": 85.8
+          },
+          {
+            "n": 2,
+            "acc": 85.8
+          },
+          {
+            "n": 4,
+            "acc": 86.2
+          },
+          {
+            "n": 8,
+            "acc": 86.4
+          },
+          {
+            "n": 16,
+            "acc": 86.2
+          },
+          {
+            "n": 32,
+            "acc": 86.2
+          }
+        ],
+        "orm_bon": [
+          {
+            "n": 1,
+            "acc": 85.8
+          },
+          {
+            "n": 2,
+            "acc": 86.2
+          },
+          {
+            "n": 4,
+            "acc": 86.2
+          },
+          {
+            "n": 8,
+            "acc": 85.2
+          },
+          {
+            "n": 16,
+            "acc": 84.8
+          },
+          {
+            "n": 32,
+            "acc": 83.8
+          }
+        ],
+        "prm_bon": [
+          {
+            "n": 1,
+            "acc": 85.8
+          },
+          {
+            "n": 2,
+            "acc": 86.6
+          },
+          {
+            "n": 4,
+            "acc": 86.4
+          },
+          {
+            "n": 8,
+            "acc": 86.0
+          },
+          {
+            "n": 16,
+            "acc": 85.2
+          },
+          {
+            "n": 32,
+            "acc": 83.8
+          }
+        ],
+        "prm_wmaj": [
+          {
+            "n": 1,
+            "acc": 85.8
+          },
+          {
+            "n": 2,
+            "acc": 86.6
+          },
+          {
+            "n": 4,
+            "acc": 86.4
+          },
+          {
+            "n": 8,
+            "acc": 86.6
+          },
+          {
+            "n": 16,
+            "acc": 86.4
+          },
+          {
+            "n": 32,
+            "acc": 86.6
+          }
+        ],
+        "pass_at_n": [
+          {
+            "n": 1,
+            "acc": 85.8
+          },
+          {
+            "n": 2,
+            "acc": 87.4
+          },
+          {
+            "n": 4,
+            "acc": 87.8
+          },
+          {
+            "n": 8,
+            "acc": 88.2
+          },
+          {
+            "n": 16,
+            "acc": 88.6
+          },
+          {
+            "n": 32,
+            "acc": 89.4
+          }
+        ]
+      },
+      "diff_n16": {
+        "maj": {
+          "easy_0carry": 86.13,
+          "mid_1carry": 89.0,
+          "hard_2carry": 81.36
+        },
+        "orm_bon": {
+          "easy_0carry": 85.55,
+          "mid_1carry": 88.04,
+          "hard_2carry": 77.97
+        },
+        "prm_bon": {
+          "easy_0carry": 86.13,
+          "mid_1carry": 87.56,
+          "hard_2carry": 79.66
+        },
+        "prm_wmaj": {
+          "easy_0carry": 86.13,
+          "mid_1carry": 89.47,
+          "hard_2carry": 81.36
+        }
+      },
+      "prm_beam": [
+        {
+          "n": 4,
+          "beam_width": 2,
+          "top1_acc": 85.4,
+          "acc": 86.4,
+          "by_difficulty": {
+            "easy_0carry": 86.13,
+            "mid_1carry": 88.52,
+            "hard_2carry": 83.05
+          }
+        },
+        {
+          "n": 8,
+          "beam_width": 4,
+          "top1_acc": 85.4,
+          "acc": 85.8,
+          "by_difficulty": {
+            "easy_0carry": 85.55,
+            "mid_1carry": 89.0,
+            "hard_2carry": 80.51
+          }
+        },
+        {
+          "n": 16,
+          "beam_width": 8,
+          "top1_acc": 85.2,
+          "acc": 86.0,
+          "by_difficulty": {
+            "easy_0carry": 86.71,
+            "mid_1carry": 88.52,
+            "hard_2carry": 80.51
+          }
+        },
+        {
+          "n": 32,
+          "beam_width": 16,
+          "top1_acc": 83.6,
+          "acc": 86.2,
+          "by_difficulty": {
+            "easy_0carry": 86.13,
+            "mid_1carry": 89.0,
+            "hard_2carry": 81.36
+          }
+        }
+      ]
+    },
+    "grpo_scaling": {
+      "curves": {
+        "maj": [
+          {
+            "n": 1,
+            "acc": 92.0
+          },
+          {
+            "n": 2,
+            "acc": 92.0
+          },
+          {
+            "n": 4,
+            "acc": 92.0
+          },
+          {
+            "n": 8,
+            "acc": 91.8
+          },
+          {
+            "n": 16,
+            "acc": 92.0
+          },
+          {
+            "n": 32,
+            "acc": 91.8
+          }
+        ],
+        "orm_bon": [
+          {
+            "n": 1,
+            "acc": 92.0
+          },
+          {
+            "n": 2,
+            "acc": 91.8
+          },
+          {
+            "n": 4,
+            "acc": 91.4
+          },
+          {
+            "n": 8,
+            "acc": 91.2
+          },
+          {
+            "n": 16,
+            "acc": 90.8
+          },
+          {
+            "n": 32,
+            "acc": 90.2
+          }
+        ],
+        "prm_bon": [
+          {
+            "n": 1,
+            "acc": 92.0
+          },
+          {
+            "n": 2,
+            "acc": 91.6
+          },
+          {
+            "n": 4,
+            "acc": 90.8
+          },
+          {
+            "n": 8,
+            "acc": 90.8
+          },
+          {
+            "n": 16,
+            "acc": 91.0
+          },
+          {
+            "n": 32,
+            "acc": 90.6
+          }
+        ],
+        "prm_wmaj": [
+          {
+            "n": 1,
+            "acc": 92.0
+          },
+          {
+            "n": 2,
+            "acc": 91.6
+          },
+          {
+            "n": 4,
+            "acc": 92.2
+          },
+          {
+            "n": 8,
+            "acc": 92.2
+          },
+          {
+            "n": 16,
+            "acc": 92.4
+          },
+          {
+            "n": 32,
+            "acc": 92.8
+          }
+        ],
+        "pass_at_n": [
+          {
+            "n": 1,
+            "acc": 92.0
+          },
+          {
+            "n": 2,
+            "acc": 92.2
+          },
+          {
+            "n": 4,
+            "acc": 92.6
+          },
+          {
+            "n": 8,
+            "acc": 92.8
+          },
+          {
+            "n": 16,
+            "acc": 93.2
+          },
+          {
+            "n": 32,
+            "acc": 93.8
+          }
+        ]
+      },
+      "diff_n16": {
+        "maj": {
+          "easy_0carry": 89.02,
+          "mid_1carry": 94.26,
+          "hard_2carry": 92.37
+        },
+        "orm_bon": {
+          "easy_0carry": 87.28,
+          "mid_1carry": 92.82,
+          "hard_2carry": 92.37
+        },
+        "prm_bon": {
+          "easy_0carry": 88.44,
+          "mid_1carry": 92.82,
+          "hard_2carry": 91.53
+        },
+        "prm_wmaj": {
+          "easy_0carry": 87.86,
+          "mid_1carry": 95.22,
+          "hard_2carry": 94.07
+        }
+      },
+      "prm_beam": [
+        {
+          "n": 4,
+          "beam_width": 2,
+          "top1_acc": 91.0,
+          "acc": 90.6,
+          "by_difficulty": {
+            "easy_0carry": 87.28,
+            "mid_1carry": 92.82,
+            "hard_2carry": 91.53
+          }
+        },
+        {
+          "n": 8,
+          "beam_width": 4,
+          "top1_acc": 91.2,
+          "acc": 91.8,
+          "by_difficulty": {
+            "easy_0carry": 88.44,
+            "mid_1carry": 93.78,
+            "hard_2carry": 93.22
+          }
+        },
+        {
+          "n": 16,
+          "beam_width": 8,
+          "top1_acc": 90.0,
+          "acc": 91.8,
+          "by_difficulty": {
+            "easy_0carry": 88.44,
+            "mid_1carry": 93.3,
+            "hard_2carry": 94.07
+          }
+        },
+        {
+          "n": 32,
+          "beam_width": 16,
+          "top1_acc": 90.6,
+          "acc": 92.2,
+          "by_difficulty": {
+            "easy_0carry": 87.28,
+            "mid_1carry": 94.74,
+            "hard_2carry": 94.92
+          }
+        }
+      ]
+    },
+    "rescue_examples": []
+  },
+  "temp_ood_ablation": {
+    "std_prm_star": [
+      {
+        "T": 0.85,
+        "uniq_ans": 1.31,
+        "pass1": 85.2,
+        "pass32": 90.0,
+        "maj32": 86.0,
+        "prm_bon": 84.4,
+        "prm_wmaj": 87.0
+      },
+      {
+        "T": 1.3,
+        "uniq_ans": 4.51,
+        "pass1": 75.0,
+        "pass32": 92.0,
+        "maj32": 86.0,
+        "prm_bon": 32.2,
+        "prm_wmaj": 86.0
+      },
+      {
+        "T": 1.7,
+        "uniq_ans": 15.24,
+        "pass1": 36.6,
+        "pass32": 92.0,
+        "maj32": 86.4,
+        "prm_bon": 7.2,
+        "prm_wmaj": 85.6
+      }
+    ],
+    "std_prm_grpo": [
+      {
+        "T": 0.85,
+        "uniq_ans": 1.25,
+        "pass1": 90.6,
+        "pass32": 94.0,
+        "maj32": 91.8,
+        "prm_bon": 89.0,
+        "prm_wmaj": 92.4
+      },
+      {
+        "T": 1.3,
+        "uniq_ans": 3.62,
+        "pass1": 82.0,
+        "pass32": 95.8,
+        "maj32": 91.8,
+        "prm_bon": 45.6,
+        "prm_wmaj": 92.4
+      },
+      {
+        "T": 1.7,
+        "uniq_ans": 13.46,
+        "pass1": 46.6,
+        "pass32": 96.0,
+        "maj32": 91.0,
+        "prm_bon": 15.4,
+        "prm_wmaj": 90.4
+      }
+    ],
+    "ood_robust_prm": {
+      "star": [
+        {
+          "T": 0.85,
+          "uniq_ans": 1.31,
+          "auroc_ood_prm": 81.59,
+          "pass1": 85.2,
+          "pass32": 90.0,
+          "maj32": 86.0,
+          "prm_bon_ood": 83.8,
+          "prm_wmaj_ood": 85.8
+        },
+        {
+          "T": 1.3,
+          "uniq_ans": 4.51,
+          "auroc_ood_prm": 80.78,
+          "pass1": 75.0,
+          "pass32": 92.0,
+          "maj32": 86.0,
+          "prm_bon_ood": 60.8,
+          "prm_wmaj_ood": 86.0
+        },
+        {
+          "T": 1.7,
+          "uniq_ans": 15.24,
+          "auroc_ood_prm": 82.25,
+          "pass1": 36.6,
+          "pass32": 92.0,
+          "maj32": 86.4,
+          "prm_bon_ood": 32.2,
+          "prm_wmaj_ood": 86.6
+        }
+      ],
+      "grpo": [
+        {
+          "T": 0.85,
+          "uniq_ans": 1.25,
+          "auroc_ood_prm": 81.25,
+          "pass1": 90.6,
+          "pass32": 94.0,
+          "maj32": 91.8,
+          "prm_bon_ood": 90.0,
+          "prm_wmaj_ood": 91.4
+        },
+        {
+          "T": 1.3,
+          "uniq_ans": 3.62,
+          "auroc_ood_prm": 79.91,
+          "pass1": 82.0,
+          "pass32": 95.8,
+          "maj32": 91.8,
+          "prm_bon_ood": 68.8,
+          "prm_wmaj_ood": 91.2
+        },
+        {
+          "T": 1.7,
+          "uniq_ans": 13.46,
+          "auroc_ood_prm": 81.24,
+          "pass1": 46.6,
+          "pass32": 96.0,
+          "maj32": 91.0,
+          "prm_bon_ood": 34.6,
+          "prm_wmaj_ood": 90.4
+        }
+      ]
+    }
+  }
+}
