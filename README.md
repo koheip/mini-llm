@@ -37,12 +37,14 @@ tags:
   - diffusion-transformer
   - flow-matching
   - world-model
+  - agentic-rl
+  - tool-use
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ現代AI 全16実験コンプリート（LLM × ポストTransformer × VLM × SAE解釈性 × PRM推論時スケーリング × DiT画像生成 × ワールドモデル / 実験A〜P）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ現代AI 全17実験コンプリート（LLM × ポストTransformer × VLM × SAE × PRM × DiT画像生成 × ワールドモデル × 自律ツール利用エージェント / 実験A〜Q）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの全領域を網羅する全16実験（実験A〜P）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel / Mini-Agent**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの全領域を網羅する全17実験（実験A〜Q）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -50,14 +52,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（全11タブ Pure JS ブラウザ内推論：🌍 プレイアブル ワールドモデル「Mini-Genie」・🎨 4歩画像生成「Mini-DiT」→自作VLM閉ループ採点・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA 視覚QA＆視線・🌀 DiffuLLaMA 並列拡散＆穴埋め・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（全16実験の学習済み重み・図1〜16・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（全12タブ Pure JS ブラウザ内推論：🤖 自律ツール利用エージェント「Mini-Agent」・🌍 プレイアブル ワールドモデル「Mini-Genie」・🎨 4歩画像生成「Mini-DiT」→自作VLM閉ループ採点・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA 視覚QA＆視線・🌀 DiffuLLaMA 並列拡散＆穴埋め・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（全17実験の学習済み重み・図1〜17・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全16実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全17実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全16個の実証実験と主要成果（実験A〜P）
+## 🔬 全17個の実証実験と主要成果（実験A〜Q）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -224,6 +226,17 @@ SD3 / Flux / Sora 方式の **adaLN-Zero DiT ＋ 非PADマスク Cross-Attention
 - **ブラウザデモ Space に Tab 10（Mini-Genie）＆ Tab 11（Mini-DiT＋閉ループVLM採点）を追加（全11タブ完全版）**: Pure JS INT8 で、ゲームエンジン0行のワールドモデル（`1.85 MB`）と4歩画像生成→自作VLM日本語採点（`5.38 MB`）をブラウザ単体でライブ体験可能！
 
 ![図16：実験P ミニ・ワールドモデル「Mini-Dreamer / Genie」（25歩閉ループ夢想＆夢想内MPC）](figures/fig16_world_model.png)
+
+---
+
+### 17. 実験Q：自律ツール利用エージェント「Mini-Agent」（Tool-Use × 自己修正 × ツール統合 Dr.GRPO）(`agentic_tool_rl.py`)
+2.40M の 6層 `Mini-Llama3`（RoPE + RMSNorm + SwiGLU + GQA）に、外部サンドボックス（電卓 `calc` ＋ 暗記不可能な毎問ランダム隠し変数 `get(A..F)`）とのマルチターン対話を `<OBS>` 損失マスク付きで強化学習し、4条件 ISO-Param で完全未知 600問＋強制障害 200問を実証：
+- **総合正答率 `31.2% → 94.8%`**: ツール無し CoT（Easy `93.5%` / Hard `0.0%` / 動的変数 `0.0%`）に対し、`Cost-Aware Dr.GRPO` は Easy **`99.5%`**・Hard **`89.5%`**・暗記不可能な動的変数 **`95.5%`** で総合 **`94.8%`**（SFT `90.2%` から `+4.6pt`）に到達。
+- **強制ツール障害からの自律自己修正（`64.5% → 77.5%` / `+13.0pt`）**: 1回目ツール呼び出しで強制的に `<OBS>ERR:再試行</OBS>` を返す障害注入下において、**グループ統一障害注入**＋**非対称負勾配抑制（`0.25×`）＋参照KL（`β=0.035`）** により 5ターン連続の自律リトライ〜変数結合〜正解到達を安定創発。
+- **Hard 複合計算のツール統合（Tool Fusion）**: 3段階呼び出しを **100% 単一呼び出し `calc(34*49+34*22)`（`1.33回 → 1.00回`, `-24.8%`）** へ自動圧縮しつつ正答率も `83.5% → 89.5%`（`+6.0pt`）へ同時向上！
+- **ブラウザデモ Space に Tab 12（Mini-Agent）を追加（全12タブ完全版）**: Pure JS INT8（`2.45 MB` / `490+ tok/s`）で、ライブ変数ストア＋「⚡ 1回目ツール強制タイムアウト注入」による自己修正をブラウザ単体で実体験可能！
+
+![図17：実験Q 自律ツール利用エージェント「Mini-Agent」（マルチターン Dr.GRPO 自己修正＆ツール統合）](figures/fig17_agentic_tool_rl.png)
 
 ---
 

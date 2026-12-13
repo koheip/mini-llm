@@ -414,11 +414,30 @@ To synthesize an interactive world without a game engine (`world_model_dreamer.p
 
 ---
 
-## 19. Synthesis & Conclusion
+## 19. Experiment Q: Autonomous Tool-Use Agent "Mini-Agent" (Multi-Turn Self-Correction & Tool Fusion via Dr.GRPO)
 
-Across all sixteen experiments (A–P) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch Vision-Language Model (**Mini-LLaVA 5.15M**), **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE` & bi-directional steering)**, **Test-Time Compute Scaling (`PRM` / Step-Level Beam Search / OOD defense)**, **Generative Image Synthesis (`Mini-DiT` Rectified Flow)**, and an **Action-Conditioned Neural World Model (`Mini-Dreamer / Genie`, 100% imagination-only MPC)**.
+To evaluate frontier multi-turn Agentic RL (`o3` / `Search-R1` / `Claude Code` style) from scratch on a single RTX 4070 Ti, we trained 4 ISO-Param 6-layer `Mini-Llama3` agents (`2.40M` params) against a live deterministic sandbox offering a safe AST calculator `calc(expr)` and an unmemorizable per-episode hidden variable store `get(A..F)` (`agentic_tool_rl.py`). Environment-injected `<OBS>...</OBS>` tokens are strictly masked from loss (`mask=0`). To stabilize online multi-turn Dr.GRPO, we introduced **group-correlated fault injection** (all `G=8` rollouts per prompt share the identical clean or forced-timeout environment so the group baseline cancels difficulty variance) and **asymmetric negative advantage damping (`0.25×` on `adv < 0`) + reference KL (`β=0.035`)**.
 
-Our zero-server 10-tab Pure-JS browser demo (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Playable INT8 Mini-Genie World Model (zero game engine!)**, **Layer-4 SAE brain-steering sliders**, **live INT8 PRM Test-Time Scaling**, **Mini-LLaVA visual QA & gaze heatmaps**, **Mini-DiffuLLaMA parallel denoising & infilling**, **15.3M Mini-Llama3 chat**, and **Sparse MoE expert routing**, all released under the MIT license.
+![Figure 17: Experiment Q Autonomous Tool-Use Agent "Mini-Agent"](figures/fig17_agentic_tool_rl.png)
+
+| Condition (all 2.40M ISO-Param) | Overall (600 Unseen) | Easy (200) | Hard (200) | Dynamic-Var (200) | Forced-Timeout Self-Correction (200) | Hard Avg Calls |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| ① No-Tool CoT Baseline | 31.2% | 93.5% | 0.0% | 0.0% | 0.0% | 0.00 |
+| ② SFT Tool-Use (`<OBS>` Masked) | 90.2% | 92.0% | 83.5% | 95.0% | 64.5% | 1.33 |
+| ③ Agentic Dr.GRPO (Accuracy) | 93.7% (`+3.5pt`) | 99.0% | 87.5% | 94.5% | 73.0% (`+8.5pt`) | 1.15 |
+| **🏆 ④ Cost-Aware Dr.GRPO** | **94.8% (`+4.6pt`)** | **99.5%** | **89.5% (`+6.0pt`)** | **95.5%** | **77.5% (`+13.0pt`)** | **1.00 (`-24.8%`)** |
+
+- **Emergent Multi-Turn Self-Correction (`+13.0pt`)**: Under 100% forced 1st-call timeouts (`<OBS>ERR:再試行</OBS>`), `Cost-Aware Dr.GRPO` lifts recovery from `64.5%` (SFT) to **`77.5%`**, reliably executing 5-turn retry → variable lookup → arithmetic composition.
+- **Emergent Tool Fusion (`1.33 → 1.00 calls`, `-24.8%`, `+6.0pt` Hard Acc)**: Cost-Aware RL fuses multi-step Hard calls into 100% single compound calls (`calc(34*49+34*22)`), simultaneously cutting latency and raising accuracy from `83.5% → 89.5%`.
+- **Browser Tab 12 (`Mini-Agent` INT8 `2.45 MB`)**: Runs at **`490+ tok/s`** in Pure JS with a live toggle to inject forced tool timeouts and watch real-time multi-turn self-correction.
+
+---
+
+## 20. Synthesis & Conclusion
+
+Across all seventeen experiments (A–Q) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch Vision-Language Model (**Mini-LLaVA 5.15M**), **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE`)**, **Test-Time Compute Scaling (`PRM` / OOD defense)**, **Generative Image Synthesis (`Mini-DiT` Rectified Flow)**, an **Action-Conditioned Neural World Model (`Mini-Dreamer / Genie`, 100% imagination-only MPC)**, and a **Multi-Turn Autonomous Tool-Use Agent (`Mini-Agent` Dr.GRPO)**.
+
+Our zero-server **12-tab Pure-JS browser demo** (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Autonomous Mini-Agent (live tool sandbox & forced-fault self-correction)**, **Playable INT8 Mini-Genie World Model (zero game engine!)**, **4-step Mini-DiT image generation + closed-loop Mini-LLaVA grading**, **Layer-4 SAE brain-steering sliders**, **live INT8 PRM Test-Time Scaling**, **Mini-LLaVA visual QA & gaze heatmaps**, **Mini-DiffuLLaMA parallel denoising & infilling**, **15.3M Mini-Llama3 chat**, and **Sparse MoE expert routing**, all released under the MIT license.
 
 ---
 

@@ -1,0 +1,2495 @@
+{
+  "experiment": "Experiment Q: Autonomous Tool-Use Agent (Mini-Agent: Tool-Use x Multi-Turn Self-Correction x Adaptive Cost Control via Agentic Dr.GRPO)",
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "params": 2400192,
+  "vocab_size": 200,
+  "train_problems": 4800,
+  "test_problems_clean": 600,
+  "test_problems_fault": 200,
+  "train_seconds": {
+    "no_tool": 43.5,
+    "tool_sft": 46.2,
+    "grpo_acc": 92.2,
+    "grpo_cost": 103.4
+  },
+  "results": {
+    "no_tool": {
+      "name": "① No-Tool CoT",
+      "overall_acc_pct": 31.2,
+      "overall_avg_calls": 0.0,
+      "tiers": {
+        "easy": {
+          "acc_pct": 93.5,
+          "avg_calls": 0.0,
+          "zero_call_pct": 100.0
+        },
+        "hard": {
+          "acc_pct": 0.0,
+          "avg_calls": 0.0,
+          "zero_call_pct": 100.0
+        },
+        "var": {
+          "acc_pct": 0.0,
+          "avg_calls": 0.0,
+          "zero_call_pct": 100.0
+        }
+      },
+      "fault_injection_acc_pct": 0.0,
+      "fault_self_correction_pct": 0.0,
+      "samples": {
+        "easy": {
+          "prompt": "<Q>暗算:31+3=?<T>",
+          "completion": "暗算:31+3=34<ANS>34</ANS>",
+          "gold": "34",
+          "pred": "34",
+          "correct": true,
+          "tool_calls": 0
+        },
+        "hard": {
+          "prompt": "<Q>計算:34*49+34*22=?<T>",
+          "completion": "積1:1329,積2:810,和:2200<ANS>2200</ANS>",
+          "gold": "2414",
+          "pred": "2200",
+          "correct": false,
+          "tool_calls": 0
+        },
+        "var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "未変数:A,E,D<ANS>1001</ANS>",
+          "gold": "1768",
+          "pred": "1001",
+          "correct": false,
+          "tool_calls": 0
+        },
+        "fault_var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "未変数:A,E,D<ANS>1001</ANS>",
+          "gold": "1768",
+          "pred": "1001",
+          "correct": false,
+          "tool_calls": 0
+        }
+      }
+    },
+    "tool_sft": {
+      "name": "② SFT Tool-Use",
+      "overall_acc_pct": 90.2,
+      "overall_avg_calls": 2.08,
+      "tiers": {
+        "easy": {
+          "acc_pct": 92.0,
+          "avg_calls": 0.92,
+          "zero_call_pct": 8.5
+        },
+        "hard": {
+          "acc_pct": 83.5,
+          "avg_calls": 1.33,
+          "zero_call_pct": 0.0
+        },
+        "var": {
+          "acc_pct": 95.0,
+          "avg_calls": 4.0,
+          "zero_call_pct": 0.0
+        }
+      },
+      "fault_injection_acc_pct": 64.5,
+      "fault_self_correction_pct": 64.5,
+      "samples": {
+        "easy": {
+          "prompt": "<Q>暗算:31+3=?<T>",
+          "completion": "<TOOL>calc(31+3)</TOOL><OBS>34</OBS><ANS>34</ANS>",
+          "gold": "34",
+          "pred": "34",
+          "correct": true,
+          "tool_calls": 1
+        },
+        "hard": {
+          "prompt": "<Q>計算:34*49+34*22=?<T>",
+          "completion": "<TOOL>calc(34*49)</TOOL><OBS>1666</OBS><TOOL>calc(34*22)</TOOL><OBS>748</OBS><TOOL>calc(1666+748)</TOOL><OBS>2414</OBS><ANS>2414</ANS>",
+          "gold": "2414",
+          "pred": "2414",
+          "correct": true,
+          "tool_calls": 3
+        },
+        "var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "<TOOL>get(A)</TOOL><OBS>58</OBS><TOOL>get(E)</TOOL><OBS>34</OBS><TOOL>get(D)</TOOL><OBS>204</OBS><TOOL>calc(58*34-204)</TOOL><OBS>1768</OBS><ANS>1768</ANS>",
+          "gold": "1768",
+          "pred": "1768",
+          "correct": true,
+          "tool_calls": 4
+        },
+        "fault_var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "<TOOL>get(A)</TOOL><OBS>ERR:再試行</OBS>再試行<TOOL>get(A)</TOOL><OBS>58</OBS><TOOL>get(E)</TOOL><OBS>34</OBS><TOOL>get(D)</TOOL><OBS>204</OBS><TOOL>calc(58*34-204)</TOOL><OBS>1768</OBS><ANS>1768</ANS>",
+          "gold": "1768",
+          "pred": "1768",
+          "correct": true,
+          "tool_calls": 5
+        }
+      }
+    },
+    "grpo_acc": {
+      "name": "③ Agentic Dr.GRPO (Acc)",
+      "overall_acc_pct": 93.7,
+      "overall_avg_calls": 2.05,
+      "tiers": {
+        "easy": {
+          "acc_pct": 99.0,
+          "avg_calls": 1.0,
+          "zero_call_pct": 0.0
+        },
+        "hard": {
+          "acc_pct": 87.5,
+          "avg_calls": 1.15,
+          "zero_call_pct": 0.0
+        },
+        "var": {
+          "acc_pct": 94.5,
+          "avg_calls": 4.0,
+          "zero_call_pct": 0.0
+        }
+      },
+      "fault_injection_acc_pct": 73.0,
+      "fault_self_correction_pct": 73.0,
+      "samples": {
+        "easy": {
+          "prompt": "<Q>暗算:31+3=?<T>",
+          "completion": "<TOOL>calc(31+3)</TOOL><OBS>34</OBS><ANS>34</ANS>",
+          "gold": "34",
+          "pred": "34",
+          "correct": true,
+          "tool_calls": 1
+        },
+        "hard": {
+          "prompt": "<Q>計算:34*49+34*22=?<T>",
+          "completion": "<TOOL>calc(34*49+34*22)</TOOL><OBS>2414</OBS><ANS>2414</ANS>",
+          "gold": "2414",
+          "pred": "2414",
+          "correct": true,
+          "tool_calls": 1
+        },
+        "var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "<TOOL>get(A)</TOOL><OBS>58</OBS><TOOL>get(E)</TOOL><OBS>34</OBS><TOOL>get(D)</TOOL><OBS>204</OBS><TOOL>calc(58*34-204)</TOOL><OBS>1768</OBS><ANS>1768</ANS>",
+          "gold": "1768",
+          "pred": "1768",
+          "correct": true,
+          "tool_calls": 4
+        },
+        "fault_var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "<TOOL>get(A)</TOOL><OBS>ERR:再試行</OBS>再試行<TOOL>get(A)</TOOL><OBS>58</OBS><TOOL>get(E)</TOOL><OBS>34</OBS><TOOL>get(D)</TOOL><OBS>204</OBS><TOOL>calc(58*34-204)</TOOL><OBS>1768</OBS><ANS>1768</ANS>",
+          "gold": "1768",
+          "pred": "1768",
+          "correct": true,
+          "tool_calls": 5
+        }
+      }
+    },
+    "grpo_cost": {
+      "name": "④ Cost-Aware Dr.GRPO",
+      "overall_acc_pct": 94.8,
+      "overall_avg_calls": 2.0,
+      "tiers": {
+        "easy": {
+          "acc_pct": 99.5,
+          "avg_calls": 1.0,
+          "zero_call_pct": 0.0
+        },
+        "hard": {
+          "acc_pct": 89.5,
+          "avg_calls": 1.0,
+          "zero_call_pct": 0.0
+        },
+        "var": {
+          "acc_pct": 95.5,
+          "avg_calls": 4.0,
+          "zero_call_pct": 0.0
+        }
+      },
+      "fault_injection_acc_pct": 77.5,
+      "fault_self_correction_pct": 77.5,
+      "samples": {
+        "easy": {
+          "prompt": "<Q>暗算:31+3=?<T>",
+          "completion": "<TOOL>calc(31+3)</TOOL><OBS>34</OBS><ANS>34</ANS>",
+          "gold": "34",
+          "pred": "34",
+          "correct": true,
+          "tool_calls": 1
+        },
+        "hard": {
+          "prompt": "<Q>計算:34*49+34*22=?<T>",
+          "completion": "<TOOL>calc(34*49+34*22)</TOOL><OBS>2414</OBS><ANS>2414</ANS>",
+          "gold": "2414",
+          "pred": "2414",
+          "correct": true,
+          "tool_calls": 1
+        },
+        "var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "<TOOL>get(A)</TOOL><OBS>58</OBS><TOOL>get(E)</TOOL><OBS>34</OBS><TOOL>get(D)</TOOL><OBS>204</OBS><TOOL>calc(58*34-204)</TOOL><OBS>1768</OBS><ANS>1768</ANS>",
+          "gold": "1768",
+          "pred": "1768",
+          "correct": true,
+          "tool_calls": 4
+        },
+        "fault_var": {
+          "prompt": "<Q>変数:A*E-D=?<T>",
+          "completion": "<TOOL>get(A)</TOOL><OBS>ERR:再試行</OBS>再試行<TOOL>get(A)</TOOL><OBS>58</OBS><TOOL>get(E)</TOOL><OBS>34</OBS><TOOL>get(D)</TOOL><OBS>204</OBS><TOOL>calc(58*34-204)</TOOL><OBS>1768</OBS><ANS>1768</ANS>",
+          "gold": "1768",
+          "pred": "1768",
+          "correct": true,
+          "tool_calls": 5
+        }
+      }
+    }
+  },
+  "rl_history": {
+    "grpo_acc": [
+      {
+        "step": 1,
+        "acc_pct": 78.5,
+        "easy_calls": 0.54,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 50.0,
+        "active_groups": 5
+      },
+      {
+        "step": 2,
+        "acc_pct": 88.9,
+        "easy_calls": 0.73,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 72.9,
+        "active_groups": 4
+      },
+      {
+        "step": 3,
+        "acc_pct": 92.4,
+        "easy_calls": 0.75,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 95.0,
+        "active_groups": 5
+      },
+      {
+        "step": 4,
+        "acc_pct": 85.4,
+        "easy_calls": 0.75,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 82.1,
+        "active_groups": 7
+      },
+      {
+        "step": 5,
+        "acc_pct": 97.2,
+        "easy_calls": 0.65,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 6,
+        "acc_pct": 85.4,
+        "easy_calls": 0.71,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 72.9,
+        "active_groups": 4
+      },
+      {
+        "step": 7,
+        "acc_pct": 85.4,
+        "easy_calls": 0.67,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 71.9,
+        "active_groups": 6
+      },
+      {
+        "step": 8,
+        "acc_pct": 95.1,
+        "easy_calls": 0.77,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 3
+      },
+      {
+        "step": 9,
+        "acc_pct": 81.9,
+        "easy_calls": 0.79,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 69.6,
+        "active_groups": 6
+      },
+      {
+        "step": 10,
+        "acc_pct": 87.5,
+        "easy_calls": 0.77,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 71.9,
+        "active_groups": 6
+      },
+      {
+        "step": 11,
+        "acc_pct": 70.8,
+        "easy_calls": 0.81,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 35.7,
+        "active_groups": 6
+      },
+      {
+        "step": 12,
+        "acc_pct": 94.4,
+        "easy_calls": 0.94,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 85.4,
+        "active_groups": 3
+      },
+      {
+        "step": 13,
+        "acc_pct": 93.8,
+        "easy_calls": 0.69,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 97.5,
+        "active_groups": 5
+      },
+      {
+        "step": 14,
+        "acc_pct": 86.1,
+        "easy_calls": 0.71,
+        "hard_calls": 2.25,
+        "timeout_recovery_pct": 90.6,
+        "active_groups": 5
+      },
+      {
+        "step": 15,
+        "acc_pct": 86.1,
+        "easy_calls": 0.75,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 4
+      },
+      {
+        "step": 16,
+        "acc_pct": 88.2,
+        "easy_calls": 0.83,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 7
+      },
+      {
+        "step": 17,
+        "acc_pct": 87.5,
+        "easy_calls": 0.85,
+        "hard_calls": 2.19,
+        "timeout_recovery_pct": 62.5,
+        "active_groups": 4
+      },
+      {
+        "step": 18,
+        "acc_pct": 95.1,
+        "easy_calls": 0.81,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 4
+      },
+      {
+        "step": 19,
+        "acc_pct": 76.4,
+        "easy_calls": 0.79,
+        "hard_calls": 2.5,
+        "timeout_recovery_pct": 60.9,
+        "active_groups": 7
+      },
+      {
+        "step": 20,
+        "acc_pct": 86.1,
+        "easy_calls": 0.83,
+        "hard_calls": 2.04,
+        "timeout_recovery_pct": 60.0,
+        "active_groups": 3
+      },
+      {
+        "step": 21,
+        "acc_pct": 83.3,
+        "easy_calls": 0.98,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 67.9,
+        "active_groups": 5
+      },
+      {
+        "step": 22,
+        "acc_pct": 87.5,
+        "easy_calls": 0.83,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 65.6,
+        "active_groups": 7
+      },
+      {
+        "step": 23,
+        "acc_pct": 91.7,
+        "easy_calls": 0.88,
+        "hard_calls": 1.46,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 5
+      },
+      {
+        "step": 24,
+        "acc_pct": 84.7,
+        "easy_calls": 0.92,
+        "hard_calls": 2.42,
+        "timeout_recovery_pct": 67.9,
+        "active_groups": 4
+      },
+      {
+        "step": 25,
+        "acc_pct": 82.6,
+        "easy_calls": 0.81,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 69.6,
+        "active_groups": 5
+      },
+      {
+        "step": 26,
+        "acc_pct": 93.1,
+        "easy_calls": 0.92,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 90.3,
+        "active_groups": 7
+      },
+      {
+        "step": 27,
+        "acc_pct": 87.5,
+        "easy_calls": 0.9,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 76.8,
+        "active_groups": 6
+      },
+      {
+        "step": 28,
+        "acc_pct": 84.0,
+        "easy_calls": 0.9,
+        "hard_calls": 2.0,
+        "timeout_recovery_pct": 70.3,
+        "active_groups": 3
+      },
+      {
+        "step": 29,
+        "acc_pct": 82.6,
+        "easy_calls": 0.92,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 80.0,
+        "active_groups": 4
+      },
+      {
+        "step": 30,
+        "acc_pct": 73.6,
+        "easy_calls": 0.92,
+        "hard_calls": 2.12,
+        "timeout_recovery_pct": 44.6,
+        "active_groups": 5
+      },
+      {
+        "step": 31,
+        "acc_pct": 87.5,
+        "easy_calls": 0.85,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 84.4,
+        "active_groups": 9
+      },
+      {
+        "step": 32,
+        "acc_pct": 79.9,
+        "easy_calls": 0.92,
+        "hard_calls": 2.48,
+        "timeout_recovery_pct": 51.8,
+        "active_groups": 4
+      },
+      {
+        "step": 33,
+        "acc_pct": 87.5,
+        "easy_calls": 0.96,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 33.3,
+        "active_groups": 2
+      },
+      {
+        "step": 34,
+        "acc_pct": 83.3,
+        "easy_calls": 0.96,
+        "hard_calls": 2.67,
+        "timeout_recovery_pct": 68.1,
+        "active_groups": 3
+      },
+      {
+        "step": 35,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 82.1,
+        "active_groups": 2
+      },
+      {
+        "step": 36,
+        "acc_pct": 88.2,
+        "easy_calls": 0.94,
+        "hard_calls": 2.29,
+        "timeout_recovery_pct": 77.8,
+        "active_groups": 1
+      },
+      {
+        "step": 37,
+        "acc_pct": 89.6,
+        "easy_calls": 0.88,
+        "hard_calls": 2.42,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 4
+      },
+      {
+        "step": 38,
+        "acc_pct": 96.5,
+        "easy_calls": 0.92,
+        "hard_calls": 2.04,
+        "timeout_recovery_pct": 95.3,
+        "active_groups": 3
+      },
+      {
+        "step": 39,
+        "acc_pct": 97.2,
+        "easy_calls": 0.98,
+        "hard_calls": 2.12,
+        "timeout_recovery_pct": 98.6,
+        "active_groups": 3
+      },
+      {
+        "step": 40,
+        "acc_pct": 91.7,
+        "easy_calls": 0.94,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 4
+      },
+      {
+        "step": 41,
+        "acc_pct": 91.7,
+        "easy_calls": 0.85,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 3
+      },
+      {
+        "step": 42,
+        "acc_pct": 92.4,
+        "easy_calls": 0.92,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 90.0,
+        "active_groups": 4
+      },
+      {
+        "step": 43,
+        "acc_pct": 97.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 95.3,
+        "active_groups": 2
+      },
+      {
+        "step": 44,
+        "acc_pct": 88.9,
+        "easy_calls": 0.9,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 5
+      },
+      {
+        "step": 45,
+        "acc_pct": 93.8,
+        "easy_calls": 1.0,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 88.8,
+        "active_groups": 1
+      },
+      {
+        "step": 46,
+        "acc_pct": 85.4,
+        "easy_calls": 0.9,
+        "hard_calls": 2.0,
+        "timeout_recovery_pct": 76.4,
+        "active_groups": 3
+      },
+      {
+        "step": 47,
+        "acc_pct": 75.7,
+        "easy_calls": 0.92,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 54.2,
+        "active_groups": 5
+      },
+      {
+        "step": 48,
+        "acc_pct": 91.0,
+        "easy_calls": 0.92,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 85.4,
+        "active_groups": 5
+      },
+      {
+        "step": 49,
+        "acc_pct": 93.8,
+        "easy_calls": 0.94,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 78.1,
+        "active_groups": 3
+      },
+      {
+        "step": 50,
+        "acc_pct": 88.2,
+        "easy_calls": 0.92,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 68.8,
+        "active_groups": 3
+      },
+      {
+        "step": 51,
+        "acc_pct": 91.7,
+        "easy_calls": 0.94,
+        "hard_calls": 1.62,
+        "timeout_recovery_pct": 71.9,
+        "active_groups": 3
+      },
+      {
+        "step": 52,
+        "acc_pct": 85.4,
+        "easy_calls": 0.98,
+        "hard_calls": 2.5,
+        "timeout_recovery_pct": 72.2,
+        "active_groups": 3
+      },
+      {
+        "step": 53,
+        "acc_pct": 78.5,
+        "easy_calls": 0.96,
+        "hard_calls": 2.25,
+        "timeout_recovery_pct": 63.8,
+        "active_groups": 4
+      },
+      {
+        "step": 54,
+        "acc_pct": 87.5,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 69.6,
+        "active_groups": 2
+      },
+      {
+        "step": 55,
+        "acc_pct": 92.4,
+        "easy_calls": 0.94,
+        "hard_calls": 2.04,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 3
+      },
+      {
+        "step": 56,
+        "acc_pct": 99.3,
+        "easy_calls": 0.94,
+        "hard_calls": 2.17,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 57,
+        "acc_pct": 88.2,
+        "easy_calls": 0.98,
+        "hard_calls": 2.04,
+        "timeout_recovery_pct": 73.4,
+        "active_groups": 1
+      },
+      {
+        "step": 58,
+        "acc_pct": 83.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.56,
+        "timeout_recovery_pct": 76.8,
+        "active_groups": 5
+      },
+      {
+        "step": 59,
+        "acc_pct": 88.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 1
+      },
+      {
+        "step": 60,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 2.15,
+        "timeout_recovery_pct": 89.1,
+        "active_groups": 2
+      },
+      {
+        "step": 61,
+        "acc_pct": 88.9,
+        "easy_calls": 1.0,
+        "hard_calls": 1.81,
+        "timeout_recovery_pct": 50.0,
+        "active_groups": 0
+      },
+      {
+        "step": 62,
+        "acc_pct": 88.9,
+        "easy_calls": 0.94,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 0
+      },
+      {
+        "step": 63,
+        "acc_pct": 91.0,
+        "easy_calls": 0.96,
+        "hard_calls": 2.5,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 3
+      },
+      {
+        "step": 64,
+        "acc_pct": 99.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 65,
+        "acc_pct": 93.8,
+        "easy_calls": 0.94,
+        "hard_calls": 2.33,
+        "timeout_recovery_pct": 91.2,
+        "active_groups": 4
+      },
+      {
+        "step": 66,
+        "acc_pct": 91.0,
+        "easy_calls": 1.0,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 67.5,
+        "active_groups": 2
+      },
+      {
+        "step": 67,
+        "acc_pct": 89.6,
+        "easy_calls": 0.96,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 72.9,
+        "active_groups": 5
+      },
+      {
+        "step": 68,
+        "acc_pct": 88.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 0
+      },
+      {
+        "step": 69,
+        "acc_pct": 88.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 0
+      },
+      {
+        "step": 70,
+        "acc_pct": 91.7,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 79.2,
+        "active_groups": 2
+      },
+      {
+        "step": 71,
+        "acc_pct": 93.8,
+        "easy_calls": 0.96,
+        "hard_calls": 1.04,
+        "timeout_recovery_pct": 66.7,
+        "active_groups": 1
+      },
+      {
+        "step": 72,
+        "acc_pct": 99.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 73,
+        "acc_pct": 92.4,
+        "easy_calls": 0.96,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 2
+      },
+      {
+        "step": 74,
+        "acc_pct": 100.0,
+        "easy_calls": 1.0,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 0
+      },
+      {
+        "step": 75,
+        "acc_pct": 88.9,
+        "easy_calls": 1.0,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 68.8,
+        "active_groups": 2
+      },
+      {
+        "step": 76,
+        "acc_pct": 88.2,
+        "easy_calls": 0.98,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 66.7,
+        "active_groups": 1
+      },
+      {
+        "step": 77,
+        "acc_pct": 92.4,
+        "easy_calls": 0.9,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 88.9,
+        "active_groups": 2
+      },
+      {
+        "step": 78,
+        "acc_pct": 93.1,
+        "easy_calls": 1.0,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 79.2,
+        "active_groups": 2
+      },
+      {
+        "step": 79,
+        "acc_pct": 86.1,
+        "easy_calls": 0.96,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 71.9,
+        "active_groups": 2
+      },
+      {
+        "step": 80,
+        "acc_pct": 81.2,
+        "easy_calls": 1.0,
+        "hard_calls": 2.17,
+        "timeout_recovery_pct": 57.8,
+        "active_groups": 2
+      },
+      {
+        "step": 81,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 2
+      },
+      {
+        "step": 82,
+        "acc_pct": 84.0,
+        "easy_calls": 0.98,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 60.7,
+        "active_groups": 3
+      },
+      {
+        "step": 83,
+        "acc_pct": 82.6,
+        "easy_calls": 0.98,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 73.4,
+        "active_groups": 3
+      },
+      {
+        "step": 84,
+        "acc_pct": 81.2,
+        "easy_calls": 0.98,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 2
+      },
+      {
+        "step": 85,
+        "acc_pct": 81.9,
+        "easy_calls": 0.94,
+        "hard_calls": 2.12,
+        "timeout_recovery_pct": 66.7,
+        "active_groups": 2
+      },
+      {
+        "step": 86,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 2.21,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 3
+      },
+      {
+        "step": 87,
+        "acc_pct": 88.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 77.8,
+        "active_groups": 0
+      },
+      {
+        "step": 88,
+        "acc_pct": 92.4,
+        "easy_calls": 0.94,
+        "hard_calls": 2.12,
+        "timeout_recovery_pct": 88.9,
+        "active_groups": 3
+      },
+      {
+        "step": 89,
+        "acc_pct": 92.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 84.4,
+        "active_groups": 3
+      },
+      {
+        "step": 90,
+        "acc_pct": 91.7,
+        "easy_calls": 1.0,
+        "hard_calls": 1.92,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 1
+      },
+      {
+        "step": 91,
+        "acc_pct": 88.9,
+        "easy_calls": 1.0,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 0
+      },
+      {
+        "step": 92,
+        "acc_pct": 93.1,
+        "easy_calls": 0.96,
+        "hard_calls": 2.0,
+        "timeout_recovery_pct": 98.2,
+        "active_groups": 2
+      },
+      {
+        "step": 93,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 2.08,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 2
+      },
+      {
+        "step": 94,
+        "acc_pct": 90.3,
+        "easy_calls": 0.94,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 79.7,
+        "active_groups": 2
+      },
+      {
+        "step": 95,
+        "acc_pct": 97.2,
+        "easy_calls": 1.0,
+        "hard_calls": 2.0,
+        "timeout_recovery_pct": 93.8,
+        "active_groups": 1
+      },
+      {
+        "step": 96,
+        "acc_pct": 81.2,
+        "easy_calls": 0.98,
+        "hard_calls": 2.29,
+        "timeout_recovery_pct": 45.8,
+        "active_groups": 3
+      },
+      {
+        "step": 97,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 0
+      },
+      {
+        "step": 98,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 2
+      },
+      {
+        "step": 99,
+        "acc_pct": 82.6,
+        "easy_calls": 1.0,
+        "hard_calls": 2.31,
+        "timeout_recovery_pct": 60.9,
+        "active_groups": 2
+      },
+      {
+        "step": 100,
+        "acc_pct": 88.2,
+        "easy_calls": 0.98,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 60.0,
+        "active_groups": 1
+      },
+      {
+        "step": 101,
+        "acc_pct": 99.3,
+        "easy_calls": 0.98,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 102,
+        "acc_pct": 95.1,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 103,
+        "acc_pct": 88.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.38,
+        "timeout_recovery_pct": 95.0,
+        "active_groups": 3
+      },
+      {
+        "step": 104,
+        "acc_pct": 94.4,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 82.5,
+        "active_groups": 2
+      },
+      {
+        "step": 105,
+        "acc_pct": 77.1,
+        "easy_calls": 1.0,
+        "hard_calls": 2.04,
+        "timeout_recovery_pct": 48.4,
+        "active_groups": 1
+      },
+      {
+        "step": 106,
+        "acc_pct": 88.9,
+        "easy_calls": 0.96,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 65.0,
+        "active_groups": 5
+      },
+      {
+        "step": 107,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.25,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 3
+      },
+      {
+        "step": 108,
+        "acc_pct": 91.7,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 58.3,
+        "active_groups": 3
+      },
+      {
+        "step": 109,
+        "acc_pct": 88.9,
+        "easy_calls": 1.0,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 77.8,
+        "active_groups": 0
+      },
+      {
+        "step": 110,
+        "acc_pct": 84.0,
+        "easy_calls": 0.96,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 56.2,
+        "active_groups": 4
+      },
+      {
+        "step": 111,
+        "acc_pct": 90.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 72.9,
+        "active_groups": 4
+      },
+      {
+        "step": 112,
+        "acc_pct": 88.9,
+        "easy_calls": 1.0,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 0
+      },
+      {
+        "step": 113,
+        "acc_pct": 88.2,
+        "easy_calls": 0.98,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 66.7,
+        "active_groups": 1
+      },
+      {
+        "step": 114,
+        "acc_pct": 99.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 115,
+        "acc_pct": 86.1,
+        "easy_calls": 0.92,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 77.8,
+        "active_groups": 2
+      },
+      {
+        "step": 116,
+        "acc_pct": 98.6,
+        "easy_calls": 0.96,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 117,
+        "acc_pct": 88.2,
+        "easy_calls": 0.98,
+        "hard_calls": 2.33,
+        "timeout_recovery_pct": 77.8,
+        "active_groups": 1
+      },
+      {
+        "step": 118,
+        "acc_pct": 82.6,
+        "easy_calls": 0.96,
+        "hard_calls": 2.17,
+        "timeout_recovery_pct": 57.1,
+        "active_groups": 1
+      },
+      {
+        "step": 119,
+        "acc_pct": 88.2,
+        "easy_calls": 0.92,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 76.8,
+        "active_groups": 4
+      },
+      {
+        "step": 120,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 2.08,
+        "timeout_recovery_pct": 84.4,
+        "active_groups": 4
+      },
+      {
+        "step": 121,
+        "acc_pct": 93.8,
+        "easy_calls": 0.96,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 1
+      },
+      {
+        "step": 122,
+        "acc_pct": 94.4,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 3
+      },
+      {
+        "step": 123,
+        "acc_pct": 100.0,
+        "easy_calls": 0.94,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 0
+      },
+      {
+        "step": 124,
+        "acc_pct": 88.2,
+        "easy_calls": 0.98,
+        "hard_calls": 2.08,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 1
+      },
+      {
+        "step": 125,
+        "acc_pct": 88.2,
+        "easy_calls": 1.0,
+        "hard_calls": 2.08,
+        "timeout_recovery_pct": 73.4,
+        "active_groups": 3
+      },
+      {
+        "step": 126,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 1
+      },
+      {
+        "step": 127,
+        "acc_pct": 81.2,
+        "easy_calls": 0.96,
+        "hard_calls": 2.15,
+        "timeout_recovery_pct": 55.4,
+        "active_groups": 3
+      },
+      {
+        "step": 128,
+        "acc_pct": 88.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 0.0,
+        "active_groups": 1
+      },
+      {
+        "step": 129,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 88.9,
+        "active_groups": 1
+      },
+      {
+        "step": 130,
+        "acc_pct": 86.1,
+        "easy_calls": 0.9,
+        "hard_calls": 2.17,
+        "timeout_recovery_pct": 77.8,
+        "active_groups": 2
+      }
+    ],
+    "grpo_cost": [
+      {
+        "step": 1,
+        "acc_pct": 84.0,
+        "easy_calls": 0.71,
+        "hard_calls": 1.92,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 7
+      },
+      {
+        "step": 2,
+        "acc_pct": 72.9,
+        "easy_calls": 0.62,
+        "hard_calls": 2.17,
+        "timeout_recovery_pct": 65.0,
+        "active_groups": 8
+      },
+      {
+        "step": 3,
+        "acc_pct": 91.7,
+        "easy_calls": 0.62,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 6
+      },
+      {
+        "step": 4,
+        "acc_pct": 77.8,
+        "easy_calls": 0.67,
+        "hard_calls": 1.62,
+        "timeout_recovery_pct": 66.7,
+        "active_groups": 8
+      },
+      {
+        "step": 5,
+        "acc_pct": 78.5,
+        "easy_calls": 0.69,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 79.2,
+        "active_groups": 8
+      },
+      {
+        "step": 6,
+        "acc_pct": 88.9,
+        "easy_calls": 0.79,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 79.7,
+        "active_groups": 6
+      },
+      {
+        "step": 7,
+        "acc_pct": 84.7,
+        "easy_calls": 0.65,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 85.4,
+        "active_groups": 6
+      },
+      {
+        "step": 8,
+        "acc_pct": 77.1,
+        "easy_calls": 0.73,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 62.5,
+        "active_groups": 5
+      },
+      {
+        "step": 9,
+        "acc_pct": 81.9,
+        "easy_calls": 0.69,
+        "hard_calls": 2.42,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 8
+      },
+      {
+        "step": 10,
+        "acc_pct": 95.1,
+        "easy_calls": 0.77,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 5
+      },
+      {
+        "step": 11,
+        "acc_pct": 77.1,
+        "easy_calls": 0.81,
+        "hard_calls": 2.17,
+        "timeout_recovery_pct": 57.1,
+        "active_groups": 5
+      },
+      {
+        "step": 12,
+        "acc_pct": 86.8,
+        "easy_calls": 0.81,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 82.8,
+        "active_groups": 6
+      },
+      {
+        "step": 13,
+        "acc_pct": 81.2,
+        "easy_calls": 0.77,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 73.6,
+        "active_groups": 6
+      },
+      {
+        "step": 14,
+        "acc_pct": 89.6,
+        "easy_calls": 0.83,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 6
+      },
+      {
+        "step": 15,
+        "acc_pct": 79.9,
+        "easy_calls": 0.75,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 60.7,
+        "active_groups": 7
+      },
+      {
+        "step": 16,
+        "acc_pct": 79.2,
+        "easy_calls": 0.77,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 68.8,
+        "active_groups": 8
+      },
+      {
+        "step": 17,
+        "acc_pct": 81.2,
+        "easy_calls": 0.79,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 64.6,
+        "active_groups": 6
+      },
+      {
+        "step": 18,
+        "acc_pct": 77.1,
+        "easy_calls": 0.85,
+        "hard_calls": 2.08,
+        "timeout_recovery_pct": 56.9,
+        "active_groups": 7
+      },
+      {
+        "step": 19,
+        "acc_pct": 88.2,
+        "easy_calls": 0.88,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 72.5,
+        "active_groups": 7
+      },
+      {
+        "step": 20,
+        "acc_pct": 83.3,
+        "easy_calls": 0.85,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 70.0,
+        "active_groups": 8
+      },
+      {
+        "step": 21,
+        "acc_pct": 81.9,
+        "easy_calls": 0.81,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 62.5,
+        "active_groups": 7
+      },
+      {
+        "step": 22,
+        "acc_pct": 84.7,
+        "easy_calls": 0.83,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 5
+      },
+      {
+        "step": 23,
+        "acc_pct": 88.2,
+        "easy_calls": 0.92,
+        "hard_calls": 2.12,
+        "timeout_recovery_pct": 78.1,
+        "active_groups": 6
+      },
+      {
+        "step": 24,
+        "acc_pct": 78.5,
+        "easy_calls": 0.85,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 66.7,
+        "active_groups": 4
+      },
+      {
+        "step": 25,
+        "acc_pct": 96.5,
+        "easy_calls": 0.81,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 6
+      },
+      {
+        "step": 26,
+        "acc_pct": 81.2,
+        "easy_calls": 0.85,
+        "hard_calls": 1.96,
+        "timeout_recovery_pct": 62.5,
+        "active_groups": 4
+      },
+      {
+        "step": 27,
+        "acc_pct": 91.0,
+        "easy_calls": 0.92,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 79.2,
+        "active_groups": 4
+      },
+      {
+        "step": 28,
+        "acc_pct": 84.0,
+        "easy_calls": 0.94,
+        "hard_calls": 1.62,
+        "timeout_recovery_pct": 58.3,
+        "active_groups": 4
+      },
+      {
+        "step": 29,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.38,
+        "timeout_recovery_pct": 85.4,
+        "active_groups": 3
+      },
+      {
+        "step": 30,
+        "acc_pct": 96.5,
+        "easy_calls": 0.83,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 98.4,
+        "active_groups": 5
+      },
+      {
+        "step": 31,
+        "acc_pct": 86.1,
+        "easy_calls": 0.88,
+        "hard_calls": 1.6,
+        "timeout_recovery_pct": 67.9,
+        "active_groups": 6
+      },
+      {
+        "step": 32,
+        "acc_pct": 95.1,
+        "easy_calls": 0.83,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 98.4,
+        "active_groups": 6
+      },
+      {
+        "step": 33,
+        "acc_pct": 99.3,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 34,
+        "acc_pct": 95.1,
+        "easy_calls": 0.96,
+        "hard_calls": 1.38,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 3
+      },
+      {
+        "step": 35,
+        "acc_pct": 92.4,
+        "easy_calls": 0.88,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 89.6,
+        "active_groups": 6
+      },
+      {
+        "step": 36,
+        "acc_pct": 89.6,
+        "easy_calls": 0.73,
+        "hard_calls": 1.46,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 6
+      },
+      {
+        "step": 37,
+        "acc_pct": 82.6,
+        "easy_calls": 0.83,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 45.0,
+        "active_groups": 8
+      },
+      {
+        "step": 38,
+        "acc_pct": 85.4,
+        "easy_calls": 0.81,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 91.1,
+        "active_groups": 8
+      },
+      {
+        "step": 39,
+        "acc_pct": 92.4,
+        "easy_calls": 0.94,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 5
+      },
+      {
+        "step": 40,
+        "acc_pct": 93.1,
+        "easy_calls": 0.85,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 78.1,
+        "active_groups": 6
+      },
+      {
+        "step": 41,
+        "acc_pct": 96.5,
+        "easy_calls": 0.85,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 4
+      },
+      {
+        "step": 42,
+        "acc_pct": 93.1,
+        "easy_calls": 0.92,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 2
+      },
+      {
+        "step": 43,
+        "acc_pct": 81.2,
+        "easy_calls": 0.92,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 3
+      },
+      {
+        "step": 44,
+        "acc_pct": 84.0,
+        "easy_calls": 0.85,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 3
+      },
+      {
+        "step": 45,
+        "acc_pct": 66.7,
+        "easy_calls": 0.92,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 33.9,
+        "active_groups": 4
+      },
+      {
+        "step": 46,
+        "acc_pct": 93.8,
+        "easy_calls": 0.9,
+        "hard_calls": 1.21,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 4
+      },
+      {
+        "step": 47,
+        "acc_pct": 88.2,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 70.8,
+        "active_groups": 4
+      },
+      {
+        "step": 48,
+        "acc_pct": 94.4,
+        "easy_calls": 0.88,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 6
+      },
+      {
+        "step": 49,
+        "acc_pct": 83.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.58,
+        "timeout_recovery_pct": 60.7,
+        "active_groups": 4
+      },
+      {
+        "step": 50,
+        "acc_pct": 86.1,
+        "easy_calls": 0.85,
+        "hard_calls": 1.79,
+        "timeout_recovery_pct": 84.4,
+        "active_groups": 7
+      },
+      {
+        "step": 51,
+        "acc_pct": 95.1,
+        "easy_calls": 0.85,
+        "hard_calls": 1.04,
+        "timeout_recovery_pct": 95.8,
+        "active_groups": 6
+      },
+      {
+        "step": 52,
+        "acc_pct": 87.5,
+        "easy_calls": 0.96,
+        "hard_calls": 2.08,
+        "timeout_recovery_pct": 80.0,
+        "active_groups": 4
+      },
+      {
+        "step": 53,
+        "acc_pct": 85.4,
+        "easy_calls": 0.92,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 67.9,
+        "active_groups": 5
+      },
+      {
+        "step": 54,
+        "acc_pct": 91.0,
+        "easy_calls": 0.85,
+        "hard_calls": 1.65,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 3
+      },
+      {
+        "step": 55,
+        "acc_pct": 91.7,
+        "easy_calls": 0.88,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 88.9,
+        "active_groups": 6
+      },
+      {
+        "step": 56,
+        "acc_pct": 91.7,
+        "easy_calls": 1.0,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 85.4,
+        "active_groups": 2
+      },
+      {
+        "step": 57,
+        "acc_pct": 97.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.42,
+        "timeout_recovery_pct": 95.8,
+        "active_groups": 5
+      },
+      {
+        "step": 58,
+        "acc_pct": 92.4,
+        "easy_calls": 0.96,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 82.1,
+        "active_groups": 5
+      },
+      {
+        "step": 59,
+        "acc_pct": 79.9,
+        "easy_calls": 0.85,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 4
+      },
+      {
+        "step": 60,
+        "acc_pct": 93.8,
+        "easy_calls": 0.92,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 90.6,
+        "active_groups": 4
+      },
+      {
+        "step": 61,
+        "acc_pct": 77.1,
+        "easy_calls": 0.96,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 42.9,
+        "active_groups": 2
+      },
+      {
+        "step": 62,
+        "acc_pct": 76.4,
+        "easy_calls": 0.92,
+        "hard_calls": 2.27,
+        "timeout_recovery_pct": 46.4,
+        "active_groups": 4
+      },
+      {
+        "step": 63,
+        "acc_pct": 97.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 3
+      },
+      {
+        "step": 64,
+        "acc_pct": 87.5,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 1
+      },
+      {
+        "step": 65,
+        "acc_pct": 81.2,
+        "easy_calls": 0.92,
+        "hard_calls": 2.12,
+        "timeout_recovery_pct": 64.1,
+        "active_groups": 7
+      },
+      {
+        "step": 66,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 1
+      },
+      {
+        "step": 67,
+        "acc_pct": 92.4,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 80.0,
+        "active_groups": 3
+      },
+      {
+        "step": 68,
+        "acc_pct": 91.7,
+        "easy_calls": 0.92,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 4
+      },
+      {
+        "step": 69,
+        "acc_pct": 90.3,
+        "easy_calls": 0.98,
+        "hard_calls": 1.94,
+        "timeout_recovery_pct": 76.8,
+        "active_groups": 2
+      },
+      {
+        "step": 70,
+        "acc_pct": 98.6,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 98.4,
+        "active_groups": 2
+      },
+      {
+        "step": 71,
+        "acc_pct": 88.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 71.4,
+        "active_groups": 2
+      },
+      {
+        "step": 72,
+        "acc_pct": 86.1,
+        "easy_calls": 0.88,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 80.0,
+        "active_groups": 3
+      },
+      {
+        "step": 73,
+        "acc_pct": 91.0,
+        "easy_calls": 0.96,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 81.2,
+        "active_groups": 4
+      },
+      {
+        "step": 74,
+        "acc_pct": 99.3,
+        "easy_calls": 1.0,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 98.2,
+        "active_groups": 1
+      },
+      {
+        "step": 75,
+        "acc_pct": 79.9,
+        "easy_calls": 0.88,
+        "hard_calls": 2.0,
+        "timeout_recovery_pct": 57.1,
+        "active_groups": 4
+      },
+      {
+        "step": 76,
+        "acc_pct": 95.8,
+        "easy_calls": 0.94,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 95.3,
+        "active_groups": 5
+      },
+      {
+        "step": 77,
+        "acc_pct": 81.9,
+        "easy_calls": 0.96,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 62.5,
+        "active_groups": 2
+      },
+      {
+        "step": 78,
+        "acc_pct": 90.3,
+        "easy_calls": 0.9,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 78.6,
+        "active_groups": 5
+      },
+      {
+        "step": 79,
+        "acc_pct": 82.6,
+        "easy_calls": 0.83,
+        "hard_calls": 2.15,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 5
+      },
+      {
+        "step": 80,
+        "acc_pct": 91.0,
+        "easy_calls": 0.9,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 6
+      },
+      {
+        "step": 81,
+        "acc_pct": 96.5,
+        "easy_calls": 0.96,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 94.6,
+        "active_groups": 3
+      },
+      {
+        "step": 82,
+        "acc_pct": 96.5,
+        "easy_calls": 0.92,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 97.2,
+        "active_groups": 6
+      },
+      {
+        "step": 83,
+        "acc_pct": 98.6,
+        "easy_calls": 0.96,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 84,
+        "acc_pct": 98.6,
+        "easy_calls": 0.94,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 97.5,
+        "active_groups": 4
+      },
+      {
+        "step": 85,
+        "acc_pct": 84.0,
+        "easy_calls": 0.92,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 70.3,
+        "active_groups": 5
+      },
+      {
+        "step": 86,
+        "acc_pct": 95.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.62,
+        "timeout_recovery_pct": 89.6,
+        "active_groups": 3
+      },
+      {
+        "step": 87,
+        "acc_pct": 91.0,
+        "easy_calls": 0.94,
+        "hard_calls": 1.54,
+        "timeout_recovery_pct": 82.1,
+        "active_groups": 3
+      },
+      {
+        "step": 88,
+        "acc_pct": 92.4,
+        "easy_calls": 0.96,
+        "hard_calls": 2.21,
+        "timeout_recovery_pct": 84.4,
+        "active_groups": 3
+      },
+      {
+        "step": 89,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 1
+      },
+      {
+        "step": 90,
+        "acc_pct": 99.3,
+        "easy_calls": 0.94,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 3
+      },
+      {
+        "step": 91,
+        "acc_pct": 91.7,
+        "easy_calls": 0.94,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 97.5,
+        "active_groups": 4
+      },
+      {
+        "step": 92,
+        "acc_pct": 88.9,
+        "easy_calls": 0.92,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 5
+      },
+      {
+        "step": 93,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 94,
+        "acc_pct": 91.7,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 83.9,
+        "active_groups": 4
+      },
+      {
+        "step": 95,
+        "acc_pct": 97.9,
+        "easy_calls": 0.92,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 3
+      },
+      {
+        "step": 96,
+        "acc_pct": 93.1,
+        "easy_calls": 0.96,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 2
+      },
+      {
+        "step": 97,
+        "acc_pct": 88.2,
+        "easy_calls": 0.94,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 2
+      },
+      {
+        "step": 98,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 2.0,
+        "timeout_recovery_pct": 84.4,
+        "active_groups": 2
+      },
+      {
+        "step": 99,
+        "acc_pct": 92.4,
+        "easy_calls": 0.92,
+        "hard_calls": 1.71,
+        "timeout_recovery_pct": 89.1,
+        "active_groups": 5
+      },
+      {
+        "step": 100,
+        "acc_pct": 92.4,
+        "easy_calls": 0.94,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 2
+      },
+      {
+        "step": 101,
+        "acc_pct": 98.6,
+        "easy_calls": 0.94,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 3
+      },
+      {
+        "step": 102,
+        "acc_pct": 87.5,
+        "easy_calls": 0.98,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 64.6,
+        "active_groups": 2
+      },
+      {
+        "step": 103,
+        "acc_pct": 91.0,
+        "easy_calls": 0.98,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 85.4,
+        "active_groups": 3
+      },
+      {
+        "step": 104,
+        "acc_pct": 98.6,
+        "easy_calls": 1.0,
+        "hard_calls": 1.08,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 105,
+        "acc_pct": 94.4,
+        "easy_calls": 0.98,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 1
+      },
+      {
+        "step": 106,
+        "acc_pct": 97.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.62,
+        "timeout_recovery_pct": 93.8,
+        "active_groups": 2
+      },
+      {
+        "step": 107,
+        "acc_pct": 86.1,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 64.6,
+        "active_groups": 5
+      },
+      {
+        "step": 108,
+        "acc_pct": 93.1,
+        "easy_calls": 0.94,
+        "hard_calls": 1.42,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 3
+      },
+      {
+        "step": 109,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 80.0,
+        "active_groups": 1
+      },
+      {
+        "step": 110,
+        "acc_pct": 99.3,
+        "easy_calls": 0.98,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 111,
+        "acc_pct": 91.0,
+        "easy_calls": 0.94,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 4
+      },
+      {
+        "step": 112,
+        "acc_pct": 78.5,
+        "easy_calls": 0.96,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 56.2,
+        "active_groups": 4
+      },
+      {
+        "step": 113,
+        "acc_pct": 82.6,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 57.1,
+        "active_groups": 3
+      },
+      {
+        "step": 114,
+        "acc_pct": 97.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.33,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 115,
+        "acc_pct": 99.3,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 116,
+        "acc_pct": 93.8,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 4
+      },
+      {
+        "step": 117,
+        "acc_pct": 82.6,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 55.0,
+        "active_groups": 5
+      },
+      {
+        "step": 118,
+        "acc_pct": 95.8,
+        "easy_calls": 0.96,
+        "hard_calls": 1.38,
+        "timeout_recovery_pct": 91.1,
+        "active_groups": 5
+      },
+      {
+        "step": 119,
+        "acc_pct": 88.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 73.2,
+        "active_groups": 3
+      },
+      {
+        "step": 120,
+        "acc_pct": 97.2,
+        "easy_calls": 0.85,
+        "hard_calls": 1.42,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 5
+      },
+      {
+        "step": 121,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 85.7,
+        "active_groups": 1
+      },
+      {
+        "step": 122,
+        "acc_pct": 86.1,
+        "easy_calls": 1.0,
+        "hard_calls": 2.04,
+        "timeout_recovery_pct": 72.2,
+        "active_groups": 1
+      },
+      {
+        "step": 123,
+        "acc_pct": 97.9,
+        "easy_calls": 0.94,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 3
+      },
+      {
+        "step": 124,
+        "acc_pct": 93.8,
+        "easy_calls": 0.94,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 89.1,
+        "active_groups": 4
+      },
+      {
+        "step": 125,
+        "acc_pct": 93.8,
+        "easy_calls": 0.98,
+        "hard_calls": 1.85,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 4
+      },
+      {
+        "step": 126,
+        "acc_pct": 89.6,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 76.8,
+        "active_groups": 6
+      },
+      {
+        "step": 127,
+        "acc_pct": 95.1,
+        "easy_calls": 0.98,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 3
+      },
+      {
+        "step": 128,
+        "acc_pct": 88.2,
+        "easy_calls": 0.96,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 73.2,
+        "active_groups": 4
+      },
+      {
+        "step": 129,
+        "acc_pct": 93.1,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 2
+      },
+      {
+        "step": 130,
+        "acc_pct": 97.2,
+        "easy_calls": 0.98,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 1
+      },
+      {
+        "step": 131,
+        "acc_pct": 85.4,
+        "easy_calls": 0.94,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 75.0,
+        "active_groups": 3
+      },
+      {
+        "step": 132,
+        "acc_pct": 98.6,
+        "easy_calls": 1.0,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 97.5,
+        "active_groups": 1
+      },
+      {
+        "step": 133,
+        "acc_pct": 92.4,
+        "easy_calls": 0.9,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 89.1,
+        "active_groups": 5
+      },
+      {
+        "step": 134,
+        "acc_pct": 97.9,
+        "easy_calls": 0.98,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 95.0,
+        "active_groups": 2
+      },
+      {
+        "step": 135,
+        "acc_pct": 94.4,
+        "easy_calls": 1.0,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 83.3,
+        "active_groups": 0
+      },
+      {
+        "step": 136,
+        "acc_pct": 93.8,
+        "easy_calls": 0.9,
+        "hard_calls": 1.52,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 6
+      },
+      {
+        "step": 137,
+        "acc_pct": 99.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 138,
+        "acc_pct": 97.9,
+        "easy_calls": 1.0,
+        "hard_calls": 1.75,
+        "timeout_recovery_pct": 94.6,
+        "active_groups": 2
+      },
+      {
+        "step": 139,
+        "acc_pct": 91.0,
+        "easy_calls": 0.94,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 79.2,
+        "active_groups": 4
+      },
+      {
+        "step": 140,
+        "acc_pct": 93.1,
+        "easy_calls": 0.98,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 85.9,
+        "active_groups": 5
+      },
+      {
+        "step": 141,
+        "acc_pct": 93.1,
+        "easy_calls": 0.94,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 88.8,
+        "active_groups": 3
+      },
+      {
+        "step": 142,
+        "acc_pct": 91.0,
+        "easy_calls": 0.96,
+        "hard_calls": 1.67,
+        "timeout_recovery_pct": 80.4,
+        "active_groups": 3
+      },
+      {
+        "step": 143,
+        "acc_pct": 94.4,
+        "easy_calls": 1.0,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 87.5,
+        "active_groups": 0
+      },
+      {
+        "step": 144,
+        "acc_pct": 91.7,
+        "easy_calls": 0.9,
+        "hard_calls": 1.38,
+        "timeout_recovery_pct": 80.0,
+        "active_groups": 4
+      },
+      {
+        "step": 145,
+        "acc_pct": 74.3,
+        "easy_calls": 0.92,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 39.3,
+        "active_groups": 7
+      },
+      {
+        "step": 146,
+        "acc_pct": 94.4,
+        "easy_calls": 1.0,
+        "hard_calls": 1.88,
+        "timeout_recovery_pct": 88.9,
+        "active_groups": 2
+      },
+      {
+        "step": 147,
+        "acc_pct": 98.6,
+        "easy_calls": 0.94,
+        "hard_calls": 1.83,
+        "timeout_recovery_pct": 98.4,
+        "active_groups": 2
+      },
+      {
+        "step": 148,
+        "acc_pct": 97.9,
+        "easy_calls": 0.9,
+        "hard_calls": 1.17,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 4
+      },
+      {
+        "step": 149,
+        "acc_pct": 95.1,
+        "easy_calls": 0.98,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      },
+      {
+        "step": 150,
+        "acc_pct": 99.3,
+        "easy_calls": 0.96,
+        "hard_calls": 1.5,
+        "timeout_recovery_pct": 100.0,
+        "active_groups": 2
+      }
+    ]
+  }
+}
