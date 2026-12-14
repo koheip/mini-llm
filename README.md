@@ -63,10 +63,10 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 
 > ### ⚠️ Limitations & Scope（規模・評価・再現性に関する限界と前提）
 > 本リポジトリは **「単一12GB GPU 上でモデル内部の数学・学習挙動・失敗現象をゼロから検証するマイクロ実験室」** であり、実世界向け大規模基盤モデルとは以下の明確な前提差があります：
-> 1. **モデル・データ規模の限界**: フルスクラッチ事前学習モデルは最大 `15.3M` パラメータ・青空文庫約 `400万文字`（総学習トークン約 `2,500万`）であり、大規模分散学習の経験・汎用知識の網羅を代替するものではありません（実務規模モデルとしては実験Iの `Qwen2.5-7B 4-bit QLoRA` のみ）。
-> 2. **合成・テンプレート評価の前提**: 実験H（対話DPO/RPO）・L（VLM）・O（DiT）・P（ワールドモデル）・Q（ツールエージェント）・R（音声RVQ）は制御された合成環境・テンプレートデータ上で原理検証を行っており、`95〜100%` の高精度は「制御ドメイン内でのアルゴリズム挙動の再現」を示します。特に 15M 日本語チャットは自由対話の知識・一貫性に明確な小規模モデルの限界があります。
-> 3. **単一シード検証**: 大半の比較実験は固定シード（`seed=42`）の ISO-Param 対照実験であり、複数シードによる平均±標準偏差の検証は今後の課題です。
-> 4. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約）は `pytest` および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
+> 1. **モデル・データ規模の限界**: 本リポジトリに学習済み重みを公開しているフルスクラッチ事前学習モデルは最大 `15.3M` パラメータ・青空文庫約 `400万文字`（総学習トークン約 `2,500万`）です（実務規模モデルとしては実験Iの `Qwen2.5-7B 4-bit QLoRA`）。大規模化へ向けた **125.3M 日本語 `Mini-Llama3` の PyTorch DDP 分散学習・Modal H100 ランチャー**（`pretrain_125m_ddp.py` / `modal_train_125m.py`）は実装・RTX 4070 Ti 上でのスモークテスト＆チェックポイント再開まで検証済みですが、1Bトークン級のクラウド本学習の完了・重み公開は次段階です。
+> 2. **合成・テンプレート評価の前提**: 実験H（対話DPO/RPO）・L（VLM）・O（DiT）・P（ワールドモデル）・Q（ツールエージェント）・R（音声RVQ）は制御された合成環境・テンプレートデータ上で原理検証を行っており、`95〜100%` の高精度は「制御ドメイン内でのアルゴリズム挙動の再現」を示します。実データ評価への移行パイプラインとして、公開日本語指示データ（`kunishou/databricks-dolly-15k-ja` 15,015件）を用いた外部検証＆自由対話プローブ評価（`sft_real_chat_eval.py`）を整備しました。
+> 3. **複数シード統計再現性**: 主要2本柱（実験A 知識蒸留・実験R デノイジングRVQ音声）については 3独立シード（`42, 123, 777`）での平均±標準偏差を検証済みです（[図19](figures/fig19_multi_seed_stats.png) / `multi_seed_validation.py`）。残る実験の大半は固定シード（`seed=42`）による ISO-Param 対照実験であり、全実験への多シード展開は今後の課題です。
+> 4. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約・125M 勾配チェックポイント勾配一致＆原子的Save/Resume・SFTプロンプトマスク）は `pytest`（6/6通過）および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
 
 ---
 
@@ -262,6 +262,54 @@ SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル�
 
 ---
 
+## 📊 複数シード統計再現性検証（3独立シード：`42, 123, 777` | `multi_seed_validation.py`）
+
+単一シードの偶然性を排除するため、シードごとに初期重み・ミニバッチ順序・雑音サンプルをすべて独立再生成し、RTX 4070 Ti 上で主要2本柱の 3 シード統計検証を実施しました（総実行時間 `309.4秒` / 結果ログ：`multi_seed_results.json`）：
+
+| 検証トラック | 手法比較 | 指標（3独立シード mean ± std） | 改善幅（mean ± std） | 勝率 |
+| :--- | :--- | :--- | :--- | :---: |
+| **実験A：知識蒸留**（青空文庫 漱石） | Student Baseline (0.27M CE) → **Forward-KL (T=1.0)** | Val PPL: `21.79 ± 0.24` → **`20.42 ± 0.06`**<br>Top-1 Acc: `37.41 ± 0.37%` → **`38.42 ± 0.06%`** | **PPL `-1.37 ± 0.20`**（Gap回復 **`81.0 ± 26.9%`**）<br>分散（std）を **`0.24 → 0.06`（1/4）** へ劇的安定化 | **3/3** |
+| **実験R：音声RVQ**（8kHz 日本語音声） | Clean-Only 4L RVQ → **Denoising 4L RVQ (35% noisy)** | 0 dB ASR: `24.1 ± 5.0%` → **`75.5 ± 3.0%`**<br>5 dB ASR: `57.3 ± 5.0%` → **`90.6 ± 0.2%`**<br>Clean ASR: `93.2 ± 1.5%` → **`95.7 ± 0.5%`** | **0 dB `+51.4 ± 2.6 pt`** / **5 dB `+33.2 ± 4.9 pt`**<br>Codebook利用率 **`99.9 ± 0.2%`** | **3/3** |
+
+![図19：3独立シード統計再現性検証（実験A 知識蒸留 ＆ 実験R デノイジングRVQ音声）](figures/fig19_multi_seed_stats.png)
+
+---
+
+## 🚀 スケールアップ基盤：125M 日本語 Mini-Llama3 分散学習（PyTorch DDP / Modal H100 / Vast.ai）＆ 実データ SFT
+
+15M・合成テンプレート評価の壁を超えるための本番対応スケールアップ基盤を整備し、RTX 4070 Ti (12GB) 上での end-to-end スモークテストまで完了しています：
+
+- **125.3M 日本語 `Mini-Llama3` 分散事前学習（`pretrain_125m_ddp.py`）**:
+  - **構成**: `n_layer=16, n_embd=768, n_head=12, n_kv_head=4 (GQA 3:1), ffn_dim=2048 (SwiGLU), vocab_size=32,000, block_size=1024, Weight Tying` ＝ 正確に **`125,264,640` パラメータ（125.26M）**。
+  - **システム実装**: `torchrun --nproc_per_node=N` 対応の PyTorch **DistributedDataParallel (DDP)**（勾配累積中の `no_sync()`・ランク分割ストリーミング・全ランク評価 `all_reduce`）、BF16 + Activation/Gradient Checkpointing + SDPA/FlashAttention、ハッシュ分割ゼロリーク検証、原子的チェックポイント保存（`.tmp`→`os.replace`）＆ `--resume`、JSONL テレメトリ（`tok/s`, `TFLOP/s`, `VRAM`）。
+  - **RTX 4070 Ti 実機スモークテスト確認値**: 125.26M モデルが **Peak VRAM わずか `2.54〜2.99 GB`**（12GB 内に余裕収容）・約 `11,700〜12,300 tok/s` で稼働し、Loss 減少（`10.52 → 8.22`）および `--resume` 途中再開を確認済み。
+- **Modal H100 クラウドワンコマンド学習（`modal_train_125m.py`）**:
+  - 永続ストレージ `modal.Volume` 付きで自動レジューム対応。Modal の無料枠（月 \$30）内で H100 80GB × 約 1.5 時間（約 \$5〜\$6）の **1Bトークン日本語 Wikipedia 事前学習** を実行可能。
+- **実データ日本語チャット SFT ＆ 外部ベンチマーク評価（`sft_real_chat_eval.py`）**:
+  - 自作テンプレートを排し、公開日本語指示データ **`kunishou/databricks-dolly-15k-ja`（15,015件）** を Hugging Face から直接取得。厳密な Assistant-Only 損失マスク（プロンプト `-100`）、SFT前後の Held-Out Assistant Perplexity（カテゴリ別内訳付き）、自由対話プローブ（「君の正体を教えてくれる？」等）を自動出力。
+
+```bash
+# 1. ローカル 12GB GPU (RTX 4070 Ti 等) での 125M スモークテスト ＆ 実データ SFT 動作確認
+python pretrain_125m_ddp.py --smoke-test --out-dir runs/smoke_125m
+python sft_real_chat_eval.py --ckpt runs/smoke_125m/ckpt_latest.pt --out-dir runs/smoke_125m/sft --smoke-test
+
+# 2. Modal H100 (80GB) での 1Bトークン 日本語 Wikipedia 事前学習 → 実データ Dolly-15k-ja SFT
+modal run modal_train_125m.py --target-tokens 1000000000
+modal run modal_train_125m.py --stage sft
+
+# 3. Vast.ai / マルチGPU環境での PyTorch DDP 分散学習（例: 4 GPU）
+torchrun --nproc_per_node=4 pretrain_125m_ddp.py \
+    --dataset HuggingFaceFW/fineweb-2 --dataset-config jpn_Jpan \
+    --target-tokens 2500000000 --micro-batch-size 8 --grad-accum 8 --grad-checkpoint \
+    --out-dir runs/ja_llama3_125m_ddp
+
+# 4. 3独立シード統計再現性テスト ＆ コア不変条件ユニットテスト (CI)
+python multi_seed_validation.py && python generate_fig19_multiseed.py
+pytest -v tests/
+```
+
+---
+
 ## 🖥️ 統合ローカル Web UI（リアルタイム `<思考>` ＆ 日本語チャット）
 
 ```bash
@@ -327,7 +375,13 @@ python generate_fig16_world_model.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全16実験・完全版）**: 実験A〜Pの数理定式化・定量表・図1〜図16・総合考察（日本語／英語） |
+| `pretrain_125m_ddp.py` / `modal_train_125m.py` | **125.3M 日本語 Mini-Llama3 分散事前学習（PyTorch DDP / BF16 / 勾配チェックポイント / 原子的Resume）＆ Modal H100 ランチャー** |
+| `sft_real_chat_eval.py` | **実データ日本語チャットSFT ＆ 外部ベンチマーク評価**: 公開 `kunishou/databricks-dolly-15k-ja`（15,015件）応答マスク学習・Held-Out PPL・自由対話プローブ |
+| `multi_seed_validation.py` / `multi_seed_results.json` / `generate_fig19_multiseed.py` / `figures/fig19_multi_seed_stats.png` | **3独立シード統計再現性スイート（図19）**: 実験A（知識蒸留）＆ 実験R（音声RVQ）の mean ± std 検証 |
+| `tests/test_core_invariants.py` / `.github/workflows/ci.yml` / `LICENSE` | **CI 自動テスト（`pytest` 6/6通過）＆ MIT ライセンス**: BPE/KV-Cache/Mamba-2/Agent/DiT/Audio/125M勾配チェックポイント＆SFTマスク検証 |
+| `mini_audio_rvq.py` / `generate_fig18_audio.py` / `mini_audio_results.json` / `figures/fig18_mini_audio_rvq.png` | **実験R**: Mini-Audio（デノイジングRVQ・耐雑音ASR・閉ループ制御可能TTS・8kHz WAV生成） |
+| `agentic_tool_rl.py` / `generate_fig17_agent.py` / `agentic_tool_results.json` / `figures/fig17_agentic_tool_rl.png` | **実験Q**: Mini-Agent（AST安全サンドボックス・`<OBS>`マスク・障害リトライ・コスト認識Dr.GRPO） |
+| `PAPER.md` / `PAPER_EN.md` | **統合研究論文（全18実験・完全版）**: 実験A〜Rの数理定式化・定量表・図1〜図18・総合考察（日本語／英語） |
 | `world_model_dreamer.py` / `generate_fig16_world_model.py` / `world_model_results.json` | **実験P**: ミニ・ワールドモデル（Visual AE＋行動条件付き Dynamics Transformer・25歩閉ループ夢想・反事実分岐・夢想内MPC 100%） |
 | `mini_world_model_2m.pt` / `figures/fig16_world_model.png` | **実験P 学習済みワールドモデル（FP16・約4.2MB・HF公開）＆ 図16** |
 | `dit_flow_experiment.py` / `generate_fig15_dit.py` / `dit_flow_results.json` | **実験O**: フルスクラッチ Mini-DiT（4.99M・Rectified Flow vs DDPM・CFG用量反応・Mini-LLaVA閉ループ読解・Zero-Shot生成） |

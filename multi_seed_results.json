@@ -1,0 +1,451 @@
+{
+  "seeds": [
+    42,
+    123,
+    777
+  ],
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "torch_version": "2.11.0+cu128",
+  "total_time_sec": 309.4,
+  "track1_distillation": {
+    "per_seed": [
+      {
+        "seed": 42,
+        "teacher": {
+          "val_loss": 2.9779,
+          "val_ppl": 19.65,
+          "top1_acc": 40.33,
+          "top5_acc": 67.5,
+          "train_time_sec": 32.17
+        },
+        "student_baseline": {
+          "val_loss": 3.0928,
+          "val_ppl": 22.04,
+          "top1_acc": 37.0,
+          "top5_acc": 65.02,
+          "train_time_sec": 9.45
+        },
+        "student_kd_fwd_t1": {
+          "val_loss": 3.0179,
+          "val_ppl": 20.45,
+          "top1_acc": 38.36,
+          "top5_acc": 66.23,
+          "train_time_sec": 23.21
+        },
+        "delta_ppl": 1.59,
+        "delta_top1_pt": 1.36,
+        "gap_recovery_pct": 66.5,
+        "kd_wins": true
+      },
+      {
+        "seed": 123,
+        "teacher": {
+          "val_loss": 2.9824,
+          "val_ppl": 19.74,
+          "top1_acc": 39.97,
+          "top5_acc": 67.48,
+          "train_time_sec": 31.82
+        },
+        "student_baseline": {
+          "val_loss": 3.0801,
+          "val_ppl": 21.76,
+          "top1_acc": 37.54,
+          "top5_acc": 65.47,
+          "train_time_sec": 9.37
+        },
+        "student_kd_fwd_t1": {
+          "val_loss": 3.0185,
+          "val_ppl": 20.46,
+          "top1_acc": 38.42,
+          "top5_acc": 66.28,
+          "train_time_sec": 23.18
+        },
+        "delta_ppl": 1.3,
+        "delta_top1_pt": 0.88,
+        "gap_recovery_pct": 64.4,
+        "kd_wins": true
+      },
+      {
+        "seed": 777,
+        "teacher": {
+          "val_loss": 3.0196,
+          "val_ppl": 20.48,
+          "top1_acc": 39.97,
+          "top5_acc": 67.14,
+          "train_time_sec": 31.93
+        },
+        "student_baseline": {
+          "val_loss": 3.0707,
+          "val_ppl": 21.56,
+          "top1_acc": 37.7,
+          "top5_acc": 65.56,
+          "train_time_sec": 9.12
+        },
+        "student_kd_fwd_t1": {
+          "val_loss": 3.013,
+          "val_ppl": 20.35,
+          "top1_acc": 38.47,
+          "top5_acc": 66.25,
+          "train_time_sec": 23.22
+        },
+        "delta_ppl": 1.21,
+        "delta_top1_pt": 0.77,
+        "gap_recovery_pct": 112.0,
+        "kd_wins": true
+      }
+    ],
+    "aggregate": {
+      "teacher_val_ppl": {
+        "mean": 19.96,
+        "std": 0.46,
+        "min": 19.65,
+        "max": 20.48,
+        "values": [
+          19.65,
+          19.74,
+          20.48
+        ]
+      },
+      "teacher_top1_acc": {
+        "mean": 40.09,
+        "std": 0.21,
+        "min": 39.97,
+        "max": 40.33,
+        "values": [
+          40.33,
+          39.97,
+          39.97
+        ]
+      },
+      "baseline_val_ppl": {
+        "mean": 21.79,
+        "std": 0.24,
+        "min": 21.56,
+        "max": 22.04,
+        "values": [
+          22.04,
+          21.76,
+          21.56
+        ]
+      },
+      "baseline_top1_acc": {
+        "mean": 37.41,
+        "std": 0.37,
+        "min": 37.0,
+        "max": 37.7,
+        "values": [
+          37.0,
+          37.54,
+          37.7
+        ]
+      },
+      "kd_val_ppl": {
+        "mean": 20.42,
+        "std": 0.06,
+        "min": 20.35,
+        "max": 20.46,
+        "values": [
+          20.45,
+          20.46,
+          20.35
+        ]
+      },
+      "kd_top1_acc": {
+        "mean": 38.42,
+        "std": 0.06,
+        "min": 38.36,
+        "max": 38.47,
+        "values": [
+          38.36,
+          38.42,
+          38.47
+        ]
+      },
+      "delta_ppl_reduction": {
+        "mean": 1.37,
+        "std": 0.2,
+        "min": 1.21,
+        "max": 1.59,
+        "values": [
+          1.59,
+          1.3,
+          1.21
+        ]
+      },
+      "delta_top1_pt": {
+        "mean": 1.0,
+        "std": 0.31,
+        "min": 0.77,
+        "max": 1.36,
+        "values": [
+          1.36,
+          0.88,
+          0.77
+        ]
+      },
+      "gap_recovery_pct": {
+        "mean": 81.0,
+        "std": 26.9,
+        "min": 64.4,
+        "max": 112.0,
+        "values": [
+          66.5,
+          64.4,
+          112.0
+        ]
+      },
+      "kd_win_count": 3,
+      "total_seeds": 3
+    }
+  },
+  "track2_audio_rvq": {
+    "per_seed": [
+      {
+        "seed": 42,
+        "clean_only_rvq": {
+          "val_snr_db": 13.58,
+          "codebook_util_pct": 100.0,
+          "sec": 9.3,
+          "asr": {
+            "clean": 91.5,
+            "snr_10db": 71.1,
+            "snr_5db": 52.0,
+            "snr_0db": 20.9
+          }
+        },
+        "denoising_rvq": {
+          "val_snr_db": 11.5,
+          "codebook_util_pct": 100.0,
+          "sec": 9.0,
+          "asr": {
+            "clean": 95.2,
+            "snr_10db": 94.6,
+            "snr_5db": 90.4,
+            "snr_0db": 72.6
+          }
+        },
+        "gain_0db_pt": 51.7,
+        "gain_5db_pt": 38.4,
+        "denoising_wins_0db": true
+      },
+      {
+        "seed": 123,
+        "clean_only_rvq": {
+          "val_snr_db": 12.64,
+          "codebook_util_pct": 100.0,
+          "sec": 9.8,
+          "asr": {
+            "clean": 94.4,
+            "snr_10db": 76.3,
+            "snr_5db": 62.0,
+            "snr_0db": 29.8
+          }
+        },
+        "denoising_rvq": {
+          "val_snr_db": 12.34,
+          "codebook_util_pct": 100.0,
+          "sec": 8.7,
+          "asr": {
+            "clean": 96.1,
+            "snr_10db": 94.1,
+            "snr_5db": 90.7,
+            "snr_0db": 78.5
+          }
+        },
+        "gain_0db_pt": 48.7,
+        "gain_5db_pt": 28.7,
+        "denoising_wins_0db": true
+      },
+      {
+        "seed": 777,
+        "clean_only_rvq": {
+          "val_snr_db": 13.01,
+          "codebook_util_pct": 100.0,
+          "sec": 9.0,
+          "asr": {
+            "clean": 93.7,
+            "snr_10db": 72.4,
+            "snr_5db": 58.0,
+            "snr_0db": 21.5
+          }
+        },
+        "denoising_rvq": {
+          "val_snr_db": 12.3,
+          "codebook_util_pct": 99.7,
+          "sec": 18.8,
+          "asr": {
+            "clean": 95.7,
+            "snr_10db": 94.4,
+            "snr_5db": 90.6,
+            "snr_0db": 75.4
+          }
+        },
+        "gain_0db_pt": 53.9,
+        "gain_5db_pt": 32.6,
+        "denoising_wins_0db": true
+      }
+    ],
+    "aggregate": {
+      "clean_only": {
+        "val_snr_db": {
+          "mean": 13.08,
+          "std": 0.47,
+          "min": 12.64,
+          "max": 13.58,
+          "values": [
+            13.58,
+            12.64,
+            13.01
+          ]
+        },
+        "codebook_util_pct": {
+          "mean": 100.0,
+          "std": 0.0,
+          "min": 100.0,
+          "max": 100.0,
+          "values": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "asr_clean": {
+          "mean": 93.2,
+          "std": 1.5,
+          "min": 91.5,
+          "max": 94.4,
+          "values": [
+            91.5,
+            94.4,
+            93.7
+          ]
+        },
+        "asr_10db": {
+          "mean": 73.3,
+          "std": 2.7,
+          "min": 71.1,
+          "max": 76.3,
+          "values": [
+            71.1,
+            76.3,
+            72.4
+          ]
+        },
+        "asr_5db": {
+          "mean": 57.3,
+          "std": 5.0,
+          "min": 52.0,
+          "max": 62.0,
+          "values": [
+            52.0,
+            62.0,
+            58.0
+          ]
+        },
+        "asr_0db": {
+          "mean": 24.1,
+          "std": 5.0,
+          "min": 20.9,
+          "max": 29.8,
+          "values": [
+            20.9,
+            29.8,
+            21.5
+          ]
+        }
+      },
+      "denoising": {
+        "val_snr_db": {
+          "mean": 12.05,
+          "std": 0.47,
+          "min": 11.5,
+          "max": 12.34,
+          "values": [
+            11.5,
+            12.34,
+            12.3
+          ]
+        },
+        "codebook_util_pct": {
+          "mean": 99.9,
+          "std": 0.2,
+          "min": 99.7,
+          "max": 100.0,
+          "values": [
+            100.0,
+            100.0,
+            99.7
+          ]
+        },
+        "asr_clean": {
+          "mean": 95.7,
+          "std": 0.5,
+          "min": 95.2,
+          "max": 96.1,
+          "values": [
+            95.2,
+            96.1,
+            95.7
+          ]
+        },
+        "asr_10db": {
+          "mean": 94.4,
+          "std": 0.3,
+          "min": 94.1,
+          "max": 94.6,
+          "values": [
+            94.6,
+            94.1,
+            94.4
+          ]
+        },
+        "asr_5db": {
+          "mean": 90.6,
+          "std": 0.2,
+          "min": 90.4,
+          "max": 90.7,
+          "values": [
+            90.4,
+            90.7,
+            90.6
+          ]
+        },
+        "asr_0db": {
+          "mean": 75.5,
+          "std": 3.0,
+          "min": 72.6,
+          "max": 78.5,
+          "values": [
+            72.6,
+            78.5,
+            75.4
+          ]
+        }
+      },
+      "gain_0db_pt": {
+        "mean": 51.4,
+        "std": 2.6,
+        "min": 48.7,
+        "max": 53.9,
+        "values": [
+          51.7,
+          48.7,
+          53.9
+        ]
+      },
+      "gain_5db_pt": {
+        "mean": 33.2,
+        "std": 4.9,
+        "min": 28.7,
+        "max": 38.4,
+        "values": [
+          38.4,
+          28.7,
+          32.6
+        ]
+      },
+      "denoising_win_count": 3,
+      "total_seeds": 3
+    }
+  }
+}

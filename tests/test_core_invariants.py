@@ -18,6 +18,15 @@ from agentic_tool_rl import AgentTokenizer, ToolSandbox, encode_with_agent_mask,
 from dit_flow_experiment import MiniDiT, caption_to_word_ids
 from world_model_dreamer import VisualAutoencoder, CausalDynamicsTransformer
 from mini_audio_rvq import MiniAudioRVQCodec, wav_to_logspec_batch, logspec_to_wav_griffin_lim, N_SAMPLES
+from pretrain_125m_ddp import (
+    ASSISTANT_ID,
+    EOS_ID,
+    MiniLlama3Scale,
+    ScaleLlama3Config,
+    build_optimizer,
+    is_val_doc,
+    save_checkpoint_atomic,
+)
 
 
 def test_byte_bpe_lossless_roundtrip():
@@ -155,3 +164,63 @@ def test_dit_world_model_and_audio_rvq_contracts():
         assert int(codes.min()) >= 0 and int(codes.max()) < 32
     wav_rec = logspec_to_wav_griffin_lim(rec_spec[0].numpy(), n_iter=4)
     assert wav_rec.shape == (N_SAMPLES,) and np.isfinite(wav_rec).all()
+
+
+def test_scale_125m_grad_checkpoint_resume_and_sft_masking(tmp_path):
+    """Verify exact 125M param count on meta device, grad-checkpoint parity, atomic save/resume, and SFT prompt masking."""
+    from sft_real_chat_eval import tokenize_sft_example
+
+    # 1. Exact 125.26M preset parameter count (zero RAM via meta device)
+    with torch.device("meta"):
+        m125 = MiniLlama3Scale(ScaleLlama3Config())
+    assert m125.count_parameters() == 125_264_640
+
+    # 2. Gradient checkpointing forward + backward gradient parity
+    torch.manual_seed(7)
+    cfg_no = ScaleLlama3Config(vocab_size=64, block_size=32, n_embd=48, n_head=6, n_kv_head=2, n_layer=2, ffn_dim=128, grad_checkpoint=False)
+    cfg_ck = ScaleLlama3Config(vocab_size=64, block_size=32, n_embd=48, n_head=6, n_kv_head=2, n_layer=2, ffn_dim=128, grad_checkpoint=True)
+    m_no = MiniLlama3Scale(cfg_no).train()
+    m_ck = MiniLlama3Scale(cfg_ck).train()
+    m_ck.load_state_dict(m_no.state_dict())
+
+    xb = torch.randint(0, 64, (2, 16))
+    yb = torch.randint(0, 64, (2, 16))
+    logits_no, loss_no = m_no(xb, yb)
+    loss_no.backward()
+    logits_ck, loss_ck = m_ck(xb, yb)
+    loss_ck.backward()
+
+    assert float((logits_no - logits_ck).abs().max().item()) < 1e-5
+    assert abs(float(loss_no.item()) - float(loss_ck.item())) < 1e-6
+    for p_no, p_ck in zip(m_no.parameters(), m_ck.parameters()):
+        assert float((p_no.grad - p_ck.grad).abs().max().item()) < 1e-5
+
+    # 3. Atomic checkpoint save & exact reload parity
+    opt = build_optimizer(m_no, lr=1e-3, weight_decay=0.1, device_type="cpu")
+    ckpt_file = tmp_path / "ckpt_test.pt"
+    save_checkpoint_atomic(ckpt_file, m_no, opt, step=5, tokens_seen=1280, best_val_loss=3.21, tokenizer_path=tmp_path / "tok.json")
+    loaded = torch.load(ckpt_file, map_location="cpu", weights_only=False)
+    m_re = MiniLlama3Scale(ScaleLlama3Config(**loaded["model_cfg"])).eval()
+    m_re.load_state_dict(loaded["model_state"])
+    m_no.eval()
+    with torch.no_grad():
+        assert float((m_no(xb)[0] - m_re(xb)[0]).abs().max().item()) < 1e-6
+    assert loaded["step"] == 5 and loaded["tokens_seen"] == 1280
+
+    # 4. Deterministic hash train/val split & strict SFT assistant-only loss masking
+    assert is_val_doc("夏目漱石の小説について説明する。") == is_val_doc("夏目漱石の小説について説明する。")
+
+    class _DummyEnc:
+        def __init__(self, ids):
+            self.ids = ids
+
+    class _DummyTok:
+        def encode(self, text: str):
+            return _DummyEnc([10 + (ord(c) % 40) for c in text])
+
+    ex = {"instruction": "質問です", "input": "", "output": "回答します", "category": "open_qa"}
+    x_ids, y_ids, cat = tokenize_sft_example(ex, _DummyTok(), max_len=64)
+    assert cat == "open_qa" and len(x_ids) == len(y_ids)
+    asst_pos = x_ids.index(ASSISTANT_ID)
+    assert all(t == -100 for t in y_ids[:asst_pos]), "Prompt tokens must be masked to -100!"
+    assert y_ids[asst_pos] != -100 and y_ids[-1] == EOS_ID
