@@ -484,11 +484,9 @@ def save_checkpoint_atomic(
 
 
 @torch.no_grad()
-def evaluate_stream(
+def evaluate_cached(
     model: nn.Module,
-    val_stream: PackedTokenStream,
-    micro_batch_size: int,
-    eval_batches: int,
+    val_batches: list[tuple[torch.Tensor, torch.Tensor]],
     device: torch.device,
     use_amp: bool,
     amp_dtype: torch.dtype,
@@ -496,12 +494,13 @@ def evaluate_stream(
 ) -> tuple[float, float]:
     model.eval()
     loss_sum = 0.0
-    for _ in range(eval_batches):
-        xb, yb = val_stream.next_batch(micro_batch_size, device)
+    for xb_cpu, yb_cpu in val_batches:
+        xb = xb_cpu.to(device, non_blocking=True)
+        yb = yb_cpu.to(device, non_blocking=True)
         with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
             _, loss = model(xb, yb)
         loss_sum += float(loss.item())
-    avg = torch.tensor(loss_sum / max(1, eval_batches), device=device)
+    avg = torch.tensor(loss_sum / max(1, len(val_batches)), device=device)
     if world_size > 1:
         dist.all_reduce(avg, op=dist.ReduceOp.SUM)
         avg /= world_size
@@ -665,6 +664,12 @@ def main():
         iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed + 77, want_val=True),
         tokenizer, cfg.block_size, rank, world_size,
     )
+    # Materialize fixed held-out validation batches once for apples-to-apples PPL tracking & zero eval I/O stall
+    cpu_dev = torch.device("cpu")
+    val_batches = [val_stream.next_batch(args.micro_batch_size, cpu_dev) for _ in range(args.eval_batches)]
+    if is_master:
+        val_toks = args.eval_batches * args.micro_batch_size * cfg.block_size * world_size
+        print(f"[Val Cache] Materialized {args.eval_batches} fixed held-out batches ({val_toks:,} tokens across {world_size} rank(s)).", flush=True)
 
     metrics_file = out_dir / "metrics.jsonl"
     if device.type == "cuda":
@@ -705,8 +710,8 @@ def main():
         do_eval = (step == 1) or (step % args.eval_interval == 0) or (step == total_steps)
         val_loss, val_ppl = None, None
         if do_eval:
-            val_loss, val_ppl = evaluate_stream(
-                model, val_stream, args.micro_batch_size, args.eval_batches, device, use_amp, amp_dtype, world_size
+            val_loss, val_ppl = evaluate_cached(
+                model, val_batches, device, use_amp, amp_dtype, world_size
             )
 
         if is_master and (step == 1 or step % max(1, args.eval_interval // 2) == 0 or do_eval):
