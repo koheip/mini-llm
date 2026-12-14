@@ -433,11 +433,24 @@ To evaluate frontier multi-turn Agentic RL (`o3` / `Search-R1` / `Claude Code` s
 
 ---
 
-## 20. Synthesis & Conclusion
+## 20. Experiment R: Mini-Audio Multimodal AI (Denoising RVQ Codec + Noise-Robust ASR + Controllable TTS)
 
-Across all seventeen experiments (A–Q) on a single 12GB RTX 4070 Ti, we have empirically reproduced the full arc of modern AI—from Transformer pretraining, white-box & 500× black-box distillation, 10-generation model-collapse suppression, verifiable reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE scaling reversal, masked SFT + RPO alignment, and 4-bit QLoRA 7B specialization, through post-Transformer architectures (**Mamba-2 SSD / Hybrid Mini-Jamba / DiffuLLaMA**), a from-scratch Vision-Language Model (**Mini-LLaVA 5.15M**), **Anthropic-style Mechanistic Interpretability (`Top-K + AuxK SAE`)**, **Test-Time Compute Scaling (`PRM` / OOD defense)**, **Generative Image Synthesis (`Mini-DiT` Rectified Flow)**, an **Action-Conditioned Neural World Model (`Mini-Dreamer / Genie`, 100% imagination-only MPC)**, and a **Multi-Turn Autonomous Tool-Use Agent (`Mini-Agent` Dr.GRPO)**.
+Completing the final human modality (Sound/Speech) from scratch on a single RTX 4070 Ti, we built **Mini-Audio (`2.77M` params)** combining a SoundStream/EnCodec-style **4-level Denoising Residual Vector Quantization (RVQ) Audio Codec** (EMA updates + dead-code restart), a **Noise-Robust Audio-to-Text Transformer (ASR)**, and a **Moshi/MusicGen-style Autoregressive Text-to-RVQ-Token TTS Transformer** (`mini_audio_rvq.py`) evaluated on 8 kHz Japanese formant-synthesized speech (`8 words × 3 voice pitches × 3 intonations = 72 combos`, with 4 held out for Zero-Shot).
 
-Our zero-server **12-tab Pure-JS browser demo** (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) runs **Autonomous Mini-Agent (live tool sandbox & forced-fault self-correction)**, **Playable INT8 Mini-Genie World Model (zero game engine!)**, **4-step Mini-DiT image generation + closed-loop Mini-LLaVA grading**, **Layer-4 SAE brain-steering sliders**, **live INT8 PRM Test-Time Scaling**, **Mini-LLaVA visual QA & gaze heatmaps**, **Mini-DiffuLLaMA parallel denoising & infilling**, **15.3M Mini-Llama3 chat**, and **Sparse MoE expert routing**, all released under the MIT license.
+![Figure 18: Experiment R Mini-Audio Multimodal AI](figures/fig18_mini_audio_rvq.png)
+
+- **RVQ Rate-Distortion (`100.0%` Codebook Utilization across all depths)**: Spec SNR improves monotonically from `9.91 dB` (`1L / 0.16 kbps`) → `11.14 dB` (`2L`) → **`12.73 dB` (`4L / 0.66 kbps`, ~194× compression)** → `13.01 dB` (`8L`).
+- **Noise-Robust Listening (Denoising RVQ `+58.6pt` at 0dB)**: At `0.66 kbps` discrete RVQ tokens, exact 3-attribute recognition holds **`97.8%` (Clean) / `97.4%` (10dB) / `95.4%` (5dB) / `81.9%` (0dB)** (up `+58.6pt` from `23.3%` for clean-only RVQ!).
+- **Controllable Speaking & Closed-Loop Grading (`100.0%` Seen) + Playable WAVs**: Autoregressively generating 64 RVQ tokens and reconstructing 8 kHz `.wav` via Griffin-Lim hits **`100.0%` exact Word+Voice+Intonation match** across all 68 seen combos (`100%` voice / `75%` word on unseen Zero-Shot combos, mirroring Experiment O's cross-modal compositional entanglement).
+- **Browser Tab 13 (`Mini-Audio` INT8 `3.06 MB`)**: Runs end-to-end TTS + 28-iter Radix-2 FFT Griffin-Lim + closed-loop ASR in **`~104 ms`** with live **Web Audio API** playback!
+
+---
+
+## 21. Synthesis & Conclusion
+
+Across all **eighteen experiments (A–R)** on a single 12GB RTX 4070 Ti, we have empirically reproduced all **12 major pillars of modern AI**—spanning Transformer pretraining, distillation, model-collapse defense, reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE, RPO alignment, 4-bit QLoRA 7B, post-Transformers (**Mamba-2 / Hybrid Mini-Jamba / DiffuLLaMA**), Vision-Language (**Mini-LLaVA**), Mechanistic Interpretability (**Top-K SAE**), Test-Time Scaling (**PRM**), Generative Image Synthesis (**Mini-DiT**), Action-Conditioned World Models (**Mini-Genie**), Multi-Turn Autonomous Tool-Use Agents (**Mini-Agent**), and Speech/Audio Multimodality (**Mini-Audio RVQ**).
+
+Our zero-server **13-tab Pure-JS browser demo** (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) lets anyone run all major modalities directly in their browser—including **live Web Audio Mini-Audio TTS/ASR**, **forced-fault self-correcting Mini-Agent**, **zero-game-engine Mini-Genie**, **4-step Mini-DiT + Mini-LLaVA closed loop**, **SAE brain steering**, and **live PRM**—all released under the MIT license.
 
 ---
 

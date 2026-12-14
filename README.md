@@ -39,12 +39,14 @@ tags:
   - world-model
   - agentic-rl
   - tool-use
+  - audio-multimodal
+  - rvq-codec
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ現代AI 全17実験コンプリート（LLM × ポストTransformer × VLM × SAE × PRM × DiT画像生成 × ワールドモデル × 自律ツール利用エージェント / 実験A〜Q）
+# 🤖 Mini-GPT Research Lab — フルスクラッチ現代AI 全18実験コンプリート（現代AI 12本柱 100% 完全制覇 / 実験A〜R）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel / Mini-Agent**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの全領域を網羅する全17実験（実験A〜Q）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel / Mini-Agent / Mini-Audio**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの主要12本柱すべてを網羅する全18実験（実験A〜R）** を体系的に実装・実証した研究プロジェクトです。
 
 <p>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
@@ -52,14 +54,14 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（全12タブ Pure JS ブラウザ内推論：🤖 自律ツール利用エージェント「Mini-Agent」・🌍 プレイアブル ワールドモデル「Mini-Genie」・🎨 4歩画像生成「Mini-DiT」→自作VLM閉ループ採点・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA 視覚QA＆視線・🌀 DiffuLLaMA 並列拡散＆穴埋め・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（全17実験の学習済み重み・図1〜17・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（全13タブ Pure JS ブラウザ内推論：🔊 ミニ音声AI「Mini-Audio」(Web Audio生再生)・🤖 自律エージェント「Mini-Agent」・🌍 プレイアブル ワールドモデル「Mini-Genie」・🎨 4歩画像生成「Mini-DiT」→自作VLM閉ループ採点・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA・🌀 DiffuLLaMA・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（全18実験の学習済み重み・図1〜18・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全17実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合研究論文（全18実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
 
 ---
 
-## 🔬 全17個の実証実験と主要成果（実験A〜Q）
+## 🔬 全18個の実証実験と主要成果（実験A〜R）
 
 ### 1. 実験A：ホワイトボックス知識蒸留アブレーション (`distill_experiment.py`)
 夏目漱石『こころ』＋『坊っちゃん』（251,470文字・語彙数2,465文字）において、540万パラメータの先生モデル（20.64 MB）からわずか **4.9%（1/20サイズ、26.6万パラメータ・1.03 MB）** の超軽量生徒モデルへ蒸留：
@@ -237,6 +239,17 @@ SD3 / Flux / Sora 方式の **adaLN-Zero DiT ＋ 非PADマスク Cross-Attention
 - **ブラウザデモ Space に Tab 12（Mini-Agent）を追加（全12タブ完全版）**: Pure JS INT8（`2.45 MB` / `490+ tok/s`）で、ライブ変数ストア＋「⚡ 1回目ツール強制タイムアウト注入」による自己修正をブラウザ単体で実体験可能！
 
 ![図17：実験Q 自律ツール利用エージェント「Mini-Agent」（マルチターン Dr.GRPO 自己修正＆ツール統合）](figures/fig17_agentic_tool_rl.png)
+
+---
+
+### 18. 実験R：ミニ音声マルチモーダル AI「Mini-Audio」（RVQ 音声トークン化 ＋ 聴く＆鳴らす）(`mini_audio_rvq.py`)
+SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル量子化（RVQ）オーディオコーデック ＋ 聴くAI（耐雑音ASR） ＋ 話すAI（自己回帰RVQ-TTS）**（総計 `2.77M`）をゼロから構築し、8kHz 日本語フォルマント音声（8単語×3声質×3抑揚＝72組合せ、4組合せ Zero-Shot 除外）で検証：
+- **デノイジング RVQ Rate-Distortion（全階層 Codebook 利用率 `100.0%`）**: 1層 (`0.16 kbps`, `9.91 dB`) → 2層 (`11.14 dB`) → **4層 (`0.66 kbps`, 約194倍圧縮, `12.73 dB`)** → 8層 (`13.01 dB`) と単調向上。
+- **耐雑音 聴くAI（0dB強雑音で `+58.6pt` 改善）**: 0.66 kbps の離散 RVQ トークンだけでも Clean **`97.8%`**・10dB **`97.4%`**・5dB **`95.4%`**・**0dB `81.9%`**（Clean単独学習 RVQ `23.3%` から `+58.6pt`）を維持。
+- **制御可能 TTS 閉ループ判定 `100.0%` ＆ 実再生 WAV 生成**: 日本語条件から64個の離散音声トークンを自己回帰生成→Griffin-Limで8kHz WAV復元した結果、既知68組合せで **単語/声質/抑揚すべて `100.0%` 完全一致**！Zero-Shot 未知4組合せでも声質 **`100.0%`**・単語 **`75.0%`**（実験Oと共通の組合わせ絡み合いを確認）。
+- **ブラウザデモ Space に Tab 13（Mini-Audio）を追加（全13タブ完全版）**: Pure JS INT8（`3.06 MB`・約 `104 ms`）＋ **Web Audio API** でブラウザから実際に音を鳴らし、閉ループASR採点＆5dB/0dB耐雑音デノイズまで体験可能！
+
+![図18：実験R ミニ音声マルチモーダル AI「Mini-Audio」（デノイジングRVQ・耐雑音ASR・閉ループTTS）](figures/fig18_mini_audio_rvq.png)
 
 ---
 

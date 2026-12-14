@@ -1,0 +1,150 @@
+{
+  "experiment": "Experiment R: Mini-Audio Multimodal AI (From-Scratch RVQ Audio Codec + Noise-Robust ASR + Controllable TTS & Zero-Shot Composition)",
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "sample_rate": 8000,
+  "n_samples": 5120,
+  "total_params": 2768400,
+  "component_params": {
+    "codec_4l": 280129,
+    "asr_rvq": 840334,
+    "tts_rvq_lm": 1647937
+  },
+  "rvq_rate_distortion": [
+    {
+      "n_levels": 1,
+      "n_codes": 96,
+      "bitrate_kbps": 0.16,
+      "val_l1": 0.0634,
+      "val_snr_db": 9.91,
+      "codebook_util_pct": 100.0,
+      "params": 280129,
+      "sec": 5.6
+    },
+    {
+      "n_levels": 2,
+      "n_codes": 96,
+      "bitrate_kbps": 0.33,
+      "val_l1": 0.0548,
+      "val_snr_db": 11.14,
+      "codebook_util_pct": 100.0,
+      "params": 280129,
+      "sec": 6.7
+    },
+    {
+      "n_levels": 4,
+      "n_codes": 96,
+      "bitrate_kbps": 0.66,
+      "val_l1": 0.0442,
+      "val_snr_db": 12.73,
+      "codebook_util_pct": 100.0,
+      "params": 280129,
+      "sec": 8.6
+    },
+    {
+      "n_levels": 8,
+      "n_codes": 96,
+      "bitrate_kbps": 1.32,
+      "val_l1": 0.0429,
+      "val_snr_db": 13.01,
+      "codebook_util_pct": 100.0,
+      "params": 280129,
+      "sec": 13.9
+    }
+  ],
+  "asr_noise_sweep": {
+    "continuous_spec": {
+      "clean": {
+        "word_acc": 100.0,
+        "voice_acc": 100.0,
+        "int_acc": 100.0,
+        "exact_all_acc": 100.0
+      },
+      "snr_10db": {
+        "word_acc": 100.0,
+        "voice_acc": 100.0,
+        "int_acc": 100.0,
+        "exact_all_acc": 100.0
+      },
+      "snr_5db": {
+        "word_acc": 100.0,
+        "voice_acc": 100.0,
+        "int_acc": 100.0,
+        "exact_all_acc": 100.0
+      },
+      "snr_0db": {
+        "word_acc": 98.3,
+        "voice_acc": 99.8,
+        "int_acc": 99.1,
+        "exact_all_acc": 97.4
+      }
+    },
+    "rvq_4l_discrete": {
+      "clean": {
+        "word_acc": 99.4,
+        "voice_acc": 100.0,
+        "int_acc": 98.3,
+        "exact_all_acc": 97.8
+      },
+      "snr_10db": {
+        "word_acc": 99.3,
+        "voice_acc": 100.0,
+        "int_acc": 98.1,
+        "exact_all_acc": 97.4
+      },
+      "snr_5db": {
+        "word_acc": 98.0,
+        "voice_acc": 100.0,
+        "int_acc": 97.2,
+        "exact_all_acc": 95.4
+      },
+      "snr_0db": {
+        "word_acc": 90.7,
+        "voice_acc": 99.8,
+        "int_acc": 90.0,
+        "exact_all_acc": 81.9
+      }
+    },
+    "rvq_4l_zeroshot_clean": {
+      "word_acc": 90.8,
+      "voice_acc": 99.2,
+      "int_acc": 65.0,
+      "exact_all_acc": 56.7
+    }
+  },
+  "tts_closed_loop": {
+    "seen_68_combos": {
+      "by_cont_asr": {
+        "word_acc": 100.0,
+        "voice_acc": 100.0,
+        "int_acc": 100.0,
+        "exact_all_acc": 100.0
+      },
+      "by_rvq_asr": {
+        "word_acc": 100.0,
+        "voice_acc": 100.0,
+        "int_acc": 100.0,
+        "exact_all_acc": 100.0
+      }
+    },
+    "zeroshot_4_combos": {
+      "by_cont_asr": {
+        "word_acc": 75.0,
+        "voice_acc": 100.0,
+        "int_acc": 50.0,
+        "exact_all_acc": 25.0
+      },
+      "by_rvq_asr": {
+        "word_acc": 75.0,
+        "voice_acc": 100.0,
+        "int_acc": 75.0,
+        "exact_all_acc": 50.0
+      }
+    }
+  },
+  "wav_samples": [
+    "audio_samples/real_zeroshot_aoi_high_rise.wav",
+    "audio_samples/rvq4l_reconstructed_aoi_high_rise.wav",
+    "audio_samples/tts_zeroshot_aoi_high_rise.wav",
+    "audio_samples/tts_seen_aoi_low_flat.wav"
+  ]
+}

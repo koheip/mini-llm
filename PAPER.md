@@ -535,9 +535,28 @@ OpenAI o3 / Claude Code / Search-R1 に代表される現代の **Agentic RL（�
 
 ---
 
-## 20. 総合考察および結論：単一コンシューマGPU上での現代AI 全17実験（A〜Q）の体系的実証
+## 20. 実験R：ミニ音声マルチモーダル AI「Mini-Audio」（デノイジング RVQ 音声トークン化 ＋ 聴く＆鳴らす）
 
-本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①ホワイトボックス知識蒸留（A）〜 ⑯ミニ・ワールドモデル（P）に加え、⑰マルチターン自律ツール利用エージェント Mini-Agent（Q）** の全17実験を一貫して定量実証した。さらに、Pure-JS INT8 ブラウザ内推論エンジン（**全12タブ**：**自律エージェント Mini-Agent**・**プレイアブル Mini-Genie ワールドモデル**・**4歩画像生成 Mini-DiT→自作VLM閉ループ採点**・**Layer 4 SAE 脳内ステアリング**・**ライブ PRM 推論時スケーリング**・**Mini-LLaVA 視覚QA＆視線**・**DiffuLLaMA 並列拡散**・**15M Llama 3チャット**・**Sparse MoE 専門分業**）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で体験可能とした。
+### 20.1 実験設計：日本語フォルマント音声・EMA+死コード蘇生 RVQ・双方向 Audio-Text Transformer
+テキスト・視覚（VLM / DiT）・物理世界（ワールドモデル）・自律ツール利用に続く最後の人間モダリティ「音声（波形）」を攻略するため、SoundStream / EnCodec / Moshi / GPT-4o Omni の中核である **残差ベクトル量子化（RVQ）オーディオコーデック ＋ 耐雑音 ASR ＋ 自己回帰 RVQ-TTS**（総計 `2,768,400` パラメータ）をフルスクラッチ構築した（`mini_audio_rvq.py`）。
+
+8kHz・0.64秒（5,120サンプル、STFT `N_FFT=256 / hop=160` による 129bin×32フレーム対数振幅スペクトログラム）の日本語5母音フォルマント合成音声（8単語 × 3声質ピッチ × 3抑揚 ＝ 72組合せ、うち4組合せを Zero-Shot 評価用に完全除外）を用い、① RVQ 階層数アブレーション（1/2/4/8層）、② Clean / 10dB / 5dB / 0dB 耐雑音認識比較、③ 日本語条件からの 64離散トークン自己回帰 TTS → Griffin-Lim 実WAV復元 → 凍結 ASR 閉ループ検証を行った。
+
+### 20.2 定量評価結果
+
+![図18：実験R ミニ音声マルチモーダル AI「Mini-Audio」（デノイジングRVQ・耐雑音ASR・閉ループTTS）](figures/fig18_mini_audio_rvq.png)
+
+| 実証項目 | 主要結果 |
+| :--- | :--- |
+| **① RVQ Rate-Distortion（全層 Codebook 利用率 `100.0%`）** | 1層 (`0.16 kbps`): `9.91 dB` → 2層 (`0.33 kbps`): `11.14 dB` → **4層 (`0.66 kbps`, 194倍圧縮): `12.73 dB` / L1 `0.0442`** → 8層 (`1.32 kbps`): `13.01 dB` |
+| **② 聴く AI（耐雑音テスト：3属性同時完全一致）** | 連続Spec ASR: Clean `100.0%` / 5dB `100.0%` / 0dB `97.4%`。<br>**デノイジング 4層 RVQ 離散トークン ASR (`0.66 kbps`)**: Clean **`97.8%`** / 10dB **`97.4%`** / 5dB **`95.4%`** / **0dB `81.9%`**（Clean単独学習RVQ `23.3%` 比 **`+58.6pt`**！） |
+| **③ 話す AI（Text→64 RVQトークン自己回帰TTS 閉ループ判定）** | 既知 68組合せ: **単語 `100.0%` / 声質 `100.0%` / 抑揚 `100.0%`（3属性全一致 `100.0%`！）** ＆ 8kHz 実再生 WAV 生成。<br>Zero-Shot 未知4組合せ: **声質 `100.0%` / 単語 `75.0%` / 抑揚 `50.0%`**（実験Oの視覚DiTと共通する組合わせ絡み合いを音声でも実証） |
+
+---
+
+## 21. 総合考察および結論：単一コンシューマGPU上での現代AI 全18実験（A〜R・12本柱 100% 完全制覇）
+
+本研究は、外部APIや巨大クラスタに頼らず単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB VRAM）のみを用いて、**①知識蒸留（A）、②10世代モデル崩壊防止（B）、③STaR（C）、④Dr.GRPO+DAPO（D）、⑤Llama 3+Byte-BPE（E）、⑥Sparse MoE（F）、⑦400万字スケーリング＆15.3M（G）、⑧SFT+RPO対話AI化（H）、⑨Qwen2.5-7B 蒸留＆4-bit QLoRA（I）、⑩掛け算＆Python生成（J）、⑪ポストTransformer 4大対決（K）、⑫自作VLM Mini-LLaVA（L）、⑬SAE脳内ステアリング（M）、⑭PRM推論時スケーリング（N）、⑮Mini-DiT画像生成（O）、⑯ミニ・ワールドモデル Mini-Genie（P）、⑰自律ツール利用エージェント Mini-Agent（Q）、⑱ミニ音声マルチモーダル AI Mini-Audio（R）** の **全18実験（現代AI 12本柱 100%）** を一貫して定量実証した。さらに、Pure-JS INT8 ブラウザ内推論エンジン（**全13タブ**：Web Audio生音声再生付き **Mini-Audio**・強制障害自己修正 **Mini-Agent**・ゲームエンジン0行 **Mini-Genie**・4歩画像生成→VLM採点 **Mini-DiT**・**Layer 4 SAE**・**ライブ PRM** 等）を静的Space（https://huggingface.co/spaces/koheip/mini-gpt-ja-demo）へ展開し、世界中の誰でもサーバー不要・無料で全モダリティを体験可能とした。
 
 ---
 
