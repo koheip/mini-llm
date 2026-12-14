@@ -381,17 +381,28 @@ def iter_documents(
                 "Install with `pip install datasets` or pass `--local-corpus aozora_corpus.txt` / `--smoke-test`."
             ) from e
         epoch = 0
+        consecutive_errs = 0
         while True:
-            ds = load_dataset(dataset_name, dataset_config, split="train", streaming=True)
-            if shuffle_buffer > 0:
-                ds = ds.shuffle(seed=seed + epoch, buffer_size=shuffle_buffer)
-            for row in ds:
-                txt = row.get(text_column, "")
-                if isinstance(txt, str) and len(txt) >= 64:
-                    if want_val is not None and is_val_doc(txt) != want_val:
-                        continue
-                    yield txt
-            epoch += 1
+            try:
+                ds = load_dataset(dataset_name, dataset_config, split="train", streaming=True)
+                if shuffle_buffer > 0:
+                    ds = ds.shuffle(seed=seed + epoch, buffer_size=shuffle_buffer)
+                for row in ds:
+                    consecutive_errs = 0
+                    txt = row.get(text_column, "")
+                    if isinstance(txt, str) and len(txt) >= 64:
+                        if want_val is not None and is_val_doc(txt) != want_val:
+                            continue
+                        yield txt
+                epoch += 1
+            except Exception as e:
+                consecutive_errs += 1
+                if consecutive_errs > 8:
+                    raise
+                wait_s = min(60, 5 * consecutive_errs)
+                print(f"[Stream Retry {consecutive_errs}/8] Transient error: {e} — sleeping {wait_s}s and advancing shard seed...", flush=True)
+                time.sleep(wait_s)
+                epoch += 1
 
 
 class PackedTokenStream:
