@@ -354,6 +354,7 @@ def iter_documents(
     seed: int = 42,
     want_val: bool | None = None,
     shuffle_buffer: int = 256,
+    skip_docs: int = 0,
 ) -> Iterator[str]:
     if local_file is not None and local_file.exists():
         raw = local_file.read_text(encoding="utf-8")
@@ -365,12 +366,15 @@ def iter_documents(
             selected = [p for i, p in enumerate(paras) if (i % 10) != 9] or paras
         else:
             selected = paras
-        epoch = 0
+        n_sel = max(1, len(selected))
+        epoch = skip_docs // n_sel
+        offset_in_epoch = skip_docs % n_sel
         while True:
             order = selected[:]
             random.Random(seed + epoch).shuffle(order)
-            for p in order:
+            for p in order[offset_in_epoch:]:
                 yield p
+            offset_in_epoch = 0
             epoch += 1
     else:
         try:
@@ -382,27 +386,35 @@ def iter_documents(
             ) from e
         epoch = 0
         consecutive_errs = 0
+        yielded_this_epoch = skip_docs
         while True:
             try:
                 ds = load_dataset(dataset_name, dataset_config, split="train", streaming=True)
                 if shuffle_buffer > 0:
                     ds = ds.shuffle(seed=seed + epoch, buffer_size=shuffle_buffer)
+                if yielded_this_epoch > 0:
+                    ds = ds.skip(yielded_this_epoch)
                 for row in ds:
                     consecutive_errs = 0
                     txt = row.get(text_column, "")
                     if isinstance(txt, str) and len(txt) >= 64:
                         if want_val is not None and is_val_doc(txt) != want_val:
                             continue
+                        yielded_this_epoch += 1
                         yield txt
                 epoch += 1
+                yielded_this_epoch = 0
             except Exception as e:
                 consecutive_errs += 1
                 if consecutive_errs > 8:
                     raise
                 wait_s = min(60, 5 * consecutive_errs)
-                print(f"[Stream Retry {consecutive_errs}/8] Transient error: {e} — sleeping {wait_s}s and advancing shard seed...", flush=True)
+                print(
+                    f"[Stream Retry {consecutive_errs}/8] Transient error at doc offset {yielded_this_epoch:,}: {e} "
+                    f"— sleeping {wait_s}s and resuming from offset...",
+                    flush=True,
+                )
                 time.sleep(wait_s)
-                epoch += 1
 
 
 class PackedTokenStream:
@@ -415,6 +427,7 @@ class PackedTokenStream:
         block_size: int,
         rank: int,
         world_size: int,
+        initial_doc_idx: int = 0,
     ):
         self.doc_iter = doc_iter
         self.tokenizer = tokenizer
@@ -422,7 +435,7 @@ class PackedTokenStream:
         self.rank = rank
         self.world_size = world_size
         self.buf: list[int] = []
-        self.doc_idx = 0
+        self.doc_idx = initial_doc_idx
 
     def next_batch(self, batch_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
         need = batch_size * (self.block_size + 1)
@@ -481,6 +494,7 @@ def save_checkpoint_atomic(
     tokens_seen: int,
     best_val_loss: float,
     tokenizer_path: Path,
+    stream_docs_seen: int = 0,
 ):
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -491,6 +505,9 @@ def save_checkpoint_atomic(
         "tokens_seen": tokens_seen,
         "best_val_loss": best_val_loss,
         "tokenizer_path": str(tokenizer_path),
+        "stream_docs_seen": stream_docs_seen,
+        "rng_state_cpu": torch.get_rng_state(),
+        "rng_state_cuda": torch.cuda.get_rng_state() if torch.cuda.is_available() else None,
     }
     tmp = path.with_suffix(".pt.tmp")
     torch.save(payload, tmp)
@@ -546,8 +563,8 @@ def setup_distributed() -> tuple[int, int, int, torch.device]:
 def parse_args():
     p = argparse.ArgumentParser(description="125M Japanese Mini-Llama3 Pretraining (Single-GPU & PyTorch DDP)")
     p.add_argument("--out-dir", type=str, default="runs/llama3_125m")
-    p.add_argument("--dataset", type=str, default="wikimedia/wikipedia")
-    p.add_argument("--dataset-config", type=str, default="20231101.ja")
+    p.add_argument("--dataset", type=str, default="HuggingFaceFW/fineweb-2")
+    p.add_argument("--dataset-config", type=str, default="jpn_Jpan")
     p.add_argument("--local-corpus", type=str, default="")
     p.add_argument("--tokenizer-path", type=str, default="")
     p.add_argument("--vocab-size", type=int, default=32000)
@@ -557,7 +574,7 @@ def parse_args():
     p.add_argument("--n-head", type=int, default=12)
     p.add_argument("--n-kv-head", type=int, default=4)
     p.add_argument("--ffn-dim", type=int, default=2048)
-    p.add_argument("--target-tokens", type=int, default=1_000_000_000)
+    p.add_argument("--target-tokens", type=int, default=2_500_000_000)
     p.add_argument("--micro-batch-size", type=int, default=4)
     p.add_argument("--grad-accum", type=int, default=16)
     p.add_argument("--lr", type=float, default=6e-4)
@@ -637,6 +654,7 @@ def main():
     start_step = 0
     tokens_seen = 0
     best_val_loss = float("inf")
+    resume_docs_seen = 0
     ckpt_latest = out_dir / "ckpt_latest.pt"
 
     if args.resume and ckpt_latest.exists():
@@ -646,8 +664,17 @@ def main():
         start_step = int(ckpt["step"])
         tokens_seen = int(ckpt["tokens_seen"])
         best_val_loss = float(ckpt.get("best_val_loss", float("inf")))
+        resume_docs_seen = int(ckpt.get("stream_docs_seen", 0))
+        if ckpt.get("rng_state_cpu") is not None:
+            torch.set_rng_state(ckpt["rng_state_cpu"].cpu())
+        if device.type == "cuda" and ckpt.get("rng_state_cuda") is not None:
+            torch.cuda.set_rng_state(ckpt["rng_state_cuda"].cpu(), device=device)
         if is_master:
-            print(f"[Resume] Restored step={start_step}, tokens_seen={tokens_seen:,}, best_val_loss={best_val_loss:.4f}", flush=True)
+            print(
+                f"[Resume] Restored step={start_step}, tokens_seen={tokens_seen:,}, "
+                f"docs_seen={resume_docs_seen:,}, best_val_loss={best_val_loss:.4f}",
+                flush=True,
+            )
 
     model: nn.Module = raw_model
     if args.compile and device.type == "cuda":
@@ -687,8 +714,11 @@ def main():
         print(f"[Val Cache] Materialized {args.eval_batches} fixed held-out batches ({val_toks:,} tokens across {world_size} rank(s)).", flush=True)
 
     train_stream = PackedTokenStream(
-        iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed, want_val=False, shuffle_buffer=256),
-        tokenizer, cfg.block_size, rank, world_size,
+        iter_documents(
+            args.dataset, args.dataset_config or None, local_file,
+            seed=args.seed, want_val=False, shuffle_buffer=256, skip_docs=resume_docs_seen,
+        ),
+        tokenizer, cfg.block_size, rank, world_size, initial_doc_idx=resume_docs_seen,
     )
 
     metrics_file = out_dir / "metrics.jsonl"
@@ -756,11 +786,17 @@ def main():
             with metrics_file.open("a", encoding="utf-8") as mf:
                 mf.write(json.dumps(rec) + "\n")
 
+        if is_master and val_loss is not None and val_loss < best_val_loss:
+            best_val_loss = val_loss
+            save_checkpoint_atomic(
+                out_dir / "ckpt_best.pt", raw_model, optimizer, step, tokens_seen, best_val_loss, tok_path,
+                stream_docs_seen=train_stream.doc_idx,
+            )
         if is_master and (step % args.save_interval == 0 or step == total_steps):
-            if val_loss is not None and val_loss < best_val_loss:
-                best_val_loss = val_loss
-                save_checkpoint_atomic(out_dir / "ckpt_best.pt", raw_model, optimizer, step, tokens_seen, best_val_loss, tok_path)
-            save_checkpoint_atomic(ckpt_latest, raw_model, optimizer, step, tokens_seen, best_val_loss, tok_path)
+            save_checkpoint_atomic(
+                ckpt_latest, raw_model, optimizer, step, tokens_seen, best_val_loss, tok_path,
+                stream_docs_seen=train_stream.doc_idx,
+            )
 
     if is_master:
         print(f"Done. Final checkpoint saved to {ckpt_latest} (best_val_loss={best_val_loss:.4f}).", flush=True)

@@ -195,10 +195,13 @@ def test_scale_125m_grad_checkpoint_resume_and_sft_masking(tmp_path):
     for p_no, p_ck in zip(m_no.parameters(), m_ck.parameters()):
         assert float((p_no.grad - p_ck.grad).abs().max().item()) < 1e-5
 
-    # 3. Atomic checkpoint save & exact reload parity
+    # 3. Atomic checkpoint save (with RNG + stream offset) & exact reload parity
     opt = build_optimizer(m_no, lr=1e-3, weight_decay=0.1, device_type="cpu")
     ckpt_file = tmp_path / "ckpt_test.pt"
-    save_checkpoint_atomic(ckpt_file, m_no, opt, step=5, tokens_seen=1280, best_val_loss=3.21, tokenizer_path=tmp_path / "tok.json")
+    save_checkpoint_atomic(
+        ckpt_file, m_no, opt, step=5, tokens_seen=1280, best_val_loss=3.21,
+        tokenizer_path=tmp_path / "tok.json", stream_docs_seen=42,
+    )
     loaded = torch.load(ckpt_file, map_location="cpu", weights_only=False)
     m_re = MiniLlama3Scale(ScaleLlama3Config(**loaded["model_cfg"])).eval()
     m_re.load_state_dict(loaded["model_state"])
@@ -206,9 +209,30 @@ def test_scale_125m_grad_checkpoint_resume_and_sft_masking(tmp_path):
     with torch.no_grad():
         assert float((m_no(xb)[0] - m_re(xb)[0]).abs().max().item()) < 1e-6
     assert loaded["step"] == 5 and loaded["tokens_seen"] == 1280
+    assert loaded["stream_docs_seen"] == 42 and loaded["rng_state_cpu"] is not None
 
-    # 4. Deterministic hash train/val split & strict SFT assistant-only loss masking
+    # 3b. Local stream skip_docs advances deterministically without restarting from doc 0
+    from pretrain_125m_ddp import iter_documents
+    corpus_f = tmp_path / "mini_corpus.txt"
+    corpus_f.write_text("".join(f"[DOC_{i:03d}] " + ("あ" * 1990) for i in range(20)), encoding="utf-8")
+    it_full = iter_documents("", None, corpus_f, seed=42, want_val=False, skip_docs=0)
+    first_5 = [next(it_full)[:10] for _ in range(5)]
+    it_resumed = iter_documents("", None, corpus_f, seed=42, want_val=False, skip_docs=3)
+    resumed_2 = [next(it_resumed)[:10] for _ in range(2)]
+    assert resumed_2 == first_5[3:5], f"Stream resume offset mismatch: {resumed_2} vs {first_5[3:5]}"
+
+    # 4. Deterministic hash train/val split, SFT deduplication & strict assistant-only loss masking
+    from sft_real_chat_eval import deduplicate_sft_rows
     assert is_val_doc("夏目漱石の小説について説明する。") == is_val_doc("夏目漱石の小説について説明する。")
+
+    dup_rows = [
+        {"instruction": "日本の首都は？", "input": "", "output": "東京です。"},
+        {"instruction": "日本の首都は？  ", "input": "", "output": "東京都です。"},
+        {"instruction": "ＡＩとは？", "input": "", "output": "人工知能です。"},
+        {"instruction": "AIとは？", "input": "", "output": "人工知能。"},
+    ]
+    uniq, removed = deduplicate_sft_rows(dup_rows)
+    assert len(uniq) == 2 and removed == 2
 
     class _DummyEnc:
         def __init__(self, ids):

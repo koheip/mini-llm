@@ -448,9 +448,16 @@ Completing the final human modality (Sound/Speech) from scratch on a single RTX 
 
 ## 21. Synthesis & Conclusion
 
-Across all **eighteen experiments (A–R)** on a single 12GB RTX 4070 Ti, we have empirically reproduced all **12 major pillars of modern AI**—spanning Transformer pretraining, distillation, model-collapse defense, reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE, RPO alignment, 4-bit QLoRA 7B, post-Transformers (**Mamba-2 / Hybrid Mini-Jamba / DiffuLLaMA**), Vision-Language (**Mini-LLaVA**), Mechanistic Interpretability (**Top-K SAE**), Test-Time Scaling (**PRM**), Generative Image Synthesis (**Mini-DiT**), Action-Conditioned World Models (**Mini-Genie**), Multi-Turn Autonomous Tool-Use Agents (**Mini-Agent**), and Speech/Audio Multimodality (**Mini-Audio RVQ**).
+Across all **eighteen experiments (A–R)** on a single 12GB RTX 4070 Ti, we empirically reproduced core architectures, training laws, and failure modes across major areas of modern AI—spanning Transformer pretraining, distillation, model-collapse defense, reasoning RL (`STaR → Dr.GRPO + DAPO`), Sparse MoE, RPO alignment, 4-bit QLoRA 7B, post-Transformers (**Mamba-2 / Hybrid Mini-Jamba / DiffuLLaMA**), Vision-Language (**Mini-LLaVA**), Mechanistic Interpretability (**Top-K SAE**), Test-Time Scaling (**PRM**), Generative Image Synthesis (**Mini-DiT**), Action-Conditioned World Models (**Mini-Genie**), Multi-Turn Autonomous Tool-Use Agents (**Mini-Agent**), and Speech/Audio Multimodality (**Mini-Audio RVQ**).
 
-Our zero-server **13-tab Pure-JS browser demo** (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) lets anyone run all major modalities directly in their browser—including **live Web Audio Mini-Audio TTS/ASR**, **forced-fault self-correcting Mini-Agent**, **zero-game-engine Mini-Genie**, **4-step Mini-DiT + Mini-LLaVA closed loop**, **SAE brain steering**, and **live PRM**—all released under the MIT license.
+Our zero-server **13-tab Pure-JS browser demo** (https://huggingface.co/spaces/koheip/mini-gpt-ja-demo) lets anyone inspect all major modalities directly in their browser under the MIT license.
+
+### 21.1 Limitations & Scope
+
+1. **Model & Data Scale**: From-scratch pretrained models reported in this paper reach up to `15.3M` parameters on ~4M Japanese characters (~25M tokens) from Aozora Bunko (the only production-scale model is `Qwen2.5-7B 4-bit QLoRA` in Experiment I). A `125.3M` scale-up pipeline (`HuggingFaceFW/fineweb-2` `jpn_Jpan`, 2.5B tokens + public `databricks-dolly-15k-ja` SFT) is maintained separately and is currently in training.
+2. **Controlled / Synthetic Evaluation**: Experiments H, L, O, P, Q, and R evaluate algorithmic behavior and failure recovery in controlled synthetic or template-based domains; high scores (`95–100%`) reflect in-domain algorithmic fidelity rather than open-world benchmark competence.
+3. **Multi-Seed Coverage**: Three-seed statistical reproducibility (`seeds = 42, 123, 777`, mean ± std) has been verified for Experiment A (Distillation) and Experiment R (Denoising RVQ Audio) (`multi_seed_validation.py`, Figure 19), while the remaining experiments are single-seed (`seed=42`) ISO-Param ablations.
+4. **Engineering & Operations Scope**: All runs in this paper are solo single-GPU experiments and do not substitute for multi-node distributed cluster operations, team software engineering, or production service deployment.
 
 ---
 

@@ -26,7 +26,9 @@ import json
 import math
 import os
 import random
+import re
 import time
+import unicodedata
 import warnings
 from collections import defaultdict
 from pathlib import Path
@@ -54,6 +56,23 @@ FREEFORM_PROBES = [
     "Pythonでリストの要素を逆順にする方法を教えてください。",
     "夏目漱石の代表的な小説を2つ挙げてください。",
 ]
+
+
+def _norm_key(text: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text or "").strip()).lower()
+
+
+def deduplicate_sft_rows(rows: list[dict]) -> tuple[list[dict], int]:
+    """Deduplicate by normalized (instruction, input) BEFORE train/val split to prevent leakage."""
+    seen: set[tuple[str, str]] = set()
+    unique: list[dict] = []
+    for r in rows:
+        key = (_norm_key(r.get("instruction", "")), _norm_key(r.get("input", "")))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(r)
+    return unique, len(rows) - len(unique)
 
 
 def load_real_japanese_sft_data(dataset_repo: str = "kunishou/databricks-dolly-15k-ja") -> list[dict]:
@@ -257,11 +276,15 @@ def main():
     tokenizer = Tokenizer.from_file(str(tok_path))
 
     raw_rows = load_real_japanese_sft_data(args.dataset)
+    raw_count = len(raw_rows)
+    unique_rows, dedup_removed = deduplicate_sft_rows(raw_rows)
+    print(f"[Dedup] Raw={raw_count:,} -> Unique={len(unique_rows):,} (removed {dedup_removed:,} duplicate prompts before split)", flush=True)
+
     rng = random.Random(args.seed)
-    rng.shuffle(raw_rows)
+    rng.shuffle(unique_rows)
 
     tokenized = []
-    for r in raw_rows:
+    for r in unique_rows:
         item = tokenize_sft_example(r, tokenizer, max_len=cfg.block_size)
         if item is not None:
             tokenized.append(item)
@@ -364,6 +387,9 @@ def main():
     report = {
         "ckpt_source": str(ckpt_path),
         "dataset": args.dataset,
+        "raw_examples": raw_count,
+        "dedup_removed": dedup_removed,
+        "unique_examples": len(unique_rows),
         "train_examples": len(train_data),
         "val_examples": len(val_data),
         "smoke_test": args.smoke_test,
