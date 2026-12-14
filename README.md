@@ -44,20 +44,29 @@ tags:
   - educational
 ---
 
-# 🤖 Mini-GPT Research Lab — フルスクラッチ現代AI 全18実験コンプリート（現代AI 12本柱 100% 完全制覇 / 実験A〜R）
+# 🤖 Mini-GPT Research Lab — 単一コンシューマGPU上でのフルスクラッチ小型AI実証実験室（全18実験 A〜R）
 
-Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel / Mini-Agent / Mini-Audio**）と 4-bit 量子化 7B オープンモデルを統合し、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの主要12本柱すべてを網羅する全18実験（実験A〜R）** を体系的に実装・実証した研究プロジェクトです。
+Python と PyTorch の基礎演算のみでゼロから実装した小規模モデル群（**Mini-GPT / Mini-Llama3-JA / Mini-Mamba-2 / Mini-Jamba / DiffuLLaMA / Mini-LLaVA / Top-K SAE / Neural PRM / Mini-DiT / Mini-WorldModel / Mini-Agent / Mini-Audio**）と 4-bit 量子化 7B モデルを用い、単一コンシューマGPU（NVIDIA GeForce RTX 4070 Ti / 12GB）上で **現代AIの主要アーキテクチャ・学習則・失敗現象を透明な小規模環境で再現・アブレーション検証した全18実験（実験A〜R）** の記録です。
 
 <p>
+  <a href="https://github.com/koheip/mini-llm/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/koheip/mini-llm/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-green.svg"></a>
   <a href="https://huggingface.co/spaces/koheip/mini-gpt-ja-demo"><img alt="Open in Spaces" src="https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-sm.svg"></a>
   <a href="https://github.com/koheip/mini-llm"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-koheip%2Fmini--llm-181717?logo=github"></a>
   <a href="https://huggingface.co/koheip/mini-gpt-ja"><img alt="Hugging Face Model" src="https://img.shields.io/badge/Hugging%20Face-koheip%2Fmini--gpt--ja-ffd21e?logo=huggingface"></a>
 </p>
 
-- 🎮 **ライブデモ（全13タブ Pure JS ブラウザ内推論：🔊 ミニ音声AI「Mini-Audio」(Web Audio生再生)・🤖 自律エージェント「Mini-Agent」・🌍 プレイアブル ワールドモデル「Mini-Genie」・🎨 4歩画像生成「Mini-DiT」→自作VLM閉ループ採点・🎛️ 脳内ステアリング SAE・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA・🌀 DiffuLLaMA・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
-- 🤗 **Hugging Face モデル（全18実験の学習済み重み・図1〜18・日英論文すべて公開）**: https://huggingface.co/koheip/mini-gpt-ja
+- 🎮 **ライブデモ（全13タブ Pure JS ブラウザ内推論：🔊 Mini-Audio・🤖 Mini-Agent・🌍 Mini-Genie・🎨 Mini-DiT→VLM採点・🎛️ SAE脳内ステアリング・🧠 STaR vs Dr.GRPO ＋ ライブ PRM・👁️ Mini-LLaVA・🌀 DiffuLLaMA・🦙 15M Llama 3・🧩 Sparse MoE）**: https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
+- 🤗 **Hugging Face モデル（全18実験の学習済み重み・図1〜18・日英論文）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
-- 📄 **統合研究論文（全18実験・完全版）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📄 **統合技術レポート（全18実験）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+
+> ### ⚠️ Limitations & Scope（規模・評価・再現性に関する限界と前提）
+> 本リポジトリは **「単一12GB GPU 上でモデル内部の数学・学習挙動・失敗現象をゼロから検証するマイクロ実験室」** であり、実世界向け大規模基盤モデルとは以下の明確な前提差があります：
+> 1. **モデル・データ規模の限界**: フルスクラッチ事前学習モデルは最大 `15.3M` パラメータ・青空文庫約 `400万文字`（総学習トークン約 `2,500万`）であり、大規模分散学習の経験・汎用知識の網羅を代替するものではありません（実務規模モデルとしては実験Iの `Qwen2.5-7B 4-bit QLoRA` のみ）。
+> 2. **合成・テンプレート評価の前提**: 実験H（対話DPO/RPO）・L（VLM）・O（DiT）・P（ワールドモデル）・Q（ツールエージェント）・R（音声RVQ）は制御された合成環境・テンプレートデータ上で原理検証を行っており、`95〜100%` の高精度は「制御ドメイン内でのアルゴリズム挙動の再現」を示します。特に 15M 日本語チャットは自由対話の知識・一貫性に明確な小規模モデルの限界があります。
+> 3. **単一シード検証**: 大半の比較実験は固定シード（`seed=42`）の ISO-Param 対照実験であり、複数シードによる平均±標準偏差の検証は今後の課題です。
+> 4. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約）は `pytest` および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
 
 ---
 
