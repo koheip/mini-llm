@@ -35,6 +35,7 @@ Quickstart:
 """
 
 import argparse
+import gc
 import hashlib
 import json
 import math
@@ -340,7 +341,7 @@ def build_or_load_tokenizer(
 # =====================================================================
 # 3. Streaming Real Japanese Corpus & Constant-Length Token Packing
 # =====================================================================
-def is_val_doc(text: str, val_mod: int = 100) -> bool:
+def is_val_doc(text: str, val_mod: int = 50) -> bool:
     h = hashlib.blake2b(text[:256].encode("utf-8", errors="ignore"), digest_size=4).digest()
     return (int.from_bytes(h, "little") % val_mod) == 0
 
@@ -352,6 +353,7 @@ def iter_documents(
     text_column: str = "text",
     seed: int = 42,
     want_val: bool | None = None,
+    shuffle_buffer: int = 256,
 ) -> Iterator[str]:
     if local_file is not None and local_file.exists():
         raw = local_file.read_text(encoding="utf-8")
@@ -381,7 +383,8 @@ def iter_documents(
         epoch = 0
         while True:
             ds = load_dataset(dataset_name, dataset_config, split="train", streaming=True)
-            ds = ds.shuffle(seed=seed + epoch, buffer_size=5000)
+            if shuffle_buffer > 0:
+                ds = ds.shuffle(seed=seed + epoch, buffer_size=shuffle_buffer)
             for row in ds:
                 txt = row.get(text_column, "")
                 if isinstance(txt, str) and len(txt) >= 64:
@@ -593,11 +596,14 @@ def main():
     if not tok_path.exists():
         sample_docs = []
         if is_master:
-            doc_src = iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed)
-            limit = 150 if args.smoke_test else 8000
+            doc_src = iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed, shuffle_buffer=0)
+            limit = 150 if args.smoke_test else 2500
             for _ in range(limit):
                 sample_docs.append(next(doc_src))
+            del doc_src
         tokenizer = build_or_load_tokenizer(tok_path, args.vocab_size, sample_docs, rank=rank)
+        del sample_docs
+        gc.collect()
     else:
         tokenizer = build_or_load_tokenizer(tok_path, args.vocab_size, None, rank=rank)
 
@@ -656,20 +662,23 @@ def main():
         print(f"Schedule: Target={args.target_tokens:,} tok | {tokens_per_step:,} tok/step | Total Steps={total_steps:,}")
         print("=" * 92, flush=True)
 
-    train_stream = PackedTokenStream(
-        iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed, want_val=False),
-        tokenizer, cfg.block_size, rank, world_size,
-    )
+    # Materialize fixed held-out validation batches once (shuffle_buffer=0 for minimal RAM), then free val_stream
     val_stream = PackedTokenStream(
-        iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed + 77, want_val=True),
+        iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed + 77, want_val=True, shuffle_buffer=0),
         tokenizer, cfg.block_size, rank, world_size,
     )
-    # Materialize fixed held-out validation batches once for apples-to-apples PPL tracking & zero eval I/O stall
     cpu_dev = torch.device("cpu")
     val_batches = [val_stream.next_batch(args.micro_batch_size, cpu_dev) for _ in range(args.eval_batches)]
+    del val_stream
+    gc.collect()
     if is_master:
         val_toks = args.eval_batches * args.micro_batch_size * cfg.block_size * world_size
         print(f"[Val Cache] Materialized {args.eval_batches} fixed held-out batches ({val_toks:,} tokens across {world_size} rank(s)).", flush=True)
+
+    train_stream = PackedTokenStream(
+        iter_documents(args.dataset, args.dataset_config or None, local_file, seed=args.seed, want_val=False, shuffle_buffer=256),
+        tokenizer, cfg.block_size, rank, world_size,
+    )
 
     metrics_file = out_dir / "metrics.jsonl"
     if device.type == "cuda":
