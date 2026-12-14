@@ -275,9 +275,14 @@ SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル�
 
 ---
 
-## 🚀 スケールアップ基盤：125M 日本語 Mini-Llama3 分散学習（PyTorch DDP / Modal H100 / Vast.ai）＆ 実データ SFT
+## 🚀 スケールアップ基盤：125M 日本語 Mini-Llama3 分散学習（Colab Pro A100 / PyTorch DDP / Modal H100 / Vast.ai）＆ 実データ SFT
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/koheip/mini-llm/blob/main/colab_train_125m.ipynb)
 
 15M・合成テンプレート評価の壁を超えるための本番対応スケールアップ基盤を整備し、RTX 4070 Ti (12GB) 上での end-to-end スモークテストまで完了しています：
+
+- **Google Colab Pro (A100) 1クリック学習ノートブック（[`colab_train_125m.ipynb`](colab_train_125m.ipynb)）**:
+  - 上記バッジから即座に Colab で開き、`A100` ランタイムで **Google Drive 自動保存＋切断時 `--resume` 自動再開** 付きの 125.3M 日本語 Wikipedia 事前学習 → 実データ `databricks-dolly-15k-ja` SFT → 学習曲線可視化＆対話テストまで一気通貫で実行可能。
 
 - **125.3M 日本語 `Mini-Llama3` 分散事前学習（`pretrain_125m_ddp.py`）**:
   - **構成**: `n_layer=16, n_embd=768, n_head=12, n_kv_head=4 (GQA 3:1), ffn_dim=2048 (SwiGLU), vocab_size=32,000, block_size=1024, Weight Tying` ＝ 正確に **`125,264,640` パラメータ（125.26M）**。
@@ -375,7 +380,7 @@ python generate_fig16_world_model.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `pretrain_125m_ddp.py` / `modal_train_125m.py` | **125.3M 日本語 Mini-Llama3 分散事前学習（PyTorch DDP / BF16 / 勾配チェックポイント / 原子的Resume）＆ Modal H100 ランチャー** |
+| `pretrain_125m_ddp.py` / `modal_train_125m.py` / `colab_train_125m.ipynb` | **125.3M 日本語 Mini-Llama3 分散事前学習（PyTorch DDP / BF16 / 勾配チェックポイント / 原子的Resume）＆ Modal H100・Colab Pro A100 ノートブック** |
 | `sft_real_chat_eval.py` | **実データ日本語チャットSFT ＆ 外部ベンチマーク評価**: 公開 `kunishou/databricks-dolly-15k-ja`（15,015件）応答マスク学習・Held-Out PPL・自由対話プローブ |
 | `multi_seed_validation.py` / `multi_seed_results.json` / `generate_fig19_multiseed.py` / `figures/fig19_multi_seed_stats.png` | **3独立シード統計再現性スイート（図19）**: 実験A（知識蒸留）＆ 実験R（音声RVQ）の mean ± std 検証 |
 | `tests/test_core_invariants.py` / `.github/workflows/ci.yml` / `LICENSE` | **CI 自動テスト（`pytest` 6/6通過）＆ MIT ライセンス**: BPE/KV-Cache/Mamba-2/Agent/DiT/Audio/125M勾配チェックポイント＆SFTマスク検証 |
