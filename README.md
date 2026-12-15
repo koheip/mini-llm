@@ -307,7 +307,10 @@ SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル�
   - `125M Base` vs `rinna` (Byte-Norm): **`+1.43 pt`**（95% CI `[-0.80, +3.66]`, 不一致 `(88, 72)`, McNemar `p = 0.2356`）→ $\alpha=0.05$ で統計的有意差は検出されず（※ 有意差不検出は事前マージン設定なしの厳密な同等性証明ではない）。
   - `125M Base` vs `125M SFT`: Raw `-1.79 pt`（95% CI `[-4.29, +0.71]`, `p = 0.1876`）・Byte-Norm `-0.09 pt`（`p = 1.0000`）と `JCommonsenseQA` 上での低下は有意ではない一方、文語（青空文庫）BPC は `3.76 → 4.64` へ悪化しており分布シフトの検証対象となる。
   - **その他の参考指標**: 現代日本語 BPC は `125M Base 2.5458` vs `rinna 2.5074`（`+0.038 BPC` 差）。青空文庫 Held-Out は Zero-Shot で `CharPPL 13.52`（※ `aozora_corpus.txt` `chunk=2500` / 25,000字分割での参考値。旧15Mの `17.91` は青空文庫72作品・`chunk=5000` 分割での値であり同一分割ではない）。
-- **重みファイルの配置について**: `mini_llama3_ja_125m_base_fp16.pt` / `mini_llama3_ja_125m_sft_fp16.pt`（各 285.85 MB）はローカル書き出し済みで Hugging Face (`koheip/mini-gpt-ja`) へ手動アップロード予定です（アップロード完了後、下記コマンドで外部評価・デコード比較を再実行できます）。
+- **学習済み FP16 重み（Hugging Face 公開済み・各 285.85 MB）**:
+  - Base（2.5B FineWeb-2）: [mini_llama3_ja_125m_base_fp16.pt](https://huggingface.co/koheip/mini-gpt-ja/resolve/main/mini_llama3_ja_125m_base_fp16.pt)
+  - SFT（Dolly-15k-ja）: [mini_llama3_ja_125m_sft_fp16.pt](https://huggingface.co/koheip/mini-gpt-ja/resolve/main/mini_llama3_ja_125m_sft_fp16.pt)
+  - 上記2ファイルをリポジトリ直下へ配置すれば、下記コマンドで外部評価・デコード比較を第三者でもそのまま再実行できます。
 
 ![図21：外部標準ベンチマーク（JCommonsenseQA 1,119問）＆ 公開同規模モデル rinna-110M との公正 BPC 比較](figures/fig21_external_benchmarks_125m.png)
 
@@ -333,7 +336,7 @@ python sft_real_chat_eval.py --ckpt runs/smoke_125m/ckpt_latest.pt --out-dir run
 modal deploy modal_train_125m.py
 modal run modal_train_125m.py --stage full
 
-# 3. 外部ベンチマーク（JCommonsenseQA + rinna-110M 公正 BPC 比較 + デコード比較）の再評価（※125M FP16重み配置後に実行）
+# 3. 外部ベンチマーク（JCommonsenseQA + rinna-110M 公正 BPC 比較 + デコード比較）の再評価（HFから重み2本を配置後に実行）
 python eval_125m_benchmarks.py && python generate_fig21_benchmarks.py
 
 # 4. 3独立シード統計再現性テスト・図20再生成・コア不変条件ユニットテスト (CI 7/7)
