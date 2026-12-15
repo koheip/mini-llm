@@ -26,7 +26,7 @@ Finally, we synthesize these findings into a unified principle—**the Verificat
 While frontier LLMs demonstrate remarkable capabilities via distillation, synthetic data loops, and verifiable reinforcement learning, controlled head-to-head ablations connecting these three paradigms within a single transparent codebase remain rare. Specifically, we ask:
 - **RQ1 (Distillation)**: How much teacher capability can be distilled into a 1/20th-size Japanese Transformer, and how do KL direction (`Forward-KL` vs. `Reverse-KL`) and temperature $T$ behave under large character vocabularies ($V > 2{,}400$)?
 - **RQ2 (Model Collapse vs. RSI)**: Does Best-of-$N$ rejection sampling prevent Model Collapse across 10 recursive generations, or does proxy-reward optimization induce hidden collapse—and can RQ1's optimal KL objective prevent it?
-- **RQ3 (Verifiable Reasoning RSI)**: When ground-truth verification is exact rather than heuristic, how dramatically can a sub-1M Transformer bootstrap multi-step reasoning from minimal seed traces?
+- **RQ3 (Verifiable Reasoning RSI)**: When ground-truth verification is exact rather than heuristic, how substantially can a sub-1M Transformer bootstrap multi-step reasoning from minimal seed traces?
 
 ---
 
@@ -174,7 +174,7 @@ To bridge the architectural gap between our 2019 GPT-2 baseline and modern front
 | **🚀 ③ Llama 3 + Byte-BPE** | **1,016,960** | 4.4248 | 21.48 | **0 (0.00% OOV)** | **197 chars (1.54×)** |
 
 - **1/5th-Size Llama 3 Outperforms 5.4M GPT-2**: Replacing `LayerNorm + AbsPos + GELU` with `RMSNorm + RoPE + SwiGLU + GQA` delivers **3× faster convergence** and achieves **`PPL 17.54` (`BPC 4.1326`) at 1.06M params**, beating our $5\times$ larger 5.4M GPT-2 Teacher (`PPL 19.65`).
-- **GQA + KV-Cache Speedup & Kernel-Launch Regime**: On CPU, KV-Cache scales linearly with generation length ($1.37\times$ at 64tk → $1.64\times$ at 128tk → **$1.96\times$ at 256tk**, reaching `622.5 tok/s` ≈ **961 Japanese chars/s**), whereas at `batch=1` for 1.0M params on RTX 4070 Ti (`271 tok/s`), CUDA kernel-launch overhead dominates compute.
+- **GQA + KV-Cache Speedup & Kernel-Launch Regime**: On CPU, KV-Cache scales linearly with generation length ($1.37\times$ at 64tk → $1.64\times$ at 128tk → **$1.96\times$ at 256tk**, reaching `622.5 tok/s` ≈ **961 Japanese chars/s**), whereas at `batch=1` for 1.0M params on RTX 4070 Ti (`271 tok/s`), CUDA kernel-launch overhead outperforms compute.
 
 ---
 
@@ -214,7 +214,7 @@ Experiment F observed that on a small 220K-character corpus, a 2.84M-parameter S
 
 ### 9.2 Key Findings
 - **Data Scaling Eliminates Overfitting (① → ②)**: On the identical 4.07M Dense Llama 3 model, scaling uniform multi-author training data by $14.4\times$ (250K → 3.60M chars) eliminates the U-shaped overfitting curve (peaking at `PPL 50.43` then rising to `55.91`) and slashes unseen Char-Equiv PPL by **$-58.5\%$** (`50.43 → 20.91`).
-- **Decisive Sparse MoE Scaling Reversal at ISO-FLOPs (② vs. ③)**: Whereas Sparse MoE lost to Dense under small data in Experiment F (`+0.107 BPC`), on 3.60M characters the **11.15M total / 4.07M active Sparse MoE dominates Dense 4.07M at every single checkpoint** with zero extra active compute, achieving **`BPC 4.3861 → 4.2546 (-0.1315)`** and **`Char-Equiv PPL 20.91 → 19.09 (-8.7%)`**. Notably, at 17.2M tokens seen, the 4.07M-active MoE (`PPL 19.09`) even outperforms the $3.8\times$-larger 15.34M Dense model at 16.4M tokens (`PPL 19.74`).
+- **Sparse MoE Scaling Reversal at ISO-FLOPs (② vs. ③)**: Whereas Sparse MoE lost to Dense under small data in Experiment F (`+0.107 BPC`), on 3.60M characters the **11.15M total / 4.07M active Sparse MoE outperforms Dense 4.07M at every single checkpoint** with zero extra active compute, achieving **`BPC 4.3861 → 4.2546 (-0.1315)`** and **`Char-Equiv PPL 20.91 → 19.09 (-8.7%)`**. Notably, at 17.2M tokens seen, the 4.07M-active MoE (`PPL 19.09`) even outperforms the $3.8\times$-larger 15.34M Dense model at 16.4M tokens (`PPL 19.74`).
 - **Flagship `Mini-Llama3-JA-15M` (15.34M, 8L / 384d / GQA 6:2 / SwiGLU 1152)**: Trained in just **131.5 seconds** on a single RTX 4070 Ti, it achieves the best generalization across all 72 works (**`BPC 4.1625` / `Char-Equiv PPL 17.91`**) and exhibits zero-shot genre/register adaptation—continuing detective-mystery prompts with coherent dialogue and scene transitions and automatically switching to polite feminine Japanese prose (`わたくし`, `いらっしゃいます`) for female dialogue prompts.
 
 ---
@@ -367,7 +367,7 @@ To dissect *when* Test-Time Compute Scaling succeeds versus collapses (Lightman 
 | **Regime 2**: 3-digit Atomic (Dr.GRPO, 500) | 82.3% | **90.6%** (`+8.3pt`) | **98.1%** | **93.1%** |
 
 ### 16.2 Key Findings
-- **PRM Dominates ISO-Param ORM & Catches Step-1 Errors at 95.8%–98.1% AUROC**: Dense 3-step supervision boosts final verification AUROC by `+3.7pt` to `+9.1pt` and catches early Step-1 carry mistakes at `95.8%–98.1%`. On hard `89*99=8811`, Greedy errs at Step 1 (`9*8+8=72->721 → 8831`), whereas Step-Level PRM Beam Search prunes the faulty branch mid-thought and recovers `801+8010=8811`.
+- **PRM Outperforms ISO-Param ORM & Catches Step-1 Errors at 95.8%–98.1% AUROC**: Dense 3-step supervision boosts final verification AUROC by `+3.7pt` to `+9.1pt` and catches early Step-1 carry mistakes at `95.8%–98.1%`. On hard `89*99=8811`, Greedy errs at Step 1 (`9*8+8=72->721 → 8831`), whereas Step-Level PRM Beam Search prunes the faulty branch mid-thought and recovers `801+8010=8811`.
 - **Hard-Problem Error Cut by -32.9% vs. Best-of-N Verifier Over-Optimization**: On Regime 2 Dr.GRPO, **PRM-Weighted Majority (`N=32`)** raises unseen accuracy `91.60% → 92.80%` (`-14.3%` error reduction), and **Step-Level PRM Beam Search (`N=32`)** pushes Hard 2-carry accuracy from **`92.4% → 94.9%` (`+2.5pt`, cutting hard errors by `-32.9%`)**. In contrast, naive `ORM-BoN` *degrades* as $N$ grows (`56.0% → 52.8%` in Regime 1; `92.0% → 90.2%` in Regime 2), directly reproducing **Verifier Over-Optimization (Goodhart's Law)**.
 - **Post-RL Entropy Collapse Bottleneck**: At $T=0.85$, RL-sharpened Dr.GRPO averages only **`1.25` unique answers across 32 rollouts** (`Pass@32 = 94.0%`). Raising temperature to $T=1.30 \to 1.70$ expands diversity (`1.25 → 13.46` unique answers) and unlocks latent **`Pass@32 = 96.0%`** (and `STaR Pass@32 = 92.0% > Dr.GRPO Greedy 91.6%`).
 - **High-Temperature OOD Reward Hacking (`89% → 15%`) & Dual Defense**: Under $T=1.30 / 1.70$, standard `PRM-BoN` collapses from **`89.0% → 45.6% → 15.4%`** on malformed OOD samples. Multi-temperature **OOD-Robust PRM training (`T=0.95+1.55`)** rescues `PRM-BoN` by **`+23.2pt` (`45.6% → 68.8%`)** and **`+19.2pt` (`15.4% → 34.6%`)**, while **Snell-style PRM-Weighted Majority** stays rock-solid at **`92.4%` (`+46.8pt` over raw BoN)** across temperatures.

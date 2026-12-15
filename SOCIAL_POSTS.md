@@ -3,7 +3,7 @@
 
 前回の公開（言語モデル・MoE・Mamba-2・Mini-LLaVA VLM：実験A〜L）からの**大型アップデート「v2.0」**として、新しく実装・実証した4大フロンティアとブラウザ新機能を前面に押し出した告知テンプレートです。そのままコピペ（または grockbot へ投入）して使えます。
 
-### 🎬 v2.0 最強おすすめ添付メディア
+### 🎬 v2.0 おすすめ添付メディア
 - **【イチ押し動画GIF 2本（新機能そのものをひと目で証明！）】**
   1. `figures/demo_mini_genie_counterfactual.gif`（558KB：v2.0 目玉① — ゲームエンジン0行！2.11M ワールドモデル「Mini-Genie」が同一フレームから LEFT / STAY / RIGHT で物理通り3分岐するライブ夢想GIF）
   2. `figures/demo_mini_dit_closed_loop.gif`（361KB：v2.0 目玉② — Mini-DiT 4.99M が純ノイズから4歩で画像生成→自作VLM Mini-LLaVA が日本語で閉ループ採点するGIF）
@@ -17,7 +17,7 @@
 
 ## X 用 パターン0：通常アカウント向け（140字以内メイン＋リプライツリー・v2.0版）
 
-**【1投稿目（メイン・GIF `demo_mini_genie_counterfactual.gif` 添付が最強！）】**
+**【1投稿目（メイン・GIF `demo_mini_genie_counterfactual.gif` 添付がおすすめ）】**
 ```text
 【Mini-GPT Research Lab v2.0 公開🚀】
 RTX 4070 Ti 1枚フルスクラッチ研究を大型アプデ！新たに4大フロンティアを追加しました：
@@ -68,7 +68,7 @@ v2.0 の新実験ハイライト②（解釈性＆推論）：
    SD3 / Flux / Sora の中核である6層 adaLN-Zero DiT＋Cross-Attention＋3×3 Conv Refinerをフルスクラッチ構築。同一DDPMに対しRectified FlowがわずかK=4歩（2.3ms）で3.9倍大きく上回ることを実証し、CFG過飽和トレードオフ（最適w=4.5）およびZero-Shot未知組合せ（紫の星・緑の十字）の「色・配置100%再現＋形状の組合わせ絡み合い」を、自作VLM「Mini-LLaVA」との完全閉ループで客観評価しました。
 
 4. 🌍 ミニ・ワールドモデル「Mini-Dreamer / Genie (2.11M)」（実験P）
-   14倍前景重み付きVisual AE（38.2 dB・ボール誤差0.03px）と4層行動条件付きCausal Dynamics Transformerを構築。ゲームエンジン無しで25フレーム完全閉ループ夢想（パドル誤差0.21px・Rollout安定化でイベント報酬検知90.0% [+11.2pt]）と、同一フレームからの反事実分岐（LEFT/STAY/RIGHT 誤差0.0〜0.4px）を達成。さらに現実シミュレータを一切見ず「夢の中の10歩先読み」だけで操作するImagination-Only MPCでキャッチ率100.0%（68/68・Oracle実シミュレータと同点！）に到達しました。
+   14倍前景重み付きVisual AE（38.2 dB・ボール誤差0.03px）と4層行動条件付きCausal Dynamics Transformerを構築。ゲームエンジン無しで25フレーム閉ループ夢想（パドル誤差0.21px・Rollout安定化でイベント報酬検知90.0% [+11.2pt]）と、同一フレームからの反事実分岐（LEFT/STAY/RIGHT 誤差0.0〜0.4px）を達成。さらに現実シミュレータを一切見ず「夢の中の10歩先読み」だけで操作するImagination-Only MPCでキャッチ率100.0%（68/68・Oracle実シミュレータと同点！）に到達しました。
 
 【v2.0 ブラウザ実機デモの目玉（サーバー不要・登録不要・全11タブ）】
 今回の4実験もすべて INT8 バイナリへ量子化し、Pure JavaScript だけで動く Hugging Face Static Space へ統合しています：
@@ -108,7 +108,7 @@ Layer 4 Top-K SAE（生存率100%・CE復元96.8%）。スライダー1本で「
 SD3/Flux方式がDDPMを4歩(2.3ms)で3.9倍上回る！Zero-Shot「紫の星・緑の十字」の色・配置100%＆組合わせ絡み合いを解明！
 
 4️⃣ 🌍 ミニ・ワールドモデル「Mini-Genie」（実験P：2.11M）
-ゲームエンジン0行で25歩完全閉ループ夢想（パドル0.21px・報酬検知90%）＆「夢の中だけの先読みMPC」で現実ゲーム100.0%(68/68・Oracle並)完全キャッチ！
+ゲームエンジン0行で25歩閉ループ夢想（パドル0.21px・報酬検知90%）＆「夢の中だけの先読みMPC」で現実ゲーム100.0%(68/68・Oracle並)完全キャッチ！
 
 🆕 Space も全11タブへ進化（Pure JS INT8・サーバー不要）：
 ・🌍 ゲームエンジン0行「Mini-Genie」プレイ＆反事実3画面分岐(367ms)
