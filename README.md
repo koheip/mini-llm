@@ -63,7 +63,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 
 > ### ⚠️ Limitations & Scope（規模・評価・再現性・運用経験に関する限界と前提）
 > 本リポジトリは **「小規模モデルを用いて内部の数学・学習挙動・失敗現象をゼロから検証する個人実験室」** であり、実務の大規模開発・運用とは以下の明確な前提差があります：
-> 1. **モデル・データ規模と125Mの現在地**: 本リポジトリに学習済み重み・ログを公開済みのフルスクラッチ事前学習モデルは最大 `15.3M` パラメータ・青空文庫約 `400万文字`（総学習トークン約 `2,500万`）です（実務規模モデルとしては実験Iの `Qwen2.5-7B 4-bit QLoRA`）。スケールアップ版の **125.3M 日本語 `Mini-Llama3`（FineWeb-2 `jpn_Jpan` × 2.5B トークン事前学習 ＋ `databricks-dolly-15k-ja` SFT）** は現在 **実装済み・単一 H100 上で学習実行中** であり、完了後に `metrics.jsonl`・SFT評価レポート・生プローブ出力・重みをコミット／公開予定です。
+> 1. **モデル・データ規模と125Mの実測結果**: 実験A〜R の小規模比較は最大 `15.3M` パラメータ・青空文庫約 `400万文字`（約 `2,500万` トークン）です。スケールアップ版として **125.26M 日本語 `Mini-Llama3`** を単一 H100 (80GB) 上で **FineWeb-2 (`jpn_Jpan`) `2.500B` トークン（Chinchilla 最適 20倍則）** 事前学習（最良 Held-Out Val PPL **`33.45`**）し、公開データ **`databricks-dolly-15k-ja`（重複217件除去後 `14,798`件）** で SFT（Held-Out Assistant Val PPL `27.17 → 23.68`）まで完了・全ログを公開しました（[runs_125m_logs/](runs_125m_logs/)）。ただし 125M パラメータの容量制約により、自由対話では依然として事実誤認（ハルシネーション）が生じ、7B以上の実用モデルを代替するものではありません。
 > 2. **合成・テンプレート評価の前提**: 実験H（対話DPO/RPO）・L（VLM）・O（DiT）・P（ワールドモデル）・Q（ツールエージェント）・R（音声RVQ）は制御された合成環境・テンプレートデータ上で原理検証を行っており、`95〜100%` の高精度は「制御ドメイン内でのアルゴリズム挙動の再現」を示します。実データ評価へ移行するため、公開日本語指示データ（`kunishou/databricks-dolly-15k-ja`、重複排除後に 95/5 分割）を用いた外部検証＆自由対話プローブ評価（`sft_real_chat_eval.py`）を整備しました。
 > 3. **複数シード統計再現性**: 主要2本柱（実験A 知識蒸留・実験R デノイジングRVQ音声）については 3独立シード（`42, 123, 777`）での平均±標準偏差を検証済みです（[図19](figures/fig19_multi_seed_stats.png) / `multi_seed_validation.py`）。残る16実験は固定シード（`seed=42`）による単一実行の ISO-Param 対照実験であり、他実験への多シード展開は今後の課題です。
 > 4. **マルチGPU・チーム開発・本番運用の未経験**: `pretrain_125m_ddp.py` は `torchrun` による PyTorch DDP に対応していますが、実ランは単一GPU（ローカル RTX 4070 Ti / 単一クラウド H100）であり、マルチノード分散学習・チーム開発（PRレビューや共同運用）・本番サービス運用を代替するものではありません。
@@ -276,23 +276,34 @@ SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル�
 
 ---
 
-## 🚀 スケールアップ基盤：125.3M 日本語 Mini-Llama3（DDP対応・単一H100実行中）＆ 実データ SFT
+## 🚀 スケールアップ実証：125.26M 日本語 Mini-Llama3（2.5B FineWeb-2 単一H100完走）＆ 実データ Dolly-15k-ja SFT
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/koheip/mini-llm/blob/main/colab_train_125m.ipynb)
 
-> **現在ステータス**: パイプライン実装・CIテスト・ローカル RTX 4070 Ti スモークテスト完了済み。**Modal 単一 H100 (80GB) 上で FineWeb-2 日本語 (`jpn_Jpan`) × 2.5B トークン事前学習 → 実データ Dolly-15k-ja SFT を現在実行中**であり、完了後に `metrics.jsonl`・スケーリング曲線・SFT評価レポート・生プローブ出力・学習済み重みを公開予定です。
+15M・青空文庫・合成テンプレート評価の限界を超えるため、**`125,264,640` パラメータ（125.26M）の `Mini-Llama3`** を **Chinchilla 理論最適量（`2.500B` トークン＝20×パラメータ数）** の現代日本語 Web コーパスで事前学習し、公開実データ SFT・外部評価まで完走させました（全生ログ：[metrics_125m_fw2.jsonl](runs_125m_logs/metrics_125m_fw2.jsonl) / [sft_eval_report_125m.json](runs_125m_logs/sft_eval_report_125m.json) / [decoding_ablation_125m.json](runs_125m_logs/decoding_ablation_125m.json)）。
 
-- **125.3M 日本語 `Mini-Llama3` 事前学習パイプライン（[`pretrain_125m_ddp.py`](pretrain_125m_ddp.py)）**:
-  - **モデル構成**: `n_layer=16, n_embd=768, n_head=12, n_kv_head=4 (GQA 3:1), ffn_dim=2048 (SwiGLU), vocab_size=32,000, block_size=1024, Weight Tying` ＝ 正確に **`125,264,640` パラメータ（125.26M）**。
-  - **データ＆トークナイザー仕様（全環境で統一）**:
-    - 事前学習コーパス: **`HuggingFaceFW/fineweb-2` (`jpn_Jpan`)**・目標 **`2.5B` トークン**（125M パラメータに対する Chinchilla 最適 20倍則）。
-    - トークナイザー: 実験Eの純Python自作 Byte-BPE とは別実装として、125M 版では **Hugging Face `tokenizers` ライブラリ（Rust Byte-Level BPE・先頭 2,500 文書から学習・32,000語彙）** を使用。
-  - **学習システム実装**: `torchrun --nproc_per_node=N` 対応の **PyTorch DDP**（勾配累積中の `no_sync()`・ランク分割ストリーミング・全ランク評価 `all_reduce`。※本ランは単一 H100 実行）、BF16 + Gradient Checkpointing + SDPA/FlashAttention、ハッシュ分割による固定 Held-Out 検証キャッシュ、原子的チェックポイント保存（最終ステップ保存・RNG状態＆ストリーム読込位置 `stream_docs_seen` 保存による `--resume`）、通信エラー時オフセット再試行、JSONL テレメトリを実装。
-- **クラウド実行ランチャー（[`modal_train_125m.py`](modal_train_125m.py) / [`colab_train_125m.ipynb`](colab_train_125m.ipynb)）**:
-  - **Modal H100 ランチャー**: 永続 `modal.Volume`（3分ごとの自動コミット＋`--resume`）上で `FineWeb-2 (jpn_Jpan)` 2.5B トークン事前学習 → 実データ Dolly-15k-ja SFT を一気通貫実行。
-  - **Colab Pro ノートブック**: 同じ `FineWeb-2 (jpn_Jpan)` 仕様で Google Drive 自動保存＋`--resume` 実行可能（500M / 1.0B / 2.5B 切替対応）。
-- **実データ日本語チャット SFT ＆ 外部ベンチマーク評価（[`sft_real_chat_eval.py`](sft_real_chat_eval.py)）**:
-  - 自作テンプレートを排し、公開日本語指示データ **`kunishou/databricks-dolly-15k-ja`** を NFKC・空白正規化により **分割前に重複排除** したうえで 95/5 分割。厳密な Assistant-Only 損失マスク（プロンプト `-100`）、SFT前後の Held-Out Assistant Perplexity（カテゴリ別内訳付き）、未選別の自由対話プローブ（「君の正体を教えてくれる？」等）を JSON 出力。
+### 1. 構成・仕様と H100 実測結果
+- **モデル構成**: `n_layer=16, n_embd=768, n_head=12, n_kv_head=4 (GQA 3:1), ffn_dim=2048 (SwiGLU), vocab_size=32,000, block_size=1024, Weight Tying` ＝ 正確に **`125,264,640` パラメータ**（[`pretrain_125m_ddp.py`](pretrain_125m_ddp.py)：`torchrun` PyTorch DDP 対応、本ランは Modal 上の単一 **NVIDIA H100 80GB HBM3** で実行）。
+- **トークナイザー**: 実験Eの純Python自作 Byte-BPE とは別実装として、125M 版では **Hugging Face `tokenizers`（Rust Byte-Level BPE・FineWeb-2 先頭 2,500 文書学習・32,000語彙）** を使用（[`runs_125m_logs/tokenizer_ja_32k.json`](runs_125m_logs/tokenizer_ja_32k.json)）。
+
+| ステージ | データセット・条件 | 実測メトリクス（コミット済みログより転記） |
+| :--- | :--- | :--- |
+| **Stage 1: 事前学習** | `HuggingFaceFW/fineweb-2` (`jpn_Jpan`)<br>`Step 1 → 9,537` / **`2,500,067,328` トークン（2.500B）**<br>固定 Held-Out 検証: 未知 `524,288` トークン | Train Loss: `10.5238 → 3.3768`<br>Held-Out Val Loss: `10.4858 → 3.5114`（最良 **`3.5102`** @ Step 9,000）<br>**Held-Out Val PPL: `35,802.5 → 33.49`（最良 `33.45`）**<br>定常平均速度 **`231,166 tok/s`** / Peak VRAM **`22.47 GB`** |
+| **Stage 2: 実データ SFT** | `kunishou/databricks-dolly-15k-ja`<br>分割前重複排除: `15,015 → 14,798`（**217件除去**）<br>Train `14,059` / Held-Out Val `739`（`63,376`応答tk・`171.5s`） | **Held-Out Assistant Val Loss: `3.3019 → 3.1647`**<br>**Held-Out Assistant Val PPL: `27.17 → 23.68` (`-3.49`)**<br>改善大: `classification (27.8→10.4)`, `closed_qa (9.5→6.9)`, `info_extract (16.1→12.1)`, `summarization (14.5→11.6)`<br>多様性縮小: `brainstorming (35.8→37.4)`, `creative_writing (43.4→51.5)` |
+
+![図20：125.3M Mini-Llama3 2.5B FineWeb-2 事前学習曲線 ＆ 実データ Dolly-15k-ja SFT カテゴリ別評価](figures/fig20_pretrain_125m_fw2.png)
+
+### 2. 未選別 自由対話プローブの生出力 ＆ デコーディング比較（限界の正直な記録）
+- **`repetition_penalty=1.0`（SFT直後の生出力・`sft_eval_report_125m.json`）**: 事前学習単体（無意味なWeb断片の連続）から応答形式へ切り替わった一方、ペナルティなしデコードでは125Mモデル特有の **繰り返し退化ループ**（Holtzman et al., ICLR 2020）が顕著に発生。
+- **`repetition_penalty=1.2`（`decoding_ablation_125m.json`）**: ループが解消され、「日本の首都」には **`首都は東京です。`** と正確に回答し、「2つ挙げてください」にも2項目の箇条書き形式で応答。一方、専門知識や文学作品などでは **125M容量上限＋英語圏翻訳Dollyデータ由来の事実ハルシネーション** が明確に残ることを確認：
+
+| 自由質問プローブ（未選別5問） | SFT後 生出力 (`rep_penalty=1.0`) | SFT後 デコード調整 (`rep_penalty=1.2`, `T=0.7, k=40`) |
+| :--- | :--- | :--- |
+| **君の正体を教えてくれる？** | `私は、私が生まれ育った場所にも行った場所にも行った場所にも…`（ループ） | `おませな子猫`（綺麗停止・ループ解消） |
+| **日本の首都はどこですか？簡潔に答えてください。** | `日本は、アメリカ合衆国に属します。アメリカ合衆国は…`（誤認＋ループ） | **`首都は東京です。`**（正確・簡潔に停止） |
+| **機械学習における過学習とは何ですか？** | `機械学習において、機械学習には、学習、学習、または学習と伴式が…` | `過学習とは、自然言語による表現型を訓練するプログラミング的手法のことです。`（定義形式だが事実誤認） |
+| **Pythonでリストの要素を逆順にする方法を教えてください。** | `例えば、Javaで関数型Javaプログラムを構築する場合…` | `Pythonでリストの要素を反順に並べると、以下のようになります。 Python 1 - ...`（構文形式は反応・実装不正確） |
+| **夏目漱石の代表的な小説を2つ挙げてください。** | `夏目漱石の代表的な小説を2つ挙げてください。`（オウム返し） | `夏目漱石の代表的な小説は、次のようなものです：\n- 氷と炎の歌」シリーズ。\n- 冬割りに花を咲かせる花たち`（2点箇条書き形式・事実誤認） |
 
 ```bash
 # 1. ローカル 12GB GPU (RTX 4070 Ti 等) での 125M スモークテスト ＆ 実データ SFT 動作確認
@@ -300,8 +311,8 @@ python pretrain_125m_ddp.py --smoke-test --out-dir runs/smoke_125m
 python sft_real_chat_eval.py --ckpt runs/smoke_125m/ckpt_latest.pt --out-dir runs/smoke_125m/sft --smoke-test
 
 # 2. Modal 単一 H100 (80GB) での FineWeb-2 (jpn_Jpan) 2.5B 事前学習 → 実データ Dolly-15k-ja SFT
-modal run --detach modal_train_125m.py --stage full
-modal run modal_train_125m.py --stage inspect
+modal deploy modal_train_125m.py
+modal run modal_train_125m.py --stage full
 
 # 3. マルチGPU環境（例: 4 GPU）での PyTorch DDP 実行コマンド
 torchrun --nproc_per_node=4 pretrain_125m_ddp.py \
@@ -309,8 +320,9 @@ torchrun --nproc_per_node=4 pretrain_125m_ddp.py \
     --target-tokens 2500000000 --micro-batch-size 8 --grad-accum 8 --grad-checkpoint \
     --out-dir runs/ja_llama3_125m_ddp
 
-# 4. 3独立シード統計再現性テスト ＆ コア不変条件ユニットテスト (CI)
+# 4. 3独立シード統計再現性テスト・図20再生成・コア不変条件ユニットテスト (CI)
 python multi_seed_validation.py && python generate_fig19_multiseed.py
+python generate_fig20_125m.py
 pytest -v tests/
 ```
 
@@ -381,7 +393,8 @@ python generate_fig16_world_model.py
 
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
-| `pretrain_125m_ddp.py` / `modal_train_125m.py` / `colab_train_125m.ipynb` | **125.3M 日本語 Mini-Llama3 分散事前学習（PyTorch DDP / BF16 / 勾配チェックポイント / 原子的Resume）＆ Modal H100・Colab Pro A100 ノートブック** |
+| `pretrain_125m_ddp.py` / `modal_train_125m.py` / `colab_train_125m.ipynb` | **125.26M 日本語 Mini-Llama3 事前学習（PyTorch DDP対応・単一H100で2.5B FineWeb-2完走）＆ Modal/Colab ランチャー** |
+| `runs_125m_logs/*` / `generate_fig20_125m.py` / `figures/fig20_pretrain_125m_fw2.png` | **125.26M 実測全ログ＆図20**: `metrics_125m_fw2.jsonl`（2.5B・Val PPL `33.45`）・`sft_eval_report_125m.json`（Dolly-15k-ja `27.17→23.68`）・`decoding_ablation_125m.json`・32kトークナイザー |
 | `sft_real_chat_eval.py` | **実データ日本語チャットSFT ＆ 外部ベンチマーク評価**: 公開 `kunishou/databricks-dolly-15k-ja`（15,015件）応答マスク学習・Held-Out PPL・自由対話プローブ |
 | `multi_seed_validation.py` / `multi_seed_results.json` / `generate_fig19_multiseed.py` / `figures/fig19_multi_seed_stats.png` | **3独立シード統計再現性スイート（図19）**: 実験A（知識蒸留）＆ 実験R（音声RVQ）の mean ± std 検証 |
 | `tests/test_core_invariants.py` / `.github/workflows/ci.yml` / `LICENSE` | **CI 自動テスト（`pytest` 6/6通過）＆ MIT ライセンス**: BPE/KV-Cache/Mamba-2/Agent/DiT/Audio/125M勾配チェックポイント＆SFTマスク検証 |
