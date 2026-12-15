@@ -255,6 +255,7 @@ class MiniLlama3Scale(nn.Module):
         temperature: float = 0.7,
         top_k: int = 40,
         eos_token_id: int | None = EOS_ID,
+        repetition_penalty: float = 1.0,
     ) -> torch.Tensor:
         self.eval()
         B = idx.size(0)
@@ -273,11 +274,22 @@ class MiniLlama3Scale(nn.Module):
         cur_pos = T
 
         generated = idx
+        prompt_len = idx.size(1)
         for _ in range(max_new_tokens):
+            step_logits = logits.clone()
+            if repetition_penalty != 1.0 and generated.size(1) > prompt_len:
+                for b in range(B):
+                    seen = set(generated[b, prompt_len:].tolist())
+                    for tid in seen:
+                        if step_logits[b, tid] > 0:
+                            step_logits[b, tid] = step_logits[b, tid] / repetition_penalty
+                        else:
+                            step_logits[b, tid] = step_logits[b, tid] * repetition_penalty
+
             if temperature <= 0.0:
-                next_tok = logits.argmax(dim=-1, keepdim=True)
+                next_tok = step_logits.argmax(dim=-1, keepdim=True)
             else:
-                scaled = logits / temperature
+                scaled = step_logits / temperature
                 if top_k is not None and top_k > 0:
                     v, _ = torch.topk(scaled, min(top_k, scaled.size(-1)))
                     scaled[scaled < v[:, [-1]]] = float("-inf")
@@ -355,7 +367,19 @@ def iter_documents(
     want_val: bool | None = None,
     shuffle_buffer: int = 256,
     skip_docs: int = 0,
+    stream_state: dict | None = None,
 ) -> Iterator[str]:
+    """
+    Document iterator supporting exact resume for BOTH local files and HF streaming datasets.
+    `stream_state` tracks raw rows read BEFORE length/val filtering (`raw_rows_seen`, `epoch`)
+    so `ds.skip(raw_rows_seen)` resumes at the exact raw stream offset without drift.
+    """
+    if stream_state is None:
+        stream_state = {"raw_rows_seen": skip_docs, "epoch": 0}
+    else:
+        stream_state.setdefault("raw_rows_seen", skip_docs)
+        stream_state.setdefault("epoch", 0)
+
     if local_file is not None and local_file.exists():
         raw = local_file.read_text(encoding="utf-8")
         # Split into ~2KB paragraphs with guaranteed 9:1 deterministic train/val split
@@ -367,15 +391,18 @@ def iter_documents(
         else:
             selected = paras
         n_sel = max(1, len(selected))
-        epoch = skip_docs // n_sel
-        offset_in_epoch = skip_docs % n_sel
+        if stream_state["epoch"] == 0 and stream_state["raw_rows_seen"] >= n_sel:
+            stream_state["epoch"] = stream_state["raw_rows_seen"] // n_sel
+            stream_state["raw_rows_seen"] = stream_state["raw_rows_seen"] % n_sel
         while True:
             order = selected[:]
-            random.Random(seed + epoch).shuffle(order)
-            for p in order[offset_in_epoch:]:
+            random.Random(seed + stream_state["epoch"]).shuffle(order)
+            start_off = stream_state["raw_rows_seen"]
+            for p in order[start_off:]:
+                stream_state["raw_rows_seen"] += 1
                 yield p
-            offset_in_epoch = 0
-            epoch += 1
+            stream_state["epoch"] += 1
+            stream_state["raw_rows_seen"] = 0
     else:
         try:
             from datasets import load_dataset
@@ -384,41 +411,40 @@ def iter_documents(
                 "Hugging Face `datasets` is required for streaming web corpora. "
                 "Install with `pip install datasets` or pass `--local-corpus aozora_corpus.txt` / `--smoke-test`."
             ) from e
-        epoch = 0
         consecutive_errs = 0
-        yielded_this_epoch = skip_docs
         while True:
             try:
                 ds = load_dataset(dataset_name, dataset_config, split="train", streaming=True)
                 if shuffle_buffer > 0:
-                    ds = ds.shuffle(seed=seed + epoch, buffer_size=shuffle_buffer)
-                if yielded_this_epoch > 0:
-                    ds = ds.skip(yielded_this_epoch)
+                    ds = ds.shuffle(seed=seed + stream_state["epoch"], buffer_size=shuffle_buffer)
+                if stream_state["raw_rows_seen"] > 0:
+                    ds = ds.skip(stream_state["raw_rows_seen"])
                 for row in ds:
                     consecutive_errs = 0
+                    # Increment BEFORE length / want_val filters so ds.skip() aligns 1:1 with raw rows!
+                    stream_state["raw_rows_seen"] += 1
                     txt = row.get(text_column, "")
                     if isinstance(txt, str) and len(txt) >= 64:
                         if want_val is not None and is_val_doc(txt) != want_val:
                             continue
-                        yielded_this_epoch += 1
                         yield txt
-                epoch += 1
-                yielded_this_epoch = 0
+                stream_state["epoch"] += 1
+                stream_state["raw_rows_seen"] = 0
             except Exception as e:
                 consecutive_errs += 1
                 if consecutive_errs > 8:
                     raise
                 wait_s = min(60, 5 * consecutive_errs)
                 print(
-                    f"[Stream Retry {consecutive_errs}/8] Transient error at doc offset {yielded_this_epoch:,}: {e} "
-                    f"— sleeping {wait_s}s and resuming from offset...",
+                    f"[Stream Retry {consecutive_errs}/8] Transient error at epoch={stream_state['epoch']} "
+                    f"raw_row={stream_state['raw_rows_seen']:,}: {e} — sleeping {wait_s}s and resuming from exact offset...",
                     flush=True,
                 )
                 time.sleep(wait_s)
 
 
 class PackedTokenStream:
-    """Rank-sharded constant-length sequence packer with zero padding waste."""
+    """Rank-sharded constant-length sequence packer with zero padding waste and resumable token buffer."""
 
     def __init__(
         self,
@@ -428,13 +454,14 @@ class PackedTokenStream:
         rank: int,
         world_size: int,
         initial_doc_idx: int = 0,
+        initial_buf: list[int] | None = None,
     ):
         self.doc_iter = doc_iter
         self.tokenizer = tokenizer
         self.block_size = block_size
         self.rank = rank
         self.world_size = world_size
-        self.buf: list[int] = []
+        self.buf: list[int] = list(initial_buf) if initial_buf else []
         self.doc_idx = initial_doc_idx
 
     def next_batch(self, batch_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
@@ -495,7 +522,15 @@ def save_checkpoint_atomic(
     best_val_loss: float,
     tokenizer_path: Path,
     stream_docs_seen: int = 0,
+    stream_state: dict | None = None,
+    stream_token_buf: list[int] | None = None,
 ):
+    try:
+        import numpy as np
+        np_rng = np.random.get_state()
+    except Exception:
+        np_rng = None
+
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "model_cfg": asdict(raw_model.cfg),
@@ -506,6 +541,11 @@ def save_checkpoint_atomic(
         "best_val_loss": best_val_loss,
         "tokenizer_path": str(tokenizer_path),
         "stream_docs_seen": stream_docs_seen,
+        "stream_raw_rows_seen": int(stream_state["raw_rows_seen"]) if stream_state else stream_docs_seen,
+        "stream_epoch": int(stream_state["epoch"]) if stream_state else 0,
+        "stream_token_buf": list(stream_token_buf) if stream_token_buf else [],
+        "rng_state_python": random.getstate(),
+        "rng_state_numpy": np_rng,
         "rng_state_cpu": torch.get_rng_state(),
         "rng_state_cuda": torch.cuda.get_rng_state() if torch.cuda.is_available() else None,
     }
@@ -655,6 +695,8 @@ def main():
     tokens_seen = 0
     best_val_loss = float("inf")
     resume_docs_seen = 0
+    resume_stream_state = {"raw_rows_seen": 0, "epoch": 0}
+    resume_token_buf: list[int] = []
     ckpt_latest = out_dir / "ckpt_latest.pt"
 
     if args.resume and ckpt_latest.exists():
@@ -665,6 +707,19 @@ def main():
         tokens_seen = int(ckpt["tokens_seen"])
         best_val_loss = float(ckpt.get("best_val_loss", float("inf")))
         resume_docs_seen = int(ckpt.get("stream_docs_seen", 0))
+        resume_stream_state = {
+            "raw_rows_seen": int(ckpt.get("stream_raw_rows_seen", resume_docs_seen)),
+            "epoch": int(ckpt.get("stream_epoch", 0)),
+        }
+        resume_token_buf = list(ckpt.get("stream_token_buf", []))
+        if ckpt.get("rng_state_python") is not None:
+            random.setstate(ckpt["rng_state_python"])
+        if ckpt.get("rng_state_numpy") is not None:
+            try:
+                import numpy as np
+                np.random.set_state(ckpt["rng_state_numpy"])
+            except Exception:
+                pass
         if ckpt.get("rng_state_cpu") is not None:
             torch.set_rng_state(ckpt["rng_state_cpu"].cpu())
         if device.type == "cuda" and ckpt.get("rng_state_cuda") is not None:
@@ -672,7 +727,8 @@ def main():
         if is_master:
             print(
                 f"[Resume] Restored step={start_step}, tokens_seen={tokens_seen:,}, "
-                f"docs_seen={resume_docs_seen:,}, best_val_loss={best_val_loss:.4f}",
+                f"epoch={resume_stream_state['epoch']}, raw_rows={resume_stream_state['raw_rows_seen']:,}, "
+                f"buf_toks={len(resume_token_buf)}, best_val_loss={best_val_loss:.4f}",
                 flush=True,
             )
 
@@ -716,9 +772,10 @@ def main():
     train_stream = PackedTokenStream(
         iter_documents(
             args.dataset, args.dataset_config or None, local_file,
-            seed=args.seed, want_val=False, shuffle_buffer=256, skip_docs=resume_docs_seen,
+            seed=args.seed, want_val=False, shuffle_buffer=256, stream_state=resume_stream_state,
         ),
-        tokenizer, cfg.block_size, rank, world_size, initial_doc_idx=resume_docs_seen,
+        tokenizer, cfg.block_size, rank, world_size,
+        initial_doc_idx=resume_docs_seen, initial_buf=resume_token_buf,
     )
 
     metrics_file = out_dir / "metrics.jsonl"
@@ -791,11 +848,15 @@ def main():
             save_checkpoint_atomic(
                 out_dir / "ckpt_best.pt", raw_model, optimizer, step, tokens_seen, best_val_loss, tok_path,
                 stream_docs_seen=train_stream.doc_idx,
+                stream_state=resume_stream_state,
+                stream_token_buf=train_stream.buf,
             )
         if is_master and (step % args.save_interval == 0 or step == total_steps):
             save_checkpoint_atomic(
                 ckpt_latest, raw_model, optimizer, step, tokens_seen, best_val_loss, tok_path,
                 stream_docs_seen=train_stream.doc_idx,
+                stream_state=resume_stream_state,
+                stream_token_buf=train_stream.buf,
             )
 
     if is_master:

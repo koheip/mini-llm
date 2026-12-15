@@ -22,7 +22,7 @@
 | **実験L（視覚VLM Mini-LLaVA）** | Early-Conv Mini-ViT + 2層MLP + Mini-Llama3 (5.15M) | 未知画像 **色・形認識 `100.0%`・日本語完全説明 `98.8%`**、クロスモーダル視線移動可視化 |
 | **実験M（解釈性SAE＆操縦）** | Layer 4 Top-K+AuxK SAE (`384→3,072`)＆双方向ステアリング | 生存率 **`100%`**・CE復元 **`96.8%`**・Raw #328重ね合わせ分離・AIオタク化 **`0%→91.7%`**・誠実拒否 ON/OFF **`87.5%→0%`** |
 | **実験N（PRM推論時スケーリング）** | ISO-Param ORM vs PRM (~600K) ＆ Step-Level Beam Search | PRM Step 1検知 **`95.8%〜98.1%`**・最難関誤差 **`-32.9%`削減 (`92.4%→94.9%`)**・高温OOD崩壊 (`89%→15%`) の二重防御 |
-| **実験O（Mini-DiT 画像生成）** | adaLN-Zero DiT + Cross-Attention (4.99M) Flow vs DDPM | Rectified Flow が `K=4` (`2.3ms`) で DDPM を **`3.9倍` 圧倒**・CFG最適帯 `w=4.5` (`36.1%`)・Zero-Shot色配置 **`100%`** |
+| **実験O（Mini-DiT 画像生成）** | adaLN-Zero DiT + Cross-Attention (4.99M) Flow vs DDPM | Rectified Flow が `K=4` (`2.3ms`) で DDPM を **`3.9倍` 大きく上回る**・CFG最適帯 `w=4.5` (`36.1%`)・Zero-Shot色配置 **`100%`** |
 | **実験P（ミニ・ワールドモデル）** | 14倍重みVisual AE (38.2dB) ＋ 行動条件Causal Dynamics (2.11M) | 25歩純夢想（パドル `0.21px`・報酬検知 `90.0%`）・反事実分岐 `0.0〜0.4px`・**夢想内MPC `100.0%` (68/68)** |
 | **ブラウザSpace 10タブ完備** | Pure-JS Float16/INT8 ライブ推論デモ（サーバー不要） | **プレイアブル Mini-Genie** / **SAE脳内操縦** / **ライブPRM** / **Mini-LLaVA視線** / **DiffuLLaMA穴埋め** / **15Mチャット** / **MoE** |
 | **実用アプリ `Local RAG 7B v2.1`** | 完全オフライン資料検索＋7B QLoRA＋永続履歴・MD書出 | `multilingual-e5-small`(CPU・VRAM 0MB)＋BM25ハイブリッドで言い換え10問 **Top-1 `50%→90%`・Top-3 `100%`** |

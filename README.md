@@ -67,7 +67,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 > 2. **合成・テンプレート評価の前提**: 実験H（対話DPO/RPO）・L（VLM）・O（DiT）・P（ワールドモデル）・Q（ツールエージェント）・R（音声RVQ）は制御された合成環境・テンプレートデータ上で原理検証を行っており、`95〜100%` の高精度は「制御ドメイン内でのアルゴリズム挙動の再現」を示します。実データ評価へ移行するため、公開日本語指示データ（`kunishou/databricks-dolly-15k-ja`、重複排除後に 95/5 分割）を用いた外部検証＆自由対話プローブ評価（`sft_real_chat_eval.py`）を整備しました。
 > 3. **複数シード統計再現性**: 主要2本柱（実験A 知識蒸留・実験R デノイジングRVQ音声）については 3独立シード（`42, 123, 777`）での平均±標準偏差を検証済みです（[図19](figures/fig19_multi_seed_stats.png) / `multi_seed_validation.py`）。残る16実験は固定シード（`seed=42`）による単一実行の ISO-Param 対照実験であり、他実験への多シード展開は今後の課題です。
 > 4. **マルチGPU・チーム開発・本番運用の未経験**: `pretrain_125m_ddp.py` は `torchrun` による PyTorch DDP に対応していますが、実ランは単一GPU（ローカル RTX 4070 Ti / 単一クラウド H100）であり、マルチノード分散学習・チーム開発（PRレビューや共同運用）・本番サービス運用を代替するものではありません。
-> 5. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約・125M 勾配チェックポイント一致＆原子的Save/Resume・ストリーム位置再開・SFT重複排除＆プロンプトマスク）は `pytest`（6/6通過）および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
+> 5. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約・125M 勾配チェックポイント一致＆原子的Save/Resume・ストリーミング生行番号/トークンバッファ/Python・NumPy・Torch RNG ビット完全一致再開・`repetition_penalty`・SFT重複排除＆プロンプトマスク）は `pytest`（7/7通過）および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
 
 ---
 
@@ -104,7 +104,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 ### 4. 実験D：本家 DeepSeek-R1 の核心「Dr.GRPO + DAPO」強化学習 vs STaR (`grpo_reasoning.py`)
 実験Cの STaR（`86.0%`）に、フレッシュ20,000問プールからの **DAPO Dynamic Frontier Sampling** と **Dr.GRPO 不偏アドバンテージ ($A = r - \bar{r}$)** によるオンライン強化学習（300ラウンド・170秒）を適用：
 - 未知500問正答率が **`86.00% → 91.60%`（エラー率 40.0% 削減）** へ到達。
-- 最難関の2回連続繰上/借が **`82.2% → 92.4%`（+10.2pt）** と急伸し、STaRが誤答した `901-456=445`・`500-247=253` を含む注目エッジケースを **6/6 完全克服**。
+- 最難関の2回連続繰上/借が **`82.2% → 92.4%`（+10.2pt）** と急伸し、STaRが誤答した `901-456=445`・`500-247=253` を含む注目エッジケースを **6/6 すべて正答**。
 - 素のGRPOの停滞（有効群 3/40・KLスパイク）と、Gen 0 からの純RL（`7.6% → 11.0%`）に対する Cold-Start SFT + RL の優位性も実証。
 
 ![図4：実験D Dr.GRPO + DAPO vs STaR 比較結果](figures/fig4_grpo_vs_star.png)
@@ -113,7 +113,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 
 ### 5. 実験E：現代LLMアーキテクチャ刷新「自作 Byte-BPE ＋ Llama 3 構造＆KVキャッシュ」vs 旧GPT-2 (`llama3_bpe_experiment.py`)
 2019年型GPT-2構造から、現代LLM標準の **自作 Byte-level BPE (2,048語彙・1.11秒学習) ＋ RMSNorm ＋ RoPE ＋ SwiGLU ＋ 4:1 GQA ＋ KV-Cache** へゼロから全面刷新して公正BPC比較：
-- **1/5サイズ（1.06M）の Llama 3 構造** が 5.4M の旧GPT-2先生（`PPL 19.65`）を完封（**文字換算 PPL `17.54` / BPC `4.1326` / 収束速度 3倍**）。
+- **1/5サイズ（1.06M）の Llama 3 構造** が 5.4M の旧GPT-2先生（`PPL 19.65`）を上回る（**文字換算 PPL `17.54` / BPC `4.1326` / 収束速度 3倍**）。
 - **自作 Byte-BPE** で未知文字OOV **0.00%**（現代文・英語・絵文字も100%完全可逆）、1トークン=`1.544文字`（実質文脈 1.54倍）。
 - **GQA + KV-Cache** は No-Cache と誤差 `3.93e-6` で厳密一致し、CPU 256tk生成で **`1.96×`（`622.5 t/s` ≒ 約961文字/秒）** を達成。
 
@@ -133,8 +133,8 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ### 7. 実験G：400万文字日本語スケーリング則実証・Sparse MoE逆転・1,534万パラメータ本気版 `Mini-Llama3-JA-15M` (`scaling_15m_experiment.py`)
 青空文庫の著作権切れ名作 **72作品・4,003,407文字（従来の約16倍・ユニーク4,736字）** と自作 **4,096語彙 Byte-BPE（学習3.46秒・実質文脈386文字）** を用い、未知40万文字上でデータ規模・Sparse MoE・モデル規模の3軸スケーリング則を実証：
-- **データ14.4倍スケーリング**: 同一 4.07M Dense Llama 3 でも、小データ（25万字）の過学習 `PPL 50.43`（BPC `5.6562`）から、大データ（360万字）で **`PPL 20.91`（BPC `4.3861` / -58.5%低減）** へ劇的に改善。
-- **Sparse MoE の「スケーリング逆転」を完全実証**: 実験Fの小データでは過学習負け（`+0.107 BPC`）だった Sparse MoE（総 11.15M / 稼働 4.07M = Denseと同一計算量）が、大データでは全ステップで Dense を圧倒し **`BPC 4.3861 → 4.2546 (-0.1315)` / `文字換算PPL 20.91 → 19.09 (-8.7%低減)`** の大逆転勝利！
+- **データ14.4倍スケーリング**: 同一 4.07M Dense Llama 3 でも、小データ（25万字）の過学習 `PPL 50.43`（BPC `5.6562`）から、大データ（360万字）で **`PPL 20.91`（BPC `4.3861` / -58.5%低減）** へ大幅に改善。
+- **Sparse MoE の「スケーリング逆転」を完全実証**: 実験Fの小データでは過学習負け（`+0.107 BPC`）だった Sparse MoE（総 11.15M / 稼働 4.07M = Denseと同一計算量）が、大データでは全ステップで Dense を大きく上回るし **`BPC 4.3861 → 4.2546 (-0.1315)` / `文字換算PPL 20.91 → 19.09 (-8.7%低減)`** の大逆転勝利！
 - **フラッグシップ `Mini-Llama3-JA-15M`（15,341,952パラメータ / 8層 / 384次元 / GQA 6:2 / SwiGLU 1152）**: RTX 4070 Ti 上でわずか **131.5秒** の学習で最良 **`BPC 4.1625`（文字換算 `PPL 17.91`）** を達成し、文体・ジャンル（探偵小説調・女性丁寧語・会話括弧・字下げ）を自律的に使い分ける長文日本語生成を実現。
 
 ![図7：実験G 400万文字日本語スケーリング曲線＆Sparse MoE逆転実証](figures/fig7_scaling_15m.png)
@@ -143,9 +143,9 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ### 8. 実験H：自作15M本気版の対話AI化「応答マスク SFT ＋ Pure DPO vs RPO (DPO+NLL)」(`sft_dpo_chat_15m.py`)
 実験Gの事前学習済み `Mini-Llama3-JA-15M`（1,534万パラメータ）を、プロンプト損失マスク付き **SFT** と凍結参照方策 $\pi_{\text{ref}}$ を用いた **DPO** で対話アライメント（Train/Eval重複ゼロ厳密分離・5失敗モード評価）：
-- **Base → SFT で対話能力が一気に開花**: 事前学習そのまま（選好勝率 `46.8%`・停止率 `0%`・誠実回避 `0%`）から、応答マスク SFT で未知選好勝率 **`99.1%`**・Chosen PPL **`376.96 → 1.51`**・綺麗停止率 **`87.5%`**・未知オフライン誠実回避率 **`100.0%`** へ劇的転換。
+- **Base → SFT で対話能力が一気に開花**: 事前学習そのまま（選好勝率 `46.8%`・停止率 `0%`・誠実回避 `0%`）から、応答マスク SFT で未知選好勝率 **`99.1%`**・Chosen PPL **`376.96 → 1.51`**・綺麗停止率 **`87.5%`**・未知オフライン誠実回避率 **`100.0%`** へ大幅転換。
 - **Pure DPO の「Chosen尤度ドリフト」を再現**: `Pure DPO (λ_NLL=0.0)` は悪応答を強力抑制（`RejPPL 116.9 → 2,789.3`）する一方、正例確率まで同時に下がる既知の副作用により Chosen PPL が `1.51 → 1.62` へ悪化し、綺麗停止率が **`87.5% → 68.8%`（-18.7pt）** へ崩壊。
-- **Llama 3.1 方式「DPO+NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)」で安定化・解消**: 全5失敗モードで未知選好勝率 **`100.0%`**・報酬マージン **`+5.36`**・悪応答抑制 **14.1倍（`RejPPL 1,645.8`）** を達成しつつ、Chosen PPL **`1.53`**・綺麗停止率 **`87.5%`**・未知誠実回避率 **`100.0%`** を完全防御！ `python chat_15m.py` で直接会話可能。
+- **Llama 3.1 方式「DPO+NLL [RPO] ($\lambda_{\text{NLL}}=0.35$)」で安定化・解消**: 全5失敗モードで未知選好勝率 **`100.0%`**・報酬マージン **`+5.36`**・悪応答抑制 **14.1倍（`RejPPL 1,645.8`）** を達成しつつ、Chosen PPL **`1.53`**・綺麗停止率 **`87.5%`**・未知誠実回避率 **`100.0%`** を抑制・防御！ `python chat_15m.py` で直接会話可能。
 
 ![図8：実験H 15.3M対話AI化（Pure DPO ドリフト vs RPO 安定化＆4段階比較）](figures/fig8_sft_dpo_alignment.png)
 
@@ -153,7 +153,7 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 
 ### 9. 実験I：Qwen2.5-7B-4bit の実用活用「7B→15M ブラックボックス蒸留 ＆ 4-bit QLoRA 自分専用化」(`distill_7b_to_15m.py` / `qlora_7b_personal.py`)
 `Qwen2.5-7B-Instruct`（4-bit NF4 量子化・**VRAM 5.17GB / 205.4 tok/s** バッチ推論）を RTX 4070 Ti（12GB）上で動かし、2つの実用パイプラインを実証：
-- **7B先生（7.6B）→ 自作15M生徒（1/496サイズ）ブラックボックス対話蒸留**: 7B先生が自動合成した多様な日本語対話260件を蒸留＋RPO仕上げした結果、未知7B自然会話の **OOD-PPL が `189.77（実験H） → 27.58`（-85.5% / 約6.9倍改善）** へ劇的向上し、実験H未知選好勝率 **`100.0%`** ＆ 綺麗停止率 **`100.0%`** を両立！
+- **7B先生（7.6B）→ 自作15M生徒（1/496サイズ）ブラックボックス対話蒸留**: 7B先生が自動合成した多様な日本語対話260件を蒸留＋RPO仕上げした結果、未知7B自然会話の **OOD-PPL が `189.77（実験H） → 27.58`（-85.5% / 約6.9倍改善）** へ大幅向上し、実験H未知選好勝率 **`100.0%`** ＆ 綺麗停止率 **`100.0%`** を両立！
 - **Qwen2.5-7B の 4-bit QLoRA 自分専用チューニング**: 全76億パラメータのわずか **`0.53%`（4,037万 / r=16・全7線形層）** のみを **最大VRAM 8.39GB・158.6秒** で学習（保存アダプタ `154.1MB`）。未知ドメイン **ValPPL `36.77 → 1.02`（-97.2%）**・独自事実再現率 **`12.5% → 66.7%`（5.3倍）** へ激変し、`python chat_qwen7b_qlora.py` で専属7BローカルAIと会話可能。
 
 ![図9：実験I 7B→15Mブラックボックス蒸留＆Qwen2.5-7B 4-bit QLoRA実証](figures/fig9_qwen7b_distill_qlora.png)
@@ -174,7 +174,7 @@ Llama 3 の Dense FFN（1.07M）を **8 Experts Top-2（総 2.84M / 稼働 1.07M
 青空文庫400万文字（未知40万文字検証 / 4,096 Byte-BPE）上で、**ISO-Param（約4.0M）** の4大アーキテクチャをフルスクラッチ実装して直接対決：
 - **Hybrid（Mini-Jamba：5層 Mamba-2 + 中央1層 GQA Attention / 3.97M・最少パラメータ）が総合1位**: 未知検証 **`BPC 4.4028`（文字換算 PPL `21.15`）** で、純粋 Llama 3（`BPC 4.6293` / PPL `24.75`、**-14.5% PPL改善**）も純粋 Mamba-2（`BPC 4.4371` / PPL `21.66`）も両方撃破しつつ、4,096トークン時の推論キャッシュを **`-70.6%` 削減**！
 - **純粋 Mamba-2（SSD / Attention完全ゼロ）の数学的厳密一致＆$O(1)$省メモリ**: チャンク並列 Tensor-Core 学習 ⇔ $O(1)$ 再帰推論が最大誤差 **`1.49e-07`** で厳密一致し、Attention ゼロのまま Llama 3 を `-0.1922 BPC`（`-12.5%` PPL）上回りつつ、4,096トークンでも推論状態メモリは **`250.2 KB` 定数（Llama 3 比 `16.4×` 小）** を維持。
-- **離散拡散LLM の対称性プラトー再現 → DiffuLLaMA 適応＆双方向穴埋め実証**: ゼロ学習の双方向拡散が対称性プラトー（`NELBO-BPC 7.20`）で足踏みする現象を再現した上で、AR重みから因果マスクを外して拡散適応（**DiffuLLaMA / Dream-7B 方式**）すると **`NELBO-BPC 5.21`（`-1.98 BPC` 改善）** へ劇的突破！ 64トークン並列生成は `K=8` で `34ms`（`K=64`比 `7.6×` / 逐次AR比 `20.0×`）を記録し、ARでは不可能な **双方向穴埋め（右側文脈 `「と彼は静かに答えた。」` を先読みして直前に `「静かだ」` を生成）** も実証。
+- **離散拡散LLM の対称性プラトー再現 → DiffuLLaMA 適応＆双方向穴埋め実証**: ゼロ学習の双方向拡散が対称性プラトー（`NELBO-BPC 7.20`）で足踏みする現象を再現した上で、AR重みから因果マスクを外して拡散適応（**DiffuLLaMA / Dream-7B 方式**）すると **`NELBO-BPC 5.21`（`-1.98 BPC` 改善）** へ大幅突破！ 64トークン並列生成は `K=8` で `34ms`（`K=64`比 `7.6×` / 逐次AR比 `20.0×`）を記録し、ARでは不可能な **双方向穴埋め（右側文脈 `「と彼は静かに答えた。」` を先読みして直前に `「静かだ」` を生成）** も実証。
 - **連想記憶（MQAR）の短距離 vs 長距離逆転＆2層Attention効果**: 短距離（`SEQ=64`）では Mamba-2 が `73.1%`（12ペアでも `65.0%`）と優位な一方、長距離ノイズ増（`SEQ=96`）では Llama 3（`54.0%`）が Mamba-2（`28.1%`）を逆転。Hybrid も Attention 1層→2層で **`29.6% → 46.7%`（+17.1pt）** へ急伸し Induction Head 理論を裏付け。
 - **ブラウザデモ Space に Tab 7 追加**: Pure JS で **INT8 量子化 `Mini-DiffuLLaMA`（4.07M / 約4.1MB）** をブラウザ内ライブ実行し、ノイズ `░░░░` から日本語が並列に浮かび上がる過程＆双方向穴埋めを体験可能！
 
@@ -210,9 +210,9 @@ Anthropic *Towards Monosemanticity* / *Golden Gate Claude* と OpenAI *Top-K + A
 
 ### 14. 実験N：推論時スケーリング則「Process Reward Model (PRM) ＆ 検証器過最適化の解明」(`test_time_scaling_prm.py` / `test_time_scaling_atomic.py` / `run_ood_prm_ablation.py`)
 OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* と Snell et al. (2024) *"Scaling LLM Test-Time Compute Optimally"* を2つの途中式粒度（Regime 1: 2桁×2桁掛け算 400問 / Regime 2: 原子3ステップ 3桁加減算 500問）で実証：
-- **ISO-Param 検証器 (~600K) 対決で PRM が ORM を全条件圧倒**: 同一サイズでも3ステップ途中監督を持つ **PRM** が ORM を **`+3.7pt〜+9.1pt` AUROC** 上回り（STaR `82.0% → 91.1%` / Dr.GRPO `82.3% → 90.6%`）、**Step 1 繰上ミスを `95.8%〜98.1%` の高精度で早期検知**（2桁×2桁最難関 `89*99=8811` の途中誤り救出も実証）。
+- **ISO-Param 検証器 (~600K) 対決で PRM が ORM を全条件で上回る**: 同一サイズでも3ステップ途中監督を持つ **PRM** が ORM を **`+3.7pt〜+9.1pt` AUROC** 上回り（STaR `82.0% → 91.1%` / Dr.GRPO `82.3% → 90.6%`）、**Step 1 繰上ミスを `95.8%〜98.1%` の高精度で早期検知**（2桁×2桁最難関 `89*99=8811` の途中誤り救出も実証）。
 - **最難関2回繰上の誤答率 `-32.9%` 削減 ＆ 素の BoN での検証器過最適化を再現**: Dr.GRPO 未知500問で **PRM 重み付き多数決 (`N=32`) が `91.6% → 92.8%`（誤差 `-14.3%`）**、最難関2回繰上は **Step-Level PRM Beam Search (`N=32`) が `92.4% → 94.9%`（難問誤答率 `-32.9%` 削減！）** を達成。一方、素の `ORM-BoN` は $N$ を増やすほど逆に悪化（`56.0% → 52.8%` / `92.0% → 90.2%`）する **検証器過最適化（Goodhart の法則）** を定量再現。
-- **Post-RL エントロピー収縮 ＆ 高温 OOD 報酬ハッキングの二重防御**: RL済モデルは `T=0.85` で平均 `1.25` 通りの答しか出ず、`T=1.30→1.70` で多様性（`13.46` 通り）と `Pass@32 = 96.0%` を解放する一方、通常 `PRM-BoN` は OOD 崩壊（`89.0% → 15.4%`）。**Multi-Temp OOD-Robust PRM (`+23.2pt` 回復)** と **Snell 方式 PRM 重み付き多数決 (`92.4%` 堅持 / BoN比 `+46.8pt`)** による完全防御を実証！
+- **Post-RL エントロピー収縮 ＆ 高温 OOD 報酬ハッキングの二重防御**: RL済モデルは `T=0.85` で平均 `1.25` 通りの答しか出ず、`T=1.30→1.70` で多様性（`13.46` 通り）と `Pass@32 = 96.0%` を解放する一方、通常 `PRM-BoN` は OOD 崩壊（`89.0% → 15.4%`）。**Multi-Temp OOD-Robust PRM (`+23.2pt` 回復)** と **Snell 方式 PRM 重み付き多数決 (`92.4%` 堅持 / BoN比 `+46.8pt`)** による抑制・防御を実証！
 - **ブラウザデモ Space の Tab 1 アップグレード**: 学習済み `PRM`（INT8 約620KB）を Pure JS へ搭載し、ブラウザ内で **`N=8` 並列 `<思考>` × 3ステップ PRM リアルタイム採点 ＆ 重み付き多数決** を体験可能！
 
 ![図14：実験N 推論時スケーリング則「Process Reward Model (PRM) ＆ 検証器過最適化の解明」](figures/fig14_test_time_scaling.png)
@@ -221,7 +221,7 @@ OpenAI o1 / Lightman et al. (2023) *"Let's Verify Step by Step"* と Snell et al
 
 ### 15. 実験O：生成系マルチモーダル「Mini-DiT（Diffusion Transformer ＋ Rectified Flow Matching）」(`dit_flow_experiment.py`)
 SD3 / Flux / Sora 方式の **adaLN-Zero DiT ＋ 非PADマスク Cross-Attention（4.99M, 64×64 RGB）** をゼロから構築し、実験Lの学習済み `Mini-LLaVA` を審判とする閉ループ再読解で検証：
-- **Rectified Flow Matching が同一5M DDPM を `3.9倍` 圧倒**: 直線速度場により **`K=4`（`2.3ms/枚`）** で背景・色・配置を即座に結晶化（`Mini-LLaVA` 認識 **`27.7%`** / `K=32` で **`32.5%`** vs DDPM `8.4%`）。
+- **Rectified Flow Matching が同一5M DDPM を `3.9倍` 大きく上回る**: 直線速度場により **`K=4`（`2.3ms/枚`）** で背景・色・配置を即座に結晶化（`Mini-LLaVA` 認識 **`27.7%`** / `K=32` で **`32.5%`** vs DDPM `8.4%`）。
 - **CFG 用量反応と過飽和トレードオフ**: $w=1.0$（`16.9%`）→ **$w=4.5$（最適帯 `36.1%`）** へ忠実度が倍増し、$w=7.0$ で過飽和クリップが `15.5%` へ4倍急増して反転。
 - **多図形生成＆Zero-Shot 未知組合せ（学習0回：`紫の星`・`緑の十字`）**: 4図形同時配置の全4色・4位置を一致生成し、学習0回の未知組合せでも **客観ピクセル色・配置 `100.0%`** を達成（輪郭形状における対称的な Compositional Entanglement も確認）。
 
@@ -293,17 +293,32 @@ SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル�
 
 ![図20：125.3M Mini-Llama3 2.5B FineWeb-2 事前学習曲線 ＆ 実データ Dolly-15k-ja SFT カテゴリ別評価](figures/fig20_pretrain_125m_fw2.png)
 
-### 2. 未選別 自由対話プローブの生出力 ＆ デコーディング比較（限界の正直な記録）
-- **`repetition_penalty=1.0`（SFT直後の生出力・`sft_eval_report_125m.json`）**: 事前学習単体（無意味なWeb断片の連続）から応答形式へ切り替わった一方、ペナルティなしデコードでは125Mモデル特有の **繰り返し退化ループ**（Holtzman et al., ICLR 2020）が顕著に発生。
-- **`repetition_penalty=1.2`（`decoding_ablation_125m.json`）**: ループが解消され、「日本の首都」には **`首都は東京です。`** と正確に回答し、「2つ挙げてください」にも2項目の箇条書き形式で応答。一方、専門知識や文学作品などでは **125M容量上限＋英語圏翻訳Dollyデータ由来の事実ハルシネーション** が明確に残ることを確認：
+### 2. 外部標準ベンチマーク（JGLUE `JCommonsenseQA`）＆ 公開同規模モデルとの公正 BPC/BPB 比較（[`eval_125m_benchmarks.py`](eval_125m_benchmarks.py)）
+32k 語彙のトークン単位 PPL は他モデル・他トークナイザーと直接比較できないため、**標準日本語 5択ベンチマーク JGLUE `JCommonsenseQA` v1.1（検証 1,119問・ランダム `20.0%`）** および **トークナイザー非依存の BPC（1文字あたりビット数）/ BPB（1バイトあたりビット数）** を、公開同規模モデル **`rinna/japanese-gpt2-small`（約 110M・MIT）** と同一評価コードで横並び計測しました（全生データ：[external_benchmark_125m.json](runs_125m_logs/external_benchmark_125m.json)）：
 
-| 自由質問プローブ（未選別5問） | SFT後 生出力 (`rep_penalty=1.0`) | SFT後 デコード調整 (`rep_penalty=1.2`, `T=0.7, k=40`) |
+| モデル | パラメータ数 | `JCommonsenseQA` 0-shot<br>Raw / Byte-Norm (Random 20%) | 現代日本語 Dolly Held-Out<br>BPC / BPB (CharPPL) | 文語日本語 青空文庫 Held-Out<br>BPC / BPB (CharPPL) |
+| :--- | :---: | :---: | :---: | :---: |
+| **自作 `Mini-Llama3-125M Base`** (2.5B FineWeb-2) | `125.26M` | `51.21%` / **`43.79%`** | `2.5458` / `0.9066` (`5.84`) | `3.7567` / `1.2597` (`13.52`) |
+| **自作 `Mini-Llama3-125M SFT`** (+ Dolly-15k-ja) | `125.26M` | `49.42%` / `43.70%` | `2.6204` / `0.9332` (`6.15`) | `4.6422` / `1.5566` (`24.97`) |
+| **公開基準 `rinna/japanese-gpt2-small`** (MIT) | `110.42M` | **`55.94%`** / `42.36%` | **`2.5074`** / **`0.8929`** (`5.69`) | **`3.6734`** / **`1.2318`** (`12.76`) |
+
+- **確認できた強み**: 自作 `125M Base` はわずか 2.5B トークン・単一H100 3時間学習で `JCommonsenseQA` **`51.21%`（ランダム +31.2pt / Byte-Norm `43.79%` は `rinna` `42.36%` を +1.43pt 上回る）** に到達し、現代日本語 BPC でも `rinna`（`2.5074`）に **`+0.038 BPC`（約 1.5%）差** まで肉薄。青空文庫 Held-Out でも、同ドメイン学習済みの旧15Mモデル（`CharPPL 17.91`）を **Zero-Shot で `CharPPL 13.52` と大きく更新** しました。
+- **正直な限界（SFT アライメント税・破滅的忘却）**: 全パラメータ 3 epoch の Dolly-15k-ja SFT 後は、応答フォーマット適応の代償として `JCommonsenseQA` Raw が `-1.79pt` 低下し、文語（青空文庫）BPC は `3.76 → 4.64` へ悪化する典型的な分布シフト・忘却現象を観測しました。
+
+![図21：外部標準ベンチマーク（JCommonsenseQA 1,119問）＆ 公開同規模モデル rinna-110M との公正 BPC 比較](figures/fig21_external_benchmarks_125m.png)
+
+### 3. 再現可能な自由対話プローブ ＆ デコーディング比較（[`decoding_ablation_125m.json`](runs_125m_logs/decoding_ablation_125m.json)）
+`pretrain_125m_ddp.py` の `MiniLlama3Scale.generate(..., repetition_penalty=...)` を用いて、再現可能な条件（`T=0.7, top_k=40, seed=42`）で `repetition_penalty=1.0` vs `1.2` を比較しました（タイムスタンプ付き Modal 実行生ログ：[modal_h100_run_log.txt](runs_125m_logs/modal_h100_run_log.txt)）：
+
+| 自由質問プローブ（未選別5問） | SFT後 生出力 (`rep_penalty=1.0`) | SFT後 再現デコード (`rep_penalty=1.2`, `eval_125m_benchmarks.py`) |
 | :--- | :--- | :--- |
-| **君の正体を教えてくれる？** | `私は、私が生まれ育った場所にも行った場所にも行った場所にも…`（ループ） | `おませな子猫`（綺麗停止・ループ解消） |
-| **日本の首都はどこですか？簡潔に答えてください。** | `日本は、アメリカ合衆国に属します。アメリカ合衆国は…`（誤認＋ループ） | **`首都は東京です。`**（正確・簡潔に停止） |
-| **機械学習における過学習とは何ですか？** | `機械学習において、機械学習には、学習、学習、または学習と伴式が…` | `過学習とは、自然言語による表現型を訓練するプログラミング的手法のことです。`（定義形式だが事実誤認） |
-| **Pythonでリストの要素を逆順にする方法を教えてください。** | `例えば、Javaで関数型Javaプログラムを構築する場合…` | `Pythonでリストの要素を反順に並べると、以下のようになります。 Python 1 - ...`（構文形式は反応・実装不正確） |
-| **夏目漱石の代表的な小説を2つ挙げてください。** | `夏目漱石の代表的な小説を2つ挙げてください。`（オウム返し） | `夏目漱石の代表的な小説は、次のようなものです：\n- 氷と炎の歌」シリーズ。\n- 冬割りに花を咲かせる花たち`（2点箇条書き形式・事実誤認） |
+| **君の正体を教えてくれる？** | `私は、私が生まれ育った場所にも行った場所にも…`（ループ） | `あなたが何をすべきなのか、理解することが難しいものです。どこに行けばいいのか…`（緩やかな反復残存） |
+| **日本の首都はどこですか？簡潔に答えてください。** | `日本は、アメリカ合衆国に属します。アメリカ合衆国は…` | `首都は、アメリカ合衆国ワシントン州シアトル市の都市である。…`（米国翻訳Dolly由来の事実誤認） |
+| **機械学習における過学習とは何ですか？** | `機械学習において、機械学習には、学習、学習…` | `機械学習において、ヤーはしばしば現象を使用します。…プログラマーはデータサイエンスの一形態とみなされます。` |
+| **Pythonでリストの要素を逆順にする方法を教えてください。** | `例えば、Javaで関数型Javaプログラムを構築する場合…` | `Pythonでリストの要素を別の順に読む方法をご紹介します：\n1 - テキストボックス\n2 - インポート…`（箇条書き形式に反応・実装不正確） |
+| **夏目漱石の代表的な小説を2つ挙げてください。** | `夏目漱石の代表的な小説を2つ挙げてください。`（オウム返し） | `夏目漱石の代表的な小説を2つ紹介します：\n- 氷と炎の歌」ロバート・ゼメキス監督作品。\n- タイタニック』ケニー・キャロライン監督作品。`（2点箇条書き形式・事実誤認） |
+
+> 以上のとおり、125M モデルは標準ベンチマーク（`JCommonsenseQA` 51.2%）や現代日本語 BPC（`2.55`）で公開 110M 基準モデルに近い基礎言語能力を獲得した一方、自由生成における事実記憶・指示追従の精度には 125M 容量および英語圏翻訳 Dolly データ由来の明確な限界が残ります。
 
 ```bash
 # 1. ローカル 12GB GPU (RTX 4070 Ti 等) での 125M スモークテスト ＆ 実データ SFT 動作確認
@@ -314,13 +329,10 @@ python sft_real_chat_eval.py --ckpt runs/smoke_125m/ckpt_latest.pt --out-dir run
 modal deploy modal_train_125m.py
 modal run modal_train_125m.py --stage full
 
-# 3. マルチGPU環境（例: 4 GPU）での PyTorch DDP 実行コマンド
-torchrun --nproc_per_node=4 pretrain_125m_ddp.py \
-    --dataset HuggingFaceFW/fineweb-2 --dataset-config jpn_Jpan \
-    --target-tokens 2500000000 --micro-batch-size 8 --grad-accum 8 --grad-checkpoint \
-    --out-dir runs/ja_llama3_125m_ddp
+# 3. 外部ベンチマーク（JCommonsenseQA + rinna-110M 公正 BPC 比較 + デコード比較）の完全再現
+python eval_125m_benchmarks.py && python generate_fig21_benchmarks.py
 
-# 4. 3独立シード統計再現性テスト・図20再生成・コア不変条件ユニットテスト (CI)
+# 4. 3独立シード統計再現性テスト・図20再生成・コア不変条件ユニットテスト (CI 7/7)
 python multi_seed_validation.py && python generate_fig19_multiseed.py
 python generate_fig20_125m.py
 pytest -v tests/
@@ -394,7 +406,7 @@ python generate_fig16_world_model.py
 | ファイル名 | 役割・内容 |
 | :--- | :--- |
 | `pretrain_125m_ddp.py` / `modal_train_125m.py` / `colab_train_125m.ipynb` | **125.26M 日本語 Mini-Llama3 事前学習（PyTorch DDP対応・単一H100で2.5B FineWeb-2完走）＆ Modal/Colab ランチャー** |
-| `runs_125m_logs/*` / `generate_fig20_125m.py` / `figures/fig20_pretrain_125m_fw2.png` | **125.26M 実測全ログ＆図20**: `metrics_125m_fw2.jsonl`（2.5B・Val PPL `33.45`）・`sft_eval_report_125m.json`（Dolly-15k-ja `27.17→23.68`）・`decoding_ablation_125m.json`・32kトークナイザー |
+| `runs_125m_logs/*` / `eval_125m_benchmarks.py` / `generate_fig20_125m.py` / `generate_fig21_benchmarks.py` | **125.26M 実測全ログ・外部ベンチマーク＆図20・図21**: `metrics_125m_fw2.jsonl`（2.5B・Val PPL `33.45`）・`sft_eval_report_125m.json`・`external_benchmark_125m.json`（JCommonsenseQA `51.2%`・対 `rinna-110M` 公正 BPC）・`decoding_ablation_125m.json`・`modal_h100_run_log.txt`・32kトークナイザー |
 | `sft_real_chat_eval.py` | **実データ日本語チャットSFT ＆ 外部ベンチマーク評価**: 公開 `kunishou/databricks-dolly-15k-ja`（15,015件）応答マスク学習・Held-Out PPL・自由対話プローブ |
 | `multi_seed_validation.py` / `multi_seed_results.json` / `generate_fig19_multiseed.py` / `figures/fig19_multi_seed_stats.png` | **3独立シード統計再現性スイート（図19）**: 実験A（知識蒸留）＆ 実験R（音声RVQ）の mean ± std 検証 |
 | `tests/test_core_invariants.py` / `.github/workflows/ci.yml` / `LICENSE` | **CI 自動テスト（`pytest` 6/6通過）＆ MIT ライセンス**: BPE/KV-Cache/Mamba-2/Agent/DiT/Audio/125M勾配チェックポイント＆SFTマスク検証 |

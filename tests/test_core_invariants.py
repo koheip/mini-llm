@@ -248,3 +248,103 @@ def test_scale_125m_grad_checkpoint_resume_and_sft_masking(tmp_path):
     asst_pos = x_ids.index(ASSISTANT_ID)
     assert all(t == -100 for t in y_ids[:asst_pos]), "Prompt tokens must be masked to -100!"
     assert y_ids[asst_pos] != -100 and y_ids[-1] == EOS_ID
+
+
+def test_streaming_resume_exact_parity_and_repetition_penalty(tmp_path, monkeypatch):
+    """Streaming resume must match an uninterrupted run bit-for-bit (raw rows, token buffer, Python/NumPy/Torch RNG) and generate() must support repetition_penalty."""
+    import random
+    import types
+    from pretrain_125m_ddp import PackedTokenStream, iter_documents
+
+    # Build synthetic raw stream with mixed short (<64 chars), val, and train rows
+    raw_rows = []
+    for i in range(120):
+        if i % 5 == 0:
+            raw_rows.append({"text": f"short_{i}"})  # filtered by len < 64
+        else:
+            raw_rows.append({"text": f"DOC_ID_{i:04d}_" + ("日本語テスト文章" * 12)})
+
+    class _FakeStreamingDS:
+        def __init__(self, rows):
+            self._rows = list(rows)
+
+        def shuffle(self, seed=0, buffer_size=1):
+            out = list(self._rows)
+            random.Random(seed).shuffle(out)
+            return _FakeStreamingDS(out)
+
+        def skip(self, n):
+            return _FakeStreamingDS(self._rows[n:])
+
+        def __iter__(self):
+            return iter(self._rows)
+
+    fake_datasets = types.ModuleType("datasets")
+    fake_datasets.load_dataset = lambda *a, **kw: _FakeStreamingDS(raw_rows)
+    monkeypatch.setitem(sys.modules, "datasets", fake_datasets)
+
+    class _Enc:
+        def __init__(self, ids):
+            self.ids = ids
+
+    class _Tok:
+        def encode(self, s: str):
+            return _Enc([5 + (ord(c) % 50) for c in s[:19]])
+
+    tok = _Tok()
+    dev = torch.device("cpu")
+
+    # Run 1 (uninterrupted): 5 batches total; snapshot after batch 2
+    random.seed(99)
+    np.random.seed(99)
+    torch.manual_seed(99)
+
+    state_a = {"raw_rows_seen": 0, "epoch": 0}
+    stream_a = PackedTokenStream(
+        iter_documents("fake/ds", "ja", None, seed=42, want_val=False, shuffle_buffer=16, stream_state=state_a),
+        tok, block_size=16, rank=0, world_size=1,
+    )
+    for _ in range(2):
+        stream_a.next_batch(batch_size=2, device=dev)
+
+    # Save checkpoint including raw_rows_seen, leftover token buffer, and all 3 RNG states
+    cfg = ScaleLlama3Config(vocab_size=64, block_size=32, n_embd=32, n_head=4, n_kv_head=2, n_layer=1, ffn_dim=64)
+    model = MiniLlama3Scale(cfg).eval()
+    opt = build_optimizer(model, lr=1e-3, weight_decay=0.0, device_type="cpu")
+    ckpt_p = tmp_path / "stream_resume.pt"
+    save_checkpoint_atomic(
+        ckpt_p, model, opt, step=2, tokens_seen=64, best_val_loss=4.0, tokenizer_path=tmp_path / "t.json",
+        stream_docs_seen=stream_a.doc_idx, stream_state=state_a, stream_token_buf=stream_a.buf,
+    )
+
+    # Continue uninterrupted for 3 more batches + draw RNG samples
+    ref_batches = [stream_a.next_batch(batch_size=2, device=dev) for _ in range(3)]
+    ref_rng = (random.random(), float(np.random.rand()), torch.rand(4))
+
+    # Scramble RNGs, then restore from checkpoint and verify exact bit-for-bit match
+    random.seed(12345)
+    np.random.seed(12345)
+    torch.manual_seed(12345)
+    ck = torch.load(ckpt_p, map_location="cpu", weights_only=False)
+    random.setstate(ck["rng_state_python"])
+    np.random.set_state(ck["rng_state_numpy"])
+    torch.set_rng_state(ck["rng_state_cpu"])
+
+    state_b = {"raw_rows_seen": ck["stream_raw_rows_seen"], "epoch": ck["stream_epoch"]}
+    stream_b = PackedTokenStream(
+        iter_documents("fake/ds", "ja", None, seed=42, want_val=False, shuffle_buffer=16, stream_state=state_b),
+        tok, block_size=16, rank=0, world_size=1,
+        initial_doc_idx=ck["stream_docs_seen"], initial_buf=ck["stream_token_buf"],
+    )
+    res_batches = [stream_b.next_batch(batch_size=2, device=dev) for _ in range(3)]
+    res_rng = (random.random(), float(np.random.rand()), torch.rand(4))
+
+    for (xa, ya), (xb, yb) in zip(ref_batches, res_batches):
+        assert torch.equal(xa, xb) and torch.equal(ya, yb), "Resumed streaming batches diverged from uninterrupted run!"
+    assert res_rng[0] == ref_rng[0] and res_rng[1] == ref_rng[1] and torch.equal(res_rng[2], ref_rng[2])
+
+    # Verify generate() supports repetition_penalty cleanly
+    prompt = torch.tensor([[1, 3, 10, 11, 4]], dtype=torch.long)
+    out_raw = model.generate(prompt, max_new_tokens=10, temperature=0.0, eos_token_id=None, repetition_penalty=1.0)
+    out_pen = model.generate(prompt, max_new_tokens=10, temperature=0.0, eos_token_id=None, repetition_penalty=1.5)
+    assert out_raw.shape == (1, 15) and out_pen.shape == (1, 15)

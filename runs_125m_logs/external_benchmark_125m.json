@@ -1,0 +1,96 @@
+{
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "jcommonsenseqa_source": "https://raw.githubusercontent.com/yahoojapan/JGLUE/v1.1.0/datasets/jcommonsenseqa-v1.1/valid-v1.1.json",
+  "models": {
+    "Mini-Llama3-125M Base (2.5B FineWeb-2)": {
+      "params": 125264640,
+      "jcommonsenseqa": {
+        "n_questions": 1119,
+        "random_baseline_pct": 20.0,
+        "acc_raw_pct": 51.21,
+        "acc_byte_norm_pct": 43.79,
+        "eval_sec": 88.3
+      },
+      "heldout_dolly_modern_ja": {
+        "bpc": 2.5458,
+        "bpb": 0.9066,
+        "char_ppl": 5.84,
+        "token_ppl": 39.62,
+        "total_chars": 42251,
+        "total_bytes": 118642,
+        "total_tokens": 20264,
+        "unk_pct": 0.0
+      },
+      "heldout_aozora_literary_ja": {
+        "bpc": 3.7567,
+        "bpb": 1.2597,
+        "char_ppl": 13.52,
+        "token_ppl": 123.44,
+        "total_chars": 25000,
+        "total_bytes": 74554,
+        "total_tokens": 13518,
+        "unk_pct": 0.0
+      }
+    },
+    "Mini-Llama3-125M SFT (Dolly-15k-ja)": {
+      "params": 125264640,
+      "jcommonsenseqa": {
+        "n_questions": 1119,
+        "random_baseline_pct": 20.0,
+        "acc_raw_pct": 49.42,
+        "acc_byte_norm_pct": 43.7,
+        "eval_sec": 89.9
+      },
+      "heldout_dolly_modern_ja": {
+        "bpc": 2.6204,
+        "bpb": 0.9332,
+        "char_ppl": 6.15,
+        "token_ppl": 44.13,
+        "total_chars": 42251,
+        "total_bytes": 118642,
+        "total_tokens": 20264,
+        "unk_pct": 0.0
+      },
+      "heldout_aozora_literary_ja": {
+        "bpc": 4.6422,
+        "bpb": 1.5566,
+        "char_ppl": 24.97,
+        "token_ppl": 384.05,
+        "total_chars": 25000,
+        "total_bytes": 74554,
+        "total_tokens": 13518,
+        "unk_pct": 0.0
+      }
+    },
+    "rinna/japanese-gpt2-small": {
+      "params": 110418432,
+      "jcommonsenseqa": {
+        "n_questions": 1119,
+        "random_baseline_pct": 20.0,
+        "acc_raw_pct": 55.94,
+        "acc_byte_norm_pct": 42.36,
+        "eval_sec": 52.4
+      },
+      "heldout_dolly_modern_ja": {
+        "bpc": 2.5074,
+        "bpb": 0.8929,
+        "char_ppl": 5.69,
+        "token_ppl": 39.93,
+        "total_chars": 42251,
+        "total_bytes": 118642,
+        "total_tokens": 19916,
+        "unk_pct": 0.0
+      },
+      "heldout_aozora_literary_ja": {
+        "bpc": 3.6734,
+        "bpb": 1.2318,
+        "char_ppl": 12.76,
+        "token_ppl": 78.16,
+        "total_chars": 25000,
+        "total_bytes": 74554,
+        "total_tokens": 14604,
+        "unk_pct": 0.0
+      }
+    }
+  }
+}

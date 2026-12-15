@@ -34,14 +34,14 @@ https://huggingface.co/spaces/koheip/mini-gpt-ja-demo
 ```text
 v2.0 の新実験ハイライト①（生成＆世界モデル）：
 🌍 実験P「Mini-Genie」(2.11M)：実画像ゼロ25歩夢想（パドル誤差0.21px）＆「夢の中だけの10歩先読みMPC」で現実ゲーム100%(68/68)完全キャッチ！
-🎨 実験O「Mini-DiT」(4.99M)：Rectified FlowがDDPMを4歩で3.9倍圧倒！ブラウザで生成→自作Mini-LLaVAがそのまま日本語採点します！
+🎨 実験O「Mini-DiT」(4.99M)：Rectified FlowがDDPMを4歩で3.9倍上回る！ブラウザで生成→自作Mini-LLaVAがそのまま日本語採点します！
 ```
 
 **【3投稿目（2投稿目へのリプライ・`fig13_sae_steering.png` + `fig14_test_time_scaling.png` 添付！）】**
 ```text
 v2.0 の新実験ハイライト②（解釈性＆推論）：
 🎛️ 実験M「Golden Gate Mini-Llama3」：Layer 4 SAE（CE復元96.8%）の単一特徴スライダーで「こんにちは」をTransformer解説へ豹変(0→91.7%)＆拒否を双方向ON/OFF！
-🔍 実験N「PRM」：Step 1誤り検知98.1%・難問誤差-32.9%＆高温OOD報酬ハッキング崩壊を重み付き多数決で完全防御！
+🔍 実験N「PRM」：Step 1誤り検知98.1%・難問誤差-32.9%＆高温OOD報酬ハッキング崩壊を重み付き多数決で抑制・防御！
 
 💻 GitHub: https://github.com/koheip/mini-llm
 🤗 モデル＆日英論文: https://huggingface.co/koheip/mini-gpt-ja
@@ -65,7 +65,7 @@ v2.0 の新実験ハイライト②（解釈性＆推論）：
    OpenAI o1型の思考過程検証器（PRM, ~600K）をORMとISO-Param比較し、全条件で+3.7〜+9.1pt優位（Step 1誤り検知98.1%）・Step-Level Beam Searchで最難関誤差を-32.9%削減（94.9%）。さらに高温OODサンプリング時にBest-of-Nが「89%→15%」へ急落する検証器過最適化を再現し、Multi-Temp学習（+23.2pt回復）とSnell式PRM重み付き多数決（92.4%堅持）による防御を証明しました。
 
 3. 🎨 生成系マルチモーダル「Mini-DiT (4.99M) ＋ Rectified Flow Matching」（実験O）
-   SD3 / Flux / Sora の中核である6層 adaLN-Zero DiT＋Cross-Attention＋3×3 Conv Refinerをフルスクラッチ構築。同一DDPMに対しRectified FlowがわずかK=4歩（2.3ms）で3.9倍圧倒することを実証し、CFG過飽和トレードオフ（最適w=4.5）およびZero-Shot未知組合せ（紫の星・緑の十字）の「色・配置100%再現＋形状の組合わせ絡み合い」を、自作VLM「Mini-LLaVA」との完全閉ループで客観評価しました。
+   SD3 / Flux / Sora の中核である6層 adaLN-Zero DiT＋Cross-Attention＋3×3 Conv Refinerをフルスクラッチ構築。同一DDPMに対しRectified FlowがわずかK=4歩（2.3ms）で3.9倍大きく上回ることを実証し、CFG過飽和トレードオフ（最適w=4.5）およびZero-Shot未知組合せ（紫の星・緑の十字）の「色・配置100%再現＋形状の組合わせ絡み合い」を、自作VLM「Mini-LLaVA」との完全閉ループで客観評価しました。
 
 4. 🌍 ミニ・ワールドモデル「Mini-Dreamer / Genie (2.11M)」（実験P）
    14倍前景重み付きVisual AE（38.2 dB・ボール誤差0.03px）と4層行動条件付きCausal Dynamics Transformerを構築。ゲームエンジン無しで25フレーム完全閉ループ夢想（パドル誤差0.21px・Rollout安定化でイベント報酬検知90.0% [+11.2pt]）と、同一フレームからの反事実分岐（LEFT/STAY/RIGHT 誤差0.0〜0.4px）を達成。さらに現実シミュレータを一切見ず「夢の中の10歩先読み」だけで操作するImagination-Only MPCでキャッチ率100.0%（68/68・Oracle実シミュレータと同点！）に到達しました。
@@ -102,10 +102,10 @@ RTX 4070 Ti 1枚のフルスクラッチAI研究を大型アップデート！
 Layer 4 Top-K SAE（生存率100%・CE復元96.8%）。スライダー1本で「こんにちは」をTransformer解説へ豹変(0→91.7%)＆誠実拒否を双方向ON/OFF(87.5→0%)！
 
 2️⃣ 🔍 PRM推論時スケーリング（実験N）
-600K PRMがStep 1誤り検知98.1%・最難関誤差-32.9%！高温OODでBest-of-Nが89→15%へ崩壊する報酬ハッキングも再現し、重み付き多数決(92.4%)で完全防御！
+600K PRMがStep 1誤り検知98.1%・最難関誤差-32.9%！高温OODでBest-of-Nが89→15%へ崩壊する報酬ハッキングも再現し、重み付き多数決(92.4%)で抑制・防御！
 
 3️⃣ 🎨 Mini-DiT＋Rectified Flow 画像生成（実験O：4.99M）
-SD3/Flux方式がDDPMを4歩(2.3ms)で3.9倍圧倒！Zero-Shot「紫の星・緑の十字」の色・配置100%＆組合わせ絡み合いを解明！
+SD3/Flux方式がDDPMを4歩(2.3ms)で3.9倍上回る！Zero-Shot「紫の星・緑の十字」の色・配置100%＆組合わせ絡み合いを解明！
 
 4️⃣ 🌍 ミニ・ワールドモデル「Mini-Genie」（実験P：2.11M）
 ゲームエンジン0行で25歩完全閉ループ夢想（パドル0.21px・報酬検知90%）＆「夢の中だけの先読みMPC」で現実ゲーム100.0%(68/68・Oracle並)完全キャッチ！
