@@ -116,11 +116,57 @@ class HFGPT2Wrapper:
         return out[0].float()
 
 
+def paired_mcnemar_and_bootstrap(
+    hits_a: list[int],
+    hits_b: list[int],
+    n_boot: int = 10000,
+    seed: int = 42,
+) -> dict:
+    """Exact two-sided McNemar binomial test + 10,000-resample paired bootstrap 95% CI for (acc_A - acc_B)."""
+    import numpy as np
+
+    assert len(hits_a) == len(hits_b) and len(hits_a) > 0
+    a = np.asarray(hits_a, dtype=np.int64)
+    b = np.asarray(hits_b, dtype=np.int64)
+    n = len(a)
+
+    n10 = int(((a == 1) & (b == 0)).sum())  # A right, B wrong
+    n01 = int(((a == 0) & (b == 1)).sum())  # A wrong, B right
+    n_disc = n10 + n01
+    if n_disc == 0:
+        p_mcnemar = 1.0
+    else:
+        k = min(n10, n01)
+        # Exact two-sided binomial p-value (using log-space comb for numerical safety)
+        log2_n = n_disc * math.log(0.5)
+        tail = sum(math.exp(math.lgamma(n_disc + 1) - math.lgamma(i + 1) - math.lgamma(n_disc - i + 1) + log2_n) for i in range(k + 1))
+        p_mcnemar = min(1.0, 2.0 * tail)
+
+    obs_diff_pt = 100.0 * float((a - b).mean())
+    rng = np.random.default_rng(seed)
+    diff_vec = (a - b).astype(np.float64)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_diffs = 100.0 * diff_vec[idx].mean(axis=1)
+    ci_lo, ci_hi = np.percentile(boot_diffs, [2.5, 97.5])
+
+    return {
+        "n_questions": n,
+        "acc_a_pct": round(100.0 * float(a.mean()), 2),
+        "acc_b_pct": round(100.0 * float(b.mean()), 2),
+        "diff_a_minus_b_pt": round(obs_diff_pt, 2),
+        "bootstrap_95ci_pt": [round(float(ci_lo), 2), round(float(ci_hi), 2)],
+        "discordant_a_only": n10,
+        "discordant_b_only": n01,
+        "mcnemar_exact_p": round(p_mcnemar, 4),
+        "significant_at_0_05": bool(p_mcnemar < 0.05),
+    }
+
+
 @torch.no_grad()
-def eval_jcommonsenseqa(wrapper, rows: list[dict]) -> dict:
+def eval_jcommonsenseqa(wrapper, rows: list[dict]) -> tuple[dict, list[int], list[int]]:
     """Standard 0-shot log-likelihood evaluation on 5-choice JCommonsenseQA."""
-    correct_raw = 0
-    correct_norm = 0
+    hits_raw: list[int] = []
+    hits_norm: list[int] = []
     t0 = time.perf_counter()
 
     for row in rows:
@@ -141,7 +187,6 @@ def eval_jcommonsenseqa(wrapper, rows: list[dict]) -> dict:
             full_ids = (p_ids + c_ids)[-wrapper.block_size :]
             c_len = min(len(c_ids), len(full_ids) - 1)
             logits = wrapper.logits_of(full_ids)
-            # Log-probs for predicting the choice tokens conditioned on the prompt
             pred_logits = logits[-(c_len + 1) : -1]
             targets = torch.tensor(full_ids[-c_len:], dtype=torch.long, device=logits.device)
             nll = float(F.cross_entropy(pred_logits, targets, reduction="sum").item())
@@ -150,19 +195,18 @@ def eval_jcommonsenseqa(wrapper, rows: list[dict]) -> dict:
             norm_scores.append(nll / n_bytes)
 
         label = int(row["label"])
-        if int(min(range(5), key=lambda k: raw_scores[k])) == label:
-            correct_raw += 1
-        if int(min(range(5), key=lambda k: norm_scores[k])) == label:
-            correct_norm += 1
+        hits_raw.append(1 if int(min(range(5), key=lambda k: raw_scores[k])) == label else 0)
+        hits_norm.append(1 if int(min(range(5), key=lambda k: norm_scores[k])) == label else 0)
 
     n = len(rows)
-    return {
+    summary = {
         "n_questions": n,
         "random_baseline_pct": 20.0,
-        "acc_raw_pct": round(100.0 * correct_raw / n, 2),
-        "acc_byte_norm_pct": round(100.0 * correct_norm / n, 2),
+        "acc_raw_pct": round(100.0 * sum(hits_raw) / n, 2),
+        "acc_byte_norm_pct": round(100.0 * sum(hits_norm) / n, 2),
         "eval_sec": round(time.perf_counter() - t0, 1),
     }
+    return summary, hits_raw, hits_norm
 
 
 @torch.no_grad()
@@ -285,11 +329,14 @@ def main():
         "device": gpu_name,
         "jcommonsenseqa_source": JCOMMONSENSEQA_URL,
         "models": {},
+        "paired_tests_jcommonsenseqa": {},
     }
 
+    per_model_hits: dict[str, tuple[list[int], list[int]]] = {}
     for w in wrappers:
         print(f"\n--- Evaluating: {w.name} ({w.n_params:,} params) ---", flush=True)
-        jcqa_res = eval_jcommonsenseqa(w, jcqa_rows)
+        jcqa_res, hits_raw, hits_norm = eval_jcommonsenseqa(w, jcqa_rows)
+        per_model_hits[w.name] = (hits_raw, hits_norm)
         bpc_dolly = eval_fair_bpc_bpb(w, dolly_val_texts)
         bpc_aozora = eval_fair_bpc_bpb(w, aozora_val_chunks)
         report["models"][w.name] = {
@@ -302,6 +349,26 @@ def main():
             f"  JCommonsenseQA: raw={jcqa_res['acc_raw_pct']:.2f}% | byte_norm={jcqa_res['acc_byte_norm_pct']:.2f}% ({jcqa_res['eval_sec']}s)\n"
             f"  Modern Ja (Dolly Val):    BPC={bpc_dolly['bpc']:.4f} | BPB={bpc_dolly['bpb']:.4f} | CharPPL={bpc_dolly['char_ppl']:.2f} | UNK={bpc_dolly['unk_pct']:.2f}%\n"
             f"  Literary Ja (Aozora Val): BPC={bpc_aozora['bpc']:.4f} | BPB={bpc_aozora['bpb']:.4f} | CharPPL={bpc_aozora['char_ppl']:.2f} | UNK={bpc_aozora['unk_pct']:.2f}%",
+            flush=True,
+        )
+
+    # Exact paired statistical tests (McNemar exact two-sided + 10,000 paired bootstrap 95% CI)
+    k_base = "Mini-Llama3-125M Base (2.5B FineWeb-2)"
+    k_sft = "Mini-Llama3-125M SFT (Dolly-15k-ja)"
+    k_rinna = "rinna/japanese-gpt2-small"
+    pairs = [
+        ("base_vs_rinna_raw", per_model_hits[k_base][0], per_model_hits[k_rinna][0]),
+        ("base_vs_rinna_byte_norm", per_model_hits[k_base][1], per_model_hits[k_rinna][1]),
+        ("base_vs_sft_raw", per_model_hits[k_base][0], per_model_hits[k_sft][0]),
+        ("base_vs_sft_byte_norm", per_model_hits[k_base][1], per_model_hits[k_sft][1]),
+    ]
+    print("\n--- Paired Statistical Tests (JCommonsenseQA, N=1,119, McNemar exact + 10k Paired Bootstrap) ---", flush=True)
+    for label, ha, hb in pairs:
+        pt = paired_mcnemar_and_bootstrap(ha, hb, n_boot=10000, seed=42)
+        report["paired_tests_jcommonsenseqa"][label] = pt
+        print(
+            f"  [{label:<24}] diff={pt['diff_a_minus_b_pt']:+.2f}pt | 95% CI={pt['bootstrap_95ci_pt']} | "
+            f"discordant=({pt['discordant_a_only']},{pt['discordant_b_only']}) | McNemar p={pt['mcnemar_exact_p']:.4f}",
             flush=True,
         )
 

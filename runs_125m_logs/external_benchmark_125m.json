@@ -9,7 +9,7 @@
         "random_baseline_pct": 20.0,
         "acc_raw_pct": 51.21,
         "acc_byte_norm_pct": 43.79,
-        "eval_sec": 88.3
+        "eval_sec": 92.1
       },
       "heldout_dolly_modern_ja": {
         "bpc": 2.5458,
@@ -39,7 +39,7 @@
         "random_baseline_pct": 20.0,
         "acc_raw_pct": 49.42,
         "acc_byte_norm_pct": 43.7,
-        "eval_sec": 89.9
+        "eval_sec": 91.4
       },
       "heldout_dolly_modern_ja": {
         "bpc": 2.6204,
@@ -69,7 +69,7 @@
         "random_baseline_pct": 20.0,
         "acc_raw_pct": 55.94,
         "acc_byte_norm_pct": 42.36,
-        "eval_sec": 52.4
+        "eval_sec": 50.6
       },
       "heldout_dolly_modern_ja": {
         "bpc": 2.5074,
@@ -91,6 +91,64 @@
         "total_tokens": 14604,
         "unk_pct": 0.0
       }
+    }
+  },
+  "paired_tests_jcommonsenseqa": {
+    "base_vs_rinna_raw": {
+      "n_questions": 1119,
+      "acc_a_pct": 51.21,
+      "acc_b_pct": 55.94,
+      "diff_a_minus_b_pt": -4.74,
+      "bootstrap_95ci_pt": [
+        -7.24,
+        -2.32
+      ],
+      "discordant_a_only": 70,
+      "discordant_b_only": 123,
+      "mcnemar_exact_p": 0.0002,
+      "significant_at_0_05": true
+    },
+    "base_vs_rinna_byte_norm": {
+      "n_questions": 1119,
+      "acc_a_pct": 43.79,
+      "acc_b_pct": 42.36,
+      "diff_a_minus_b_pt": 1.43,
+      "bootstrap_95ci_pt": [
+        -0.8,
+        3.66
+      ],
+      "discordant_a_only": 88,
+      "discordant_b_only": 72,
+      "mcnemar_exact_p": 0.2356,
+      "significant_at_0_05": false
+    },
+    "base_vs_sft_raw": {
+      "n_questions": 1119,
+      "acc_a_pct": 51.21,
+      "acc_b_pct": 49.42,
+      "diff_a_minus_b_pt": 1.79,
+      "bootstrap_95ci_pt": [
+        -0.71,
+        4.29
+      ],
+      "discordant_a_only": 114,
+      "discordant_b_only": 94,
+      "mcnemar_exact_p": 0.1876,
+      "significant_at_0_05": false
+    },
+    "base_vs_sft_byte_norm": {
+      "n_questions": 1119,
+      "acc_a_pct": 43.79,
+      "acc_b_pct": 43.7,
+      "diff_a_minus_b_pt": 0.09,
+      "bootstrap_95ci_pt": [
+        -2.23,
+        2.41
+      ],
+      "discordant_a_only": 88,
+      "discordant_b_only": 87,
+      "mcnemar_exact_p": 1.0,
+      "significant_at_0_05": false
     }
   }
 }

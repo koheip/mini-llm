@@ -302,8 +302,11 @@ SoundStream / EnCodec / Moshi 方式の **デノイジング残差ベクトル�
 | **自作 `Mini-Llama3-125M SFT`** (+ Dolly-15k-ja) | `125.26M` | `49.42%` / `43.70%` | `2.6204` / `0.9332` (`6.15`) | `4.6422` / `1.5566` (`24.97`) |
 | **公開基準 `rinna/japanese-gpt2-small`** (MIT) | `110.42M` | **`55.94%`** / `42.36%` | **`2.5074`** / **`0.8929`** (`5.69`) | **`3.6734`** / **`1.2318`** (`12.76`) |
 
-- **確認できた強み**: 自作 `125M Base` は 2.5B トークン・単一H100 約3時間学習で `JCommonsenseQA` **`51.21%`（ランダム +31.2pt）** に到達し、Byte-Norm（`43.79%`）では公開 `rinna/japanese-gpt2-small`（`42.36%`）と **同程度（`+1.43pt`、$N=1,119$ の標準誤差約 $\pm 1.5\text{pt}$ の範囲内）**、現代日本語 BPC でも `rinna`（`2.5074`）に対して `+0.038 BPC`（約 1.5%）差となった。青空文庫 Held-Out でも Zero-Shot で `CharPPL 13.52`（※ `aozora_corpus.txt` `chunk=2500` / 25,000字分割での参考値。旧15Mの `CharPPL 17.91` は青空文庫72作品・`chunk=5000` 分割での値であり同一分割ではない）。
-- **正直な限界（SFT アライメント税・破滅的忘却）**: 全パラメータ 3 epoch の Dolly-15k-ja SFT 後は、応答フォーマット適応の代償として `JCommonsenseQA` Raw が `-1.79pt` 低下し、文語（青空文庫）BPC は `3.76 → 4.64` へ悪化する典型的な分布シフト・忘却現象を観測しました。
+- **対応あり統計検定（`JCommonsenseQA` 同一 1,119問 / Exact McNemar 両側検定 ＋ 10,000回 Paired Bootstrap 95% CI）**:
+  - `125M Base` vs `rinna` (Raw NLL): **`-4.74 pt`**（95% CI `[-7.24, -2.32]`, 不一致 `(70, 123)`, McNemar `p = 0.0002`）→ Raw 指標では `rinna` が統計的に有意に高い。
+  - `125M Base` vs `rinna` (Byte-Norm): **`+1.43 pt`**（95% CI `[-0.80, +3.66]`, 不一致 `(88, 72)`, McNemar `p = 0.2356`）→ $\alpha=0.05$ で統計的有意差は検出されず（※ 有意差不検出は事前マージン設定なしの厳密な同等性証明ではない）。
+  - `125M Base` vs `125M SFT`: Raw `-1.79 pt`（95% CI `[-4.29, +0.71]`, `p = 0.1876`）・Byte-Norm `-0.09 pt`（`p = 1.0000`）と `JCommonsenseQA` 上での低下は有意ではない一方、文語（青空文庫）BPC は `3.76 → 4.64` へ悪化しており分布シフトの検証対象となる。
+  - **その他の参考指標**: 現代日本語 BPC は `125M Base 2.5458` vs `rinna 2.5074`（`+0.038 BPC` 差）。青空文庫 Held-Out は Zero-Shot で `CharPPL 13.52`（※ `aozora_corpus.txt` `chunk=2500` / 25,000字分割での参考値。旧15Mの `17.91` は青空文庫72作品・`chunk=5000` 分割での値であり同一分割ではない）。
 - **重みファイルの配置について**: `mini_llama3_ja_125m_base_fp16.pt` / `mini_llama3_ja_125m_sft_fp16.pt`（各 285.85 MB）はローカル書き出し済みで Hugging Face (`koheip/mini-gpt-ja`) へ手動アップロード予定です（アップロード完了後、下記コマンドで外部評価・デコード比較を再実行できます）。
 
 ![図21：外部標準ベンチマーク（JCommonsenseQA 1,119問）＆ 公開同規模モデル rinna-110M との公正 BPC 比較](figures/fig21_external_benchmarks_125m.png)
