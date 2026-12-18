@@ -1,0 +1,53 @@
+{
+  "files": {
+    "jcommonsenseqa_valid.jsonl": {
+      "url": "https://raw.githubusercontent.com/yahoojapan/JGLUE/v1.1.0/datasets/jcommonsenseqa-v1.1/valid-v1.1.json",
+      "sha256": "0d8d76f3bfa0d174866939882faccdd01fbc2bcd5a76c43748ba0c40a7b3b8d4",
+      "rows": 1119
+    },
+    "jnli_valid.jsonl": {
+      "url": "https://raw.githubusercontent.com/yahoojapan/JGLUE/v1.1.0/datasets/jnli-v1.1/valid-v1.1.json",
+      "sha256": "39a41d5a112cc6c5baafa7d2464e579843e904a4b7206a4e905517a257f6459c",
+      "rows": 2434
+    },
+    "replay_fineweb2_ja.jsonl": {
+      "sha256": "a8788106aaf4f5e2a867777ce57c7826beb6d8a041090b1403ee5251e2a9d7de",
+      "docs": 800
+    },
+    "val_fineweb2_ja.jsonl": {
+      "sha256": "8e3285fdca5ae7765ab2a7799720dbd0eb532a4a754c25619cc9d3769c023e7a",
+      "docs": 71
+    }
+  },
+  "counts": {
+    "dolly_raw": 15015,
+    "dolly_unique": 14798,
+    "dolly_dedup_removed": 217
+  },
+  "contamination_check": {
+    "dolly_vs_jcommonsenseqa": {
+      "n_bench_queries": 1119,
+      "gram_len_chars": 16,
+      "overlapping_queries": 0,
+      "overlap_pct": 0.0
+    },
+    "dolly_vs_jnli": {
+      "n_bench_queries": 2434,
+      "gram_len_chars": 16,
+      "overlapping_queries": 1,
+      "overlap_pct": 0.041
+    },
+    "replay_fw2_vs_jcommonsenseqa": {
+      "n_bench_queries": 1119,
+      "gram_len_chars": 16,
+      "overlapping_queries": 0,
+      "overlap_pct": 0.0
+    },
+    "replay_fw2_vs_jnli": {
+      "n_bench_queries": 2434,
+      "gram_len_chars": 16,
+      "overlapping_queries": 0,
+      "overlap_pct": 0.0
+    }
+  }
+}

@@ -4,3 +4,8 @@ __pycache__/
 .DS_Store
 .pytest_cache/
 runs/
+
+sft_retention_study/data_cache/
+sft_retention_study/results/
+sft_retention_study/results_external/
+sft_retention_study/arxiv_paper/arxiv_submission.zip

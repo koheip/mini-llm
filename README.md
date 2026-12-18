@@ -60,6 +60,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 - 🤗 **Hugging Face モデル（全18実験の学習済み重み・図1〜18・日英論文）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
 - 📄 **統合技術レポート（全18実験）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
+- 📑 **主力独立研究（arXiv Preprint / 57モデル検証）**: [**The `modules_to_save` Forgetting Paradox (English Report)**](sft_retention_study/REPORT_SFT_RETENTION.md) | [LaTeX Source (`main.tex`)](sft_retention_study/arxiv_paper/main.tex) — 自作 `Mini-Llama3-125M`（埋め込み共有・2.5Bトークン, 9条件×5シード=41モデル）と公開 `llm-jp/llm-jp-3-150m`（埋め込み非共有・2.1Tトークン, 6条件×3シード=16モデル）の計57モデルで、標準PEFT `modules_to_save` が Full SFT 以上の語彙忘却とBase割れ崩壊を起こす逆説現象、LoRAの尤度–生成乖離、および `weight_decay=0` の5特殊トークン限定適応（`+0.003%` パラメータ, 通常語彙ドリフト `0.0`）を統計検定付きで実証。
 
 > ### ⚠️ Limitations & Scope（規模・評価・再現性・運用経験に関する限界と前提）
 > 本リポジトリは **「小規模モデルを用いて内部の数学・学習挙動・失敗現象をゼロから検証する個人実験室」** であり、実務の大規模開発・運用とは以下の明確な前提差があります：
@@ -67,7 +68,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 > 2. **合成・テンプレート評価の前提**: 実験H（対話DPO/RPO）・L（VLM）・O（DiT）・P（ワールドモデル）・Q（ツールエージェント）・R（音声RVQ）は制御された合成環境・テンプレートデータ上で原理検証を行っており、`95〜100%` の高精度は「制御ドメイン内でのアルゴリズム挙動の再現」を示します。実データ評価へ移行するため、公開日本語指示データ（`kunishou/databricks-dolly-15k-ja`、重複排除後に 95/5 分割）を用いた外部検証＆自由対話プローブ評価（`sft_real_chat_eval.py`）を整備しました。
 > 3. **複数シード統計再現性**: 主要2本柱（実験A 知識蒸留・実験R デノイジングRVQ音声）については 3独立シード（`42, 123, 777`）での平均±標準偏差を検証済みです（[図19](figures/fig19_multi_seed_stats.png) / `multi_seed_validation.py`）。残る16実験は固定シード（`seed=42`）による単一実行の ISO-Param 対照実験であり、他実験への多シード展開は今後の課題です。
 > 4. **マルチGPU・チーム開発・本番運用の未経験**: `pretrain_125m_ddp.py` は `torchrun` による PyTorch DDP に対応していますが、実ランは単一GPU（ローカル RTX 4070 Ti / 単一クラウド H100）であり、マルチノード分散学習・チーム開発（PRレビューや共同運用）・本番サービス運用を代替するものではありません。
-> 5. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約・125M 勾配チェックポイント一致＆原子的Save/Resume・ストリーミング生行番号/トークンバッファ/Python・NumPy・Torch RNG ビット完全一致再開・`repetition_penalty`・SFT重複排除＆プロンプトマスク）は `pytest`（7/7通過）および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
+> 5. **自動テスト＆CI**: コア実装の正当性（Byte-BPE 可逆性・Llama 3 KVキャッシュ数値一致・Mamba-2 並列/逐次一致・エージェント `<OBS>` 損失マスク＆AST安全性・DiT/WorldModel/Audio RVQ 形状契約・125M 勾配チェックポイント一致＆原子的Save/Resume・ストリーミング生行番号/トークンバッファ/Python・NumPy・Torch RNG ビット完全一致再開・`repetition_penalty`・SFT重複排除＆プロンプトマスク・自作LoRAマージ数値一致＆特殊トークン勾配マスクの通常語彙ビット不変性）は `pytest`（8/8通過）および GitHub Actions CI（[tests/test_core_invariants.py](tests/test_core_invariants.py)）で継続検証しています。
 
 ---
 

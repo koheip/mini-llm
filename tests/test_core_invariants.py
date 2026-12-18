@@ -348,3 +348,73 @@ def test_streaming_resume_exact_parity_and_repetition_penalty(tmp_path, monkeypa
     out_raw = model.generate(prompt, max_new_tokens=10, temperature=0.0, eos_token_id=None, repetition_penalty=1.0)
     out_pen = model.generate(prompt, max_new_tokens=10, temperature=0.0, eos_token_id=None, repetition_penalty=1.5)
     assert out_raw.shape == (1, 15) and out_pen.shape == (1, 15)
+
+
+def test_lora_merge_numerical_parity_and_grad_checkpoint():
+    """From-scratch LoRA must freeze base weights, receive non-zero grads under grad_checkpoint, and match merged linear <1e-5."""
+    from sft_retention_study.run_sft_study import inject_lora, merge_lora_in_place
+
+    # 1. Verify exact 125.26M LoRA trainable parameter count on meta device (r=16 on Q/K/V/O + SwiGLU)
+    with torch.device("meta"):
+        m125 = MiniLlama3Scale(ScaleLlama3Config())
+        n_lora_125m = inject_lora(m125, r=16, alpha=32.0)
+    # Per block: Q(768+768) + K(768+256) + V(768+256) + O(768+768) + gate(768+2048) + up(768+2048) + down(2048+768) = 13568 * 16 = 217,088 per block * 16 layers = 3,473,408
+    assert n_lora_125m == 3_473_408, f"Unexpected 125M LoRA param count: {n_lora_125m}"
+
+    # 2. Verify gradients flow into LoRA adapters even when token_embedding is frozen & grad_checkpoint=True
+    torch.manual_seed(11)
+    cfg = ScaleLlama3Config(vocab_size=64, block_size=32, n_embd=48, n_head=6, n_kv_head=2, n_layer=2, ffn_dim=128, grad_checkpoint=True)
+    model = MiniLlama3Scale(cfg).train()
+    n_train = inject_lora(model, r=4, alpha=8.0)
+    assert n_train > 0 and not model.token_embedding.weight.requires_grad
+
+    # Initialize lora_b non-zero to ensure both lora_a and lora_b gradients and merged forward delta are non-trivial
+    with torch.no_grad():
+        for name, p in model.named_parameters():
+            if "lora_b" in name:
+                p.normal_(0.0, 0.02)
+
+    opt = build_optimizer(model, lr=3e-4, weight_decay=0.01, device_type="cpu")
+    xb = torch.randint(0, 64, (2, 12))
+    yb = torch.randint(0, 64, (2, 12))
+    _, loss = model(xb, yb)
+    loss.backward()
+
+    lora_grads = [p.grad for p in model.parameters() if p.requires_grad]
+    assert len(lora_grads) > 0 and all(g is not None and g.abs().sum().item() > 0 for g in lora_grads)
+    assert model.token_embedding.weight.grad is None
+    opt.step()
+
+    # 3. Verify exact numerical parity between unmerged LoRALinear forward and merged nn.Linear forward
+    model.eval()
+    with torch.no_grad():
+        logits_unmerged, _ = model(xb)
+        merge_lora_in_place(model)
+        logits_merged, _ = model(xb)
+    max_diff = float((logits_unmerged - logits_merged).abs().max().item())
+    assert max_diff < 1e-5, f"LoRA merge numerical drift too high: {max_diff}"
+
+    # 4. Verify C3c special-token-only gradient mask preserves lexical rows [5:] bit-for-bit
+    torch.manual_seed(13)
+    m_spc = MiniLlama3Scale(cfg).train()
+    base_emb = m_spc.token_embedding.weight.detach().clone()
+    inject_lora(m_spc, r=4, alpha=8.0, unfreeze_embed=False)
+    m_spc.token_embedding.weight.requires_grad_(True)
+    special_mask = torch.zeros_like(m_spc.token_embedding.weight)
+    special_mask[:5, :] = 1.0
+    hook = m_spc.token_embedding.weight.register_hook(lambda g: g * special_mask)
+    lora_decay = [p for n, p in m_spc.named_parameters() if p.requires_grad and "token_embedding" not in n]
+    opt_spc = torch.optim.AdamW(
+        [{"params": lora_decay, "weight_decay": 0.01}, {"params": [m_spc.token_embedding.weight], "weight_decay": 0.0}],
+        lr=1e-2,
+    )
+    xb_spc = torch.tensor([[1, 3, 10, 12, 4, 15, 2], [1, 3, 20, 21, 4, 25, 2]], dtype=torch.long)
+    yb_spc = torch.tensor([[-100, -100, -100, -100, 15, 2, -100], [-100, -100, -100, -100, 25, 2, -100]], dtype=torch.long)
+    _, loss_spc = m_spc(xb_spc, yb_spc, ignore_index=-100)
+    loss_spc.backward()
+    opt_spc.step()
+    hook.remove()
+    assert float((m_spc.token_embedding.weight.detach()[5:] - base_emb[5:]).abs().max().item()) == 0.0
+    assert float((m_spc.token_embedding.weight.detach()[:5] - base_emb[:5]).abs().max().item()) > 0.0
+
+
