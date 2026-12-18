@@ -49,7 +49,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from distill_experiment import split_by_chunks
-from eval_125m_benchmarks import paired_mcnemar_and_bootstrap
 from pretrain_125m_ddp import (
     ASSISTANT_ID,
     BOS_ID,
