@@ -43,6 +43,8 @@ COND_ORDER = [
     "C3_lora_r16_3ep",
     "C3b_lora_r16_emb",
     "C3d_lora_r16_low",
+    "C3e_lora_r16_003",
+    "C3f_lora_r16_001",
     "C3c_lora_r16_spc",
     "C4_replay_20pct",
     "C5_kl_anchor",
@@ -55,6 +57,8 @@ COND_LABELS = {
     "C3_lora_r16_3ep": "LoRA r=16",
     "C3b_lora_r16_emb": "LoRA+FullHead (1x LR)",
     "C3d_lora_r16_low": "LoRA+FullHead (0.1x LR)",
+    "C3e_lora_r16_003": "LoRA+FullHead (0.03x LR)",
+    "C3f_lora_r16_001": "LoRA+FullHead (0.01x LR)",
     "C3c_lora_r16_spc": "LoRA+5SpecTok",
     "C4_replay_20pct": "Replay 20%",
     "C5_kl_anchor": "KL Anchor",
@@ -67,6 +71,8 @@ COND_COLORS = {
     "C3_lora_r16_3ep": "#2563EB",
     "C3b_lora_r16_emb": "#DB2777",
     "C3d_lora_r16_low": "#EA580C",
+    "C3e_lora_r16_003": "#CA8A04",
+    "C3f_lora_r16_001": "#65A30D",
     "C3c_lora_r16_spc": "#0891B2",
     "C4_replay_20pct": "#059669",
     "C5_kl_anchor": "#7C3AED",
@@ -79,6 +85,8 @@ COND_MARKERS = {
     "C3_lora_r16_3ep": "D",
     "C3b_lora_r16_emb": "v",
     "C3d_lora_r16_low": "h",
+    "C3e_lora_r16_003": "<",
+    "C3f_lora_r16_001": ">",
     "C3c_lora_r16_spc": "X",
     "C4_replay_20pct": "P",
     "C5_kl_anchor": "*",
@@ -133,7 +141,10 @@ def item_level_paired_bootstrap(scores_a: np.ndarray, scores_b: np.ndarray, n_bo
     idx = rng.integers(0, n, size=(n_boot, n))
     boot = diff[idx].mean(axis=1)
     ci_lo, ci_hi = float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))
-    p_two = min(1.0, 2.0 * min(float((boot >= 0.0).mean()), float((boot <= 0.0).mean())))
+    # Phipson-Smyth conservative p-value: never literal 0.0 (floor = 2 / (n_boot + 1))
+    p_ge = (float((boot >= 0.0).sum()) + 1.0) / float(n_boot + 1)
+    p_le = (float((boot <= 0.0).sum()) + 1.0) / float(n_boot + 1)
+    p_two = min(1.0, 2.0 * min(p_ge, p_le))
     return {
         "n_items": n,
         "delta_pct": round(obs, 2),
@@ -141,6 +152,50 @@ def item_level_paired_bootstrap(scores_a: np.ndarray, scores_b: np.ndarray, n_bo
         "ci95_hi_pct": round(ci_hi, 2),
         "p_bootstrap_two_sided": round(p_two, 4),
     }
+
+
+def hierarchical_seed_item_bootstrap(mat_a: np.ndarray, mat_b: np.ndarray, n_boot: int = 10000, seed: int = 2027) -> dict:
+    """
+    Two-level hierarchical bootstrap resampling BOTH training seeds (with replacement)
+    and evaluation items (with replacement) simultaneously.
+    mat_a: (S_a, N_items), mat_b: (S_b, N_items)
+    """
+    sa, n = mat_a.shape
+    sb, n2 = mat_b.shape
+    assert n == n2
+    obs = float((mat_a.mean(axis=0) - mat_b.mean(axis=0)).mean() * 100.0)
+    rng = np.random.default_rng(seed)
+    boot = np.empty(n_boot, dtype=np.float64)
+    for b in range(n_boot):
+        s_idx_a = rng.integers(0, sa, size=sa)
+        s_idx_b = rng.integers(0, sb, size=sb)
+        i_idx = rng.integers(0, n, size=n)
+        ma = mat_a[s_idx_a][:, i_idx].mean()
+        mb = mat_b[s_idx_b][:, i_idx].mean()
+        boot[b] = (ma - mb) * 100.0
+    ci_lo, ci_hi = float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))
+    p_ge = (float((boot >= 0.0).sum()) + 1.0) / float(n_boot + 1)
+    p_le = (float((boot <= 0.0).sum()) + 1.0) / float(n_boot + 1)
+    p_two = min(1.0, 2.0 * min(p_ge, p_le))
+    return {
+        "hier_ci95_lo_pct": round(ci_lo, 2),
+        "hier_ci95_hi_pct": round(ci_hi, 2),
+        "hier_p_two_sided": round(p_two, 4),
+    }
+
+
+def apply_holm_bonferroni(family_dict: dict, metric_key: str, p_field: str = "hier_p_two_sided", out_field: str = "hier_p_holm"):
+    """Apply Holm-Bonferroni step-down adjustment across all conditions in a comparison family."""
+    entries = [(k, v[metric_key][p_field]) for k, v in family_dict.items() if metric_key in v and p_field in v[metric_key]]
+    m = len(entries)
+    if m == 0:
+        return
+    entries.sort(key=lambda t: t[1])
+    running_max = 0.0
+    for rank, (k, pval) in enumerate(entries):
+        adj = min(1.0, pval * (m - rank))
+        running_max = max(running_max, adj)
+        family_dict[k][metric_key][out_field] = round(running_max, 4)
 
 
 def extract_flat_metrics(payload: dict) -> dict:
@@ -553,9 +608,10 @@ def aggregate_study(by_cond: dict[str, dict[int, dict]], order: list[str], base_
         out = {}
         seeds_a, seeds_b = sorted(runs_a.keys()), sorted(runs_b.keys())
         for bk in bench_keys:
-            arr_a = np.mean([np.array(runs_a[s]["hits"][bk], dtype=np.float64) for s in seeds_a], axis=0)
-            arr_b = np.mean([np.array(runs_b[s]["hits"][bk], dtype=np.float64) for s in seeds_b], axis=0)
-            boot = item_level_paired_bootstrap(arr_a, arr_b, n_boot=10000, seed=2026)
+            mat_a = np.array([runs_a[s]["hits"][bk] for s in seeds_a], dtype=np.float64)
+            mat_b = np.array([runs_b[s]["hits"][bk] for s in seeds_b], dtype=np.float64)
+            boot = item_level_paired_bootstrap(mat_a.mean(axis=0), mat_b.mean(axis=0), n_boot=10000, seed=2026)
+            boot.update(hierarchical_seed_item_bootstrap(mat_a, mat_b, n_boot=5000, seed=2027))
             mcn_ps = []
             if cond_b == base_key:
                 hb = runs_b[seeds_b[0]]["hits"][bk]
@@ -583,6 +639,10 @@ def aggregate_study(by_cond: dict[str, dict[int, dict]], order: list[str], base_
         for other in [lora_key] + head_keys:
             if by_cond[other]:
                 summary["paired_tests_special_vs_others"][f"{spc_key}_vs_{other}"] = run_paired_suite(spc_key, other)
+
+    for fam in ("paired_tests_vs_base", "paired_tests_vs_full_sft", "paired_tests_special_vs_others"):
+        for bk in bench_keys:
+            apply_holm_bonferroni(summary[fam], bk, "hier_p_two_sided", "hier_p_holm")
     return summary
 
 
@@ -612,7 +672,7 @@ def main():
     by_main = load_results_dir(RESULTS_DIR, COND_ORDER)
     sum_main = aggregate_study(
         by_main, COND_ORDER, "C0_base", "C1_full_sft_3ep", "C3_lora_r16_3ep", "C3c_lora_r16_spc",
-        ["C3b_lora_r16_emb", "C3d_lora_r16_low"],
+        ["C3b_lora_r16_emb", "C3d_lora_r16_low", "C3e_lora_r16_003", "C3f_lora_r16_001"],
     )
     out_main = STUDY_DIR / "study_summary.json"
     out_main.write_text(json.dumps(sum_main, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -60,7 +60,7 @@ Python と PyTorch の基礎演算のみでゼロから実装した小規模モ�
 - 🤗 **Hugging Face モデル（全18実験の学習済み重み・図1〜18・日英論文）**: https://huggingface.co/koheip/mini-gpt-ja
 - 💻 **GitHub**: https://github.com/koheip/mini-llm
 - 📄 **統合技術レポート（全18実験）**: [PAPER.md (日本語)](PAPER.md) / [PAPER_EN.md (English)](PAPER_EN.md)
-- 📑 **主力独立研究（arXiv Preprint / 57モデル検証）**: [**The `modules_to_save` Forgetting Paradox (English Report)**](sft_retention_study/REPORT_SFT_RETENTION.md) | [LaTeX Source (`main.tex`)](sft_retention_study/arxiv_paper/main.tex) — 自作 `Mini-Llama3-125M`（埋め込み共有・2.5Bトークン, 9条件×5シード=41モデル）と公開 `llm-jp/llm-jp-3-150m`（埋め込み非共有・2.1Tトークン, 6条件×3シード=16モデル）の計57モデルで、標準PEFT `modules_to_save` が Full SFT 以上の語彙忘却とBase割れ崩壊を起こす逆説現象、LoRAの尤度–生成乖離、および `weight_decay=0` の5特殊トークン限定適応（`+0.003%` パラメータ, 通常語彙ドリフト `0.0`）を統計検定付きで実証。
+- 📑 **主力独立研究（実証比較レポート / 55 SFTラン＋2ベース評価）**: [**Embedding and Output-Head Updates in LoRA Fine-Tuning of Small Japanese Language Models (English Report)**](sft_retention_study/REPORT_SFT_RETENTION.md) | [LaTeX Source (`main.tex`)](sft_retention_study/arxiv_paper/main.tex) — 自作 `Mini-Llama3-125M`（埋め込み共有・2.5Bトークン, 5シード）と公開 `llm-jp/llm-jp-3-150m`（埋め込み非共有・2.1Tトークン, 3シード）を用い、LoRA適用時の埋め込み・出力ヘッド更新方針（凍結・全解凍・0.1倍LR・特殊制御トークン5行限定）が一般テキストBPC・JGLUE・貪欲生成挙動に与える影響を階層ブートストラップ＋Holm–Bonferroni補正＋Exact McNemar検定で比較した実証研究。
 
 > ### ⚠️ Limitations & Scope（規模・評価・再現性・運用経験に関する限界と前提）
 > 本リポジトリは **「小規模モデルを用いて内部の数学・学習挙動・失敗現象をゼロから検証する個人実験室」** であり、実務の大規模開発・運用とは以下の明確な前提差があります：

@@ -25,10 +25,10 @@
 \setlength{\columnsep}{0.26in}
 \captionsetup{font=small,labelfont=bf}
 
-\title{\textbf{The \texttt{modules\_to\_save} Forgetting Paradox:}\\
-\large Likelihood--Generation Decoupling and Lexical Drift in LoRA Post-Training\\of Small Japanese Language Models}
+\title{\textbf{Embedding and Output-Head Updates in LoRA Fine-Tuning of Small Japanese Language Models:}\\
+\large An Empirical Study of Retention and Generation}
 
-% Before submitting to arXiv, replace with your full name, university affiliation, and .ac.jp email.
+% Before submitting to arXiv/Zenodo, replace with your full name, affiliation, and email.
 \author{
   Kohei\\
   Independent Research / Mini-GPT Research Lab\\
@@ -40,52 +40,46 @@
 \maketitle
 
 \begin{abstract}
-Low-Rank Adaptation (LoRA) is widely adopted during supervised fine-tuning (SFT) to mitigate catastrophic forgetting relative to full fine-tuning. However, when introducing chat-template or end-of-sequence (\texttt{<eos>}) control tokens, standard practitioner recipes recommend unfreezing the entire input embedding table and language modeling head via \texttt{modules\_to\_save=["embed\_tokens", "lm\_head"]}. In a controlled multi-axis study spanning 57 trained and evaluated models across two contrasting small Japanese language models---a self-pretrained 125.26M tied-embedding Llama-3 model (2.5B tokens; 9 conditions $\times$ 5 seeds) and an independently pretrained public 152M untied-embedding model, \texttt{llm-jp-3-150m} (2.1T tokens; 6 conditions $\times$ 3 seeds)---we uncover three failure modes that static perplexity benchmarks obscure:
-(1)~\textbf{The \texttt{modules\_to\_save} Forgetting Paradox:} because embedding and output head tables account for 19.6\%--66.9\% of parameters at the 125M--155M scale, unfreezing them alongside LoRA induces catastrophic lexical drift that matches or exceeds 3-epoch full fine-tuning on unseen web bits-per-character (BPC) and collapses zero-shot JGLUE accuracy significantly below the pretrained base model (e.g., $-9.89$\,pt byte-normalized JCommonsenseQA on \texttt{llm-jp-3-150m}, $p<0.0001$; $-4.45$\,pt JNLI on \texttt{Mini-Llama3-125M}, $p<0.0001$).
-(2)~\textbf{An Irreducible Learning-Rate Coupling Trade-Off:} reducing the embedding/head learning rate by $10\times$ fails to resolve the paradox---it still incurs $1.8\times$--$2.0\times$ more BPC forgetting than frozen-vocabulary updates, degrades \texttt{llm-jp-3-150m} JCommonsenseQA below base ($-3.87$\,pt, $p=0.0002$), and leaves tied-embedding \texttt{<eos>} termination unstable.
-(3)~\textbf{Likelihood--Generation Decoupling:} standard frozen-head LoRA attains near-optimal teacher-forced validation perplexity and multiple-choice accuracy while hiding high autoregressive repetition and seed variance on tied-embedding models ($\pm 12.1\%$ 4-gram repetition, $\pm 13.6\%$ \texttt{<eos>} stop rate).
-Finally, isolating gradient updates strictly to the five control-token rows with zero decoupled weight decay (\texttt{LoRA+5SpecTok}, $+0.003\%$ parameters, verified $0.0$ lexical drift) breaks the trade-off on both architectures, matching full SFT stopping while cutting repetition variance $3.0\times$ on \texttt{Mini-Llama3-125M} and achieving the best instruction perplexity, BPC retention, and JCommonsenseQA score on \texttt{llm-jp-3-150m}. All scripts, contamination audits, raw per-seed logs, and weights are publicly released.
+We investigate how updating token embeddings and output heads during LoRA-based supervised fine-tuning (SFT) affects distributional retention, downstream benchmark accuracy, and autoregressive generation behavior in small Japanese language models. We conduct 55 fine-tuning runs and evaluate two pretrained baselines using a self-pretrained 125.26M-parameter tied-embedding model (\texttt{Mini-Llama3-125M}, 5 seeds) and an independently pretrained 152.32M-parameter untied-embedding model (\texttt{llm-jp-3-150m}, 3 seeds).
+Under the tested configurations, updating the full embedding and output-head matrices alongside LoRA increased held-out FineWeb-2 bits per character (BPC) relative to frozen-embedding LoRA, from $2.574$ to $3.260$ on the 125M model and from $2.662$ to $3.954$ on \texttt{llm-jp-3-150m}, while significantly reducing JGLUE accuracy below the pretrained base model (JNLI $-4.45$\,pt, Holm-adjusted hierarchical bootstrap $p_{\text{holm}}=0.0032$ on 125M; byte-normalized JCommonsenseQA $-9.89$\,pt, $p_{\text{holm}}=0.0020$ on \texttt{llm-jp-3-150m}).
+Reducing the embedding and output-head learning rate by a factor of ten ($0.1\times$) mitigated these increases, although BPC remained higher than under frozen-embedding LoRA ($2.644$ and $2.904$) and \texttt{llm-jp-3-150m} JCommonsenseQA still fell below base ($-3.87$\,pt, $p_{\text{holm}}=0.0024$).
+Restricting additional updates to five control-token rows with zero decoupled weight decay preserved the remaining vocabulary weights bit-for-bit and produced BPC values close to frozen-embedding LoRA on both models ($2.565$ and $2.657$). On the 125M model, this configuration also exhibited a higher mean \texttt{<eos>} termination rate ($43.3\%$ vs.\ $31.3\%$) and lower mean 4-gram repetition ($57.1\%$ vs.\ $64.8\%$) across 30 greedy-generation prompts, though differences relative to frozen-embedding LoRA were small or mixed on \texttt{llm-jp-3-150m}.
+We release our training and evaluation scripts, aggregate experimental results, data audit reports, and selected model checkpoints. Our findings are limited to two small Japanese models, a single SFT dataset, and a 30-prompt greedy generation suite.
 \end{abstract}
 
 \section{Introduction}
-Supervised fine-tuning (SFT) adapts pretrained autoregressive language models to follow user instructions and emit structured turn boundaries, yet routinely degrades pretrained linguistic distributions and general-purpose knowledge---a trade-off often described as catastrophic forgetting or the alignment tax~\citep{ouyang2022training,luo2023empirical,kotha2024understanding}. Parameter-Efficient Fine-Tuning (PEFT) methods such as LoRA~\citep{hu2022lora} substantially attenuate this degradation because low-rank updates constrain the effective rank and norm of parameter drift~\citep{biderman2024lora}.
+Supervised fine-tuning (SFT) adapts pretrained autoregressive language models to follow user instructions and emit structured turn boundaries, yet often degrades pretrained linguistic distributions and downstream benchmark performance~\citep{ouyang2022training,luo2023empirical,kotha2024understanding}. Parameter-Efficient Fine-Tuning (PEFT) methods such as LoRA~\citep{hu2022lora} substantially attenuate this degradation relative to full fine-tuning~\citep{biderman2024lora}.
 
-In practical post-training pipelines, however, base language models rarely contain pretrained representations for chat-template delimiters (e.g., \texttt{<|user|>}, \texttt{<|assistant|>}) or short-form end-of-sequence (\texttt{<eos>}) stopping cues. Consequently, widely circulated PEFT tutorials and library documentation~\citep{mangrulkar2022peft} advise practitioners to unfreeze the entire embedding and output projection matrices via \texttt{modules\_to\_save=["embed\_tokens", "lm\_head"]} whenever special tokens are introduced, or heuristically apply a $10\times$ smaller learning rate to those tables.
+In practical post-training pipelines, however, base language models frequently lack pretrained representations for chat-template delimiters (e.g., \texttt{<|user|>}, \texttt{<|assistant|>}) or short-form end-of-sequence (\texttt{<eos>}) stopping cues. Widely circulated PEFT tutorials and documentation~\citep{mangrulkar2022peft} therefore advise unfreezing the full embedding and output-head matrices (e.g., via \texttt{modules\_to\_save=["embed\_tokens", "lm\_head"]}) or applying a smaller learning rate to those layers. In small language models (125M--155M parameters), however, embedding and output-head matrices constitute 19.6\%--66.9\% of total parameters, raising the question of how full-matrix updates interact with LoRA's retention properties.
 
-While prior work has established that LoRA forgets less than full fine-tuning~\citep{biderman2024lora} and PEFT libraries have introduced index-selective token updates (\texttt{trainable\_token\_indices}) alongside partial embedding methods in federated learning~\citep{xu2023partial}, \emph{no controlled multi-seed study has quantified how standard \texttt{modules\_to\_save} interacts with catastrophic forgetting, external multiple-choice calibration, and autoregressive termination across tied versus untied small language models}.
-
-In this paper, we conduct a rigorous, fully reproducible empirical investigation of small Japanese language models (125M--155M parameters) fine-tuned on deduplicated \texttt{databricks-dolly-15k-ja}~\citep{conover2023dolly}. Our study evaluates every model across five orthogonal axes---held-out instruction perplexity (split into structured vs.\ creative sub-tasks), autoregressive greedy decoding stability (4-gram repetition and clean \texttt{<eos>} stopping), two external JGLUE benchmarks~\citep{kurihara2022jglue} with paired item-level statistical tests~\citep{mcnemar1947note}, and tokenizer-agnostic bits-per-character (BPC) on strictly unseen modern web text~\citep{penedo2025fineweb2} and out-of-distribution literary prose.
-
-Our main empirical and mechanistic findings are:
+This study examines three empirical research questions:
 \begin{enumerate}
-  \item \textbf{The \texttt{modules\_to\_save} Forgetting Paradox:} Unfreezing full \texttt{embed\_tokens}/\texttt{lm\_head} with LoRA destroys LoRA's forgetting protection, producing \emph{worse} unseen modern-web BPC than 3-epoch full fine-tuning on \texttt{Mini-Llama3-125M} ($3.260$ vs.\ $3.189$) and collapsing zero-shot JCommonsenseQA by $-9.89$\,pt byte-normalized ($-22.76$\,pt raw, $p<0.0001$) on \texttt{llm-jp-3-150m}.
-  \item \textbf{Failure of Decoupled $0.1\times$ Embedding Learning Rate:} Applying a $10\times$ smaller learning rate to \texttt{embed\_tokens}/\texttt{lm\_head} mitigates catastrophic collapse but remains strictly Pareto-dominated: it incurs $1.8\times$--$2.0\times$ higher BPC forgetting than frozen-vocabulary LoRA, still drops \texttt{llm-jp-3-150m} JCommonsenseQA below the base model ($-3.87$\,pt, $p=0.0002$), and starves special tokens on tied-embedding models.
-  \item \textbf{Likelihood--Generation Decoupling and Seed Instability:} On tied-embedding \texttt{Mini-Llama3-125M}, frozen-head LoRA achieves near-optimal static perplexity ($18.05$) and the highest JCommonsenseQA ($47.36\%$), yet exhibits high autoregressive repetition ($64.8\pm12.1\%$) and erratic \texttt{<eos>} stopping ($31.3\pm13.6\%$). Comparing against untied 2.1T-token \texttt{llm-jp-3-150m} reveals that decoupling severity depends strongly on weight tying and pretraining exposure of \texttt{<eos>}.
-  \item \textbf{Row-Level Special-Token Decoupling with Zero Weight Decay:} Updating only the 5 control-token rows via gradient masking while placing the embedding matrix in a zero-weight-decay AdamW group~\citep{loshchilov2019decoupled} guarantees bit-exact preservation ($\Delta=0.0$) of all 31,995--99,579 lexical rows, cuts repetition variance $3.0\times$ on \texttt{Mini-Llama3-125M}, and occupies the Pareto frontier on both models.
-  \item \textbf{Diagnostic Negative Result on Small-Pool Replay:} We also document and diagnose why 20\% pretraining replay from a finite 884-chunk pool fails to curb unseen BPC forgetting ($3.136$ vs.\ $3.189$): cycling over the pool $\sim$12 times drives replay auxiliary loss from $3.73\to0.52$ (pool memorization), even as it yields the lowest greedy repetition ($45.3\%$) and highest stopping rate ($52.0\%$).
+  \item How does updating full embedding and output-head matrices alongside LoRA affect performance on held-out general-domain text and downstream Japanese benchmarks?
+  \item To what extent does reducing the learning rate of these matrices ($0.1\times$) mitigate the observed degradation?
+  \item How does restricting updates to five control-token rows affect retention, downstream accuracy, and autoregressive generation compared with frozen and fully trainable embedding/head configurations?
 \end{enumerate}
+
+We address these questions through a multi-seed empirical comparison of two small Japanese language models with different pretraining histories and embedding configurations, evaluated across five axes: held-out instruction perplexity, 30-prompt greedy generation behavior, two JGLUE benchmarks~\citep{kurihara2022jglue}, and tokenizer-agnostic bits-per-character (BPC) on strictly unseen modern web text~\citep{penedo2025fineweb2} and out-of-distribution literary prose.
 
 \section{Related Work}
 \paragraph{Catastrophic Forgetting in LLM Post-Training.}
-\citet{ouyang2022training} observed performance regressions on public NLP benchmarks after alignment ("alignment tax") and mitigated them by mixing pretraining gradients. \citet{luo2023empirical} systematically measured forgetting across continual instruction tuning, while \citet{kotha2024understanding} framed forgetting as implicit task inference where fine-tuning shifts output distributions away from pretrained priors. Experience replay~\citep{rolnick2019experience} and KL-divergence anchoring to the pretrained reference policy remain standard mitigation baselines; we include both alongside early stopping in our primary 5-seed matrix.
+\citet{ouyang2022training} observed performance regressions on public benchmarks after alignment and mitigated them by mixing pretraining gradients. \citet{luo2023empirical} measured forgetting across continual instruction tuning, and \citet{kotha2024understanding} analyzed forgetting through implicit task inference. Experience replay~\citep{rolnick2019experience} and KL-divergence regularization toward the base model remain standard mitigation baselines; we include both alongside 1-epoch early stopping in our primary 5-seed matrix.
 
-\paragraph{LoRA and Parameter-Efficient Adaptation.}
-\citet{hu2022lora} introduced LoRA to adapt attention and feed-forward projections via trainable low-rank decompositions. Most closely related to our work, \citet{biderman2024lora} demonstrated that ``LoRA learns less and forgets less'' than full fine-tuning across code and mathematics. Our study extends this line of inquiry in three orthogonal directions not examined by \citet{biderman2024lora}: (i) we evaluate \emph{autoregressive termination and repetition degeneration} alongside teacher-forced perplexity and multiple-choice accuracy, exposing likelihood--generation decoupling; (ii) we isolate the impact of \emph{embedding/LM-head unfreezing} (\texttt{modules\_to\_save} at both $1\times$ and $0.1\times$ LR), revealing that embedding parameter share (19.6\%--66.9\% in small LLMs) turns a common PEFT recommendation into a severe forgetting hazard; and (iii) we compare tied versus untied embeddings~\citep{press2017using} across an $840\times$ gap in pretraining token budget.
-
-\paragraph{Partial Embedding Updates.}
-Selectively updating subsets of embedding rows has been explored in federated language modeling~\citep{xu2023partial} and recently added to Hugging Face PEFT as \texttt{trainable\_token\_indices}~\citep{mangrulkar2022peft}. We explicitly do \emph{not} claim index-masked embedding gradients as an algorithmic invention. Rather, our contribution is an empirical and mechanistic demonstration of (a) why full-table \texttt{modules\_to\_save} fails catastrophically even under $0.1\times$ LR damping, (b) why AdamW decoupled weight decay~\citep{loshchilov2019decoupled} must be zeroed on masked embedding tables to prevent silent decay of frozen lexical rows, and (c) how special-token-only adaptation resolves tied-embedding generation instability across seeds.
+\paragraph{LoRA and Selective Embedding Updates.}
+\citet{hu2022lora} introduced LoRA to adapt attention and feed-forward projections via trainable low-rank decompositions. \citet{biderman2024lora} showed empirically that LoRA learns less and forgets less than full fine-tuning on code and mathematics. Partial embedding updates have been explored in federated language modeling~\citep{xu2022partial}, and Hugging Face PEFT provides index-selective token adaptation (\texttt{trainable\_token\_indices} / \texttt{TrainableTokens}) alongside LoRA~\citep{mangrulkar2022peft}. We explicitly do \emph{not} claim selective token-row updating as a novel algorithm. Instead, our contribution is a controlled empirical comparison quantifying how full-table versus control-token-only embedding/head updates behave across retention, downstream JGLUE accuracy, and greedy decoding in two small Japanese language models, together with an engineering verification of AdamW decoupled weight decay~\citep{loshchilov2019decoupled} on masked embedding tables.
 
 \section{Experimental Setup}
-\subsection{Contrasting Base Models}
-To test whether our findings are artifacts of a specific pretraining run, tokenizer, or weight-tying choice, we evaluate two small Japanese Llama-style causal language models with sharply contrasting properties (Table~\ref{tab:models}):
+\subsection{Base Models}
+We evaluate two small Japanese Llama-style causal language models that differ along multiple dimensions (Table~\ref{tab:models}):
 \begin{itemize}
-  \item \textbf{\texttt{Mini-Llama3-125M} (Primary Study, $n=5$ seeds):} A 125.26M-parameter Llama-3 architecture (16 layers, $d=768$, 12 query / 4 KV GQA heads~\citep{ainslie2023gqa}, SwiGLU~\citep{shazeer2020glu} FFN $2048$, RMSNorm~\citep{zhang2019rmsnorm}, RoPE~\citep{su2024roformer}, 32,000-vocab BPE) pretrained from scratch on 2.500B tokens of Japanese FineWeb-2 (\texttt{jpn\_Jpan})~\citep{penedo2025fineweb2} following the Chinchilla $20\times$ token-to-parameter heuristic~\citep{hoffmann2022chinchilla} (held-out val PPL $33.45$). Input and output embeddings are \textbf{tied} ($24.58\text{M} = 19.6\%$ of parameters).
-  \item \textbf{\texttt{llm-jp-3-150m} (External Replication, $n=3$ seeds):} An independently pretrained public Japanese Llama model released by the NII LLM-jp consortium~\citep{llmjp2024} (152.32M parameters, 12 layers, $d=512$, 99,584 vocabulary, pretrained on 2.1T tokens---$840\times$ more pretraining data). Crucially, \texttt{embed\_tokens} and \texttt{lm\_head} are \textbf{untied} ($101.97\text{M} = 66.9\%$ of parameters).
+  \item \textbf{\texttt{Mini-Llama3-125M} (Primary Study, 5 seeds):} A 125.26M-parameter Llama-3 architecture (16 layers, $d=768$, 12 query / 4 KV GQA heads~\citep{ainslie2023gqa}, SwiGLU~\citep{shazeer2020glu} FFN $2048$, RMSNorm~\citep{zhang2019rmsnorm}, RoPE~\citep{su2024roformer}, 32,000-vocab BPE) pretrained from scratch on 2.500B tokens of Japanese FineWeb-2 (\texttt{jpn\_Jpan})~\citep{penedo2025fineweb2} following the Chinchilla $20\times$ heuristic~\citep{hoffmann2022chinchilla} (held-out val PPL $33.45$). Input and output embeddings are tied~\citep{press2017using} ($24.58\text{M} = 19.6\%$ of parameters).
+  \item \textbf{\texttt{llm-jp-3-150m} (External Replication, 3 seeds):} A public Japanese Llama model released by the NII LLM-jp consortium~\citep{llmjp2024} (152.32M parameters, 12 layers, $d=512$, 99,584 vocabulary, pretrained on 2.1T tokens). \texttt{embed\_tokens} and \texttt{lm\_head} are untied ($101.97\text{M} = 66.9\%$ of parameters).
 \end{itemize}
+Because these two models simultaneously differ in pretraining token budget ($840\times$), vocabulary size, tokenizer, pretraining corpus, and weight tying, cross-model differences are observational and cannot isolate any single architectural factor causally.
 
 \begin{table}[t]
 \centering
-\caption{Comparison of the two base models evaluated in this study. Embedding/head parameter fraction increases substantially in untied large-vocabulary small LLMs.}
+\caption{Summary of the two base models evaluated. The models differ across multiple factors, so cross-model comparisons are observational rather than causal isolations.}
 \label{tab:models}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcc}
@@ -96,58 +90,36 @@ Total parameters & 125.26M & 152.32M \\
 Pretraining tokens & 2.50B (FineWeb-2 ja) & 2.1T (LLM-jp v3) \\
 Vocabulary size & 32,000 & 99,584 \\
 Weight tying & Tied & Untied \\
-Embed + LM-head share & 24.58M (\textbf{19.6\%}) & 101.97M (\textbf{66.9\%}) \\
-Seeds / total models & 5 seeds (41 models) & 3 seeds (16 models) \\
+Embed + LM-head share & 24.58M (19.6\%) & 101.97M (66.9\%) \\
+Fine-tuning runs (+ base) & 40 runs (+ 1 base) & 15 runs (+ 1 base) \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 \subsection{Dataset, Deduplication, and Contamination Audit}
-All SFT runs use \texttt{kunishou/databricks-dolly-15k-ja}~\citep{conover2023dolly}. We first normalize Unicode (NFKC) and deduplicate exact prompts, removing 217 duplicates ($15{,}015 \to 14{,}798$ unique pairs), then construct a fixed 95/5 split (seed 42): 14,059 training examples and 739 held-out validation examples. Loss is strictly masked (\texttt{ignore\_index=-100}) on all prompt tokens so only assistant responses and the terminating \texttt{<eos>} token contribute to SFT cross-entropy.
+All SFT runs use \texttt{kunishou/databricks-dolly-15k-ja}~\citep{conover2023dolly}. After NFKC normalization and exact-prompt deduplication ($15{,}015 \to 14{,}798$, $-217$ duplicates), we construct a fixed 95/5 split (seed 42): 14,059 training examples and 739 validation examples. Loss is masked (\texttt{ignore\_index=-100}) on all prompt tokens.
 
-To verify data hygiene, we compute SHA-256 hashes of all cached evaluation splits and execute a 16-character $n$-gram overlap audit between both Dolly-15k-ja and our FineWeb-2 replay pool against both JGLUE validation sets:
-\begin{itemize}
-  \item Dolly vs.\ JCommonsenseQA ($1{,}119$ items): \textbf{0 / 1,119 (0.000\%)}.
-  \item Dolly vs.\ JNLI ($2{,}434$ items): \textbf{1 / 2,434 (0.041\%)}.
-  \item FineWeb-2 replay vs.\ JCQA / JNLI: \textbf{0.000\% / 0.000\%}.
-\end{itemize}
-Furthermore, our 71-document modern web BPC validation set (\texttt{val\_fineweb2\_ja.jsonl}) is selected using the exact MD5 hash predicate (\texttt{is\_val\_doc == True}) held out during 2.5B pretraining and strictly disjoint from the 800-document replay pool (\texttt{is\_val\_doc == False}).
+We record SHA-256 checksums for all cached evaluation files and perform a 16-character $n$-gram overlap audit against both JGLUE validation sets: Dolly vs.\ JCommonsenseQA ($0 / 1{,}119 = 0.000\%$), Dolly vs.\ JNLI ($1 / 2{,}434 = 0.041\%$), and FineWeb-2 replay vs.\ both JGLUE sets ($0.000\%$). Our 71-document modern web BPC validation set (\texttt{val\_fineweb2\_ja.jsonl}) uses the exact MD5 hash predicate (\texttt{is\_val\_doc == True}) held out during 2.5B pretraining and disjoint from the 800-document replay pool.
 
-\subsection{Experimental Conditions}
-All trainable conditions use identical effective batch size ($32$), AdamW ($\beta_1=0.9,\beta_2=0.95$, gradient clip $1.0$), cosine learning rate decay with 8\% warmup to $0.1\times\text{LR}$, BF16 autocast, and gradient checkpointing on a single local NVIDIA RTX 4070 Ti (12\,GB).
+\subsection{Training Conditions}
+All runs use effective batch size $32$, AdamW ($\beta_1=0.9,\beta_2=0.95$, weight decay $0.01$, gradient clip $1.0$), cosine LR decay with 8\% warmup to $0.1\times\text{LR}$, BF16 autocast, and gradient checkpointing on a single NVIDIA RTX 4070 Ti (12\,GB). LoRA is implemented from scratch in PyTorch (\texttt{LoRALinear}, $r=16,\alpha=32$, dropout $0.05$, applied to Q/K/V/O and SwiGLU projections; merge numerical parity $<10^{-5}$ verified in CI).
 
-On \texttt{Mini-Llama3-125M} (5 seeds: $\{42,123,777,2025,9999\}$), we compare 9 conditions:
-\begin{itemize}
-  \item \textbf{\texttt{C0\_base}}: Pretrained base checkpoint (0 SFT steps).
-  \item \textbf{\texttt{C1\_full\_sft\_3ep}}: Standard 3-epoch full SFT ($\text{LR}=1.5\times10^{-4}$).
-  \item \textbf{\texttt{C2\_full\_sft\_1ep}}: Early-stopped 1-epoch full SFT ($\text{LR}=1.5\times10^{-4}$).
-  \item \textbf{\texttt{C3\_lora\_r16\_3ep}}: From-scratch LoRA ($r=16, \alpha=32$, dropout $0.05$) on all attention (Q/K/V/O) and SwiGLU projections (3.47M params = 2.77\%, 3 epochs, $\text{LR}=3\times10^{-4}$); \texttt{embed/lm\_head} frozen.
-  \item \textbf{\texttt{C3b\_lora\_r16\_emb}}: Standard PEFT \texttt{modules\_to\_save}---LoRA $r=16$ plus full unfrozen tied \texttt{token\_embedding}/\texttt{lm\_head} and final RMSNorm (28.05M = 22.39\%, $\text{LR}=3\times10^{-4}$).
-  \item \textbf{\texttt{C3d\_lora\_r16\_low}}: Reviewer control matching the Unsloth/PEFT heuristic---identical to \texttt{C3b} except \texttt{token\_embedding}/\texttt{lm\_head} and \texttt{norm\_f} use $0.1\times$ LR ($3\times10^{-5}$).
-  \item \textbf{\texttt{C3c\_lora\_r16\_spc}}: Surgical special-token-only adaptation---LoRA $r=16$ plus gradient masking restricted to the 5 control rows $\{\texttt{PAD,BOS,EOS,USER,ASST}\}$ ($+3{,}840$ params = $0.003\%$, total 2.78\%) with \texttt{weight\_decay=0.0} on the embedding group to guarantee bit-exact preservation ($\max|\Delta W_{[5:]}|=0.0$, asserted after every run).
-  \item \textbf{\texttt{C4\_replay\_20pct}}: Full SFT (3 ep) plus $0.20$-weighted LM loss on 2 FineWeb-2 replay chunks (512 tokens each) per micro-batch sampled from 884 chunks.
-  \item \textbf{\texttt{C5\_kl\_anchor}}: Full SFT (3 ep) plus forward-KL penalty $\beta\,\mathrm{KL}(P_{\text{base}}\|P_\theta)$ ($\beta=0.10$) computed in FP32 on valid assistant tokens against the frozen BF16 base model.
-\end{itemize}
+On \texttt{Mini-Llama3-125M} (seeds $\{42,123,777,2025,9999\}$), we compare 9 conditions: \texttt{C0\_base} (0 steps), \texttt{C1\_full\_sft\_3ep} (3 ep, $\text{LR}=1.5\times10^{-4}$), \texttt{C2\_full\_sft\_1ep} (1 ep), \texttt{C3\_lora\_r16\_3ep} (LoRA only, 2.77\% params, $\text{LR}=3\times10^{-4}$), \texttt{C3b\_lora\_r16\_emb} (LoRA + full tied embedding/head and \texttt{norm\_f} at $1\times$ LR, 22.39\%), \texttt{C3d\_lora\_r16\_low} (same as \texttt{C3b} with embedding/head at $0.1\times$ LR $=3\times10^{-5}$), \texttt{C3c\_lora\_r16\_spc} (LoRA + gradient mask restricted to the 5 control rows $\{\texttt{PAD,BOS,EOS,USER,ASST}\}$, $+3{,}840$ params $=0.003\%$, with \texttt{weight\_decay=0.0} on the embedding group), \texttt{C4\_replay\_20pct} (Full SFT + $0.20$-weighted LM loss on 2 FineWeb-2 chunks per micro-batch from 884 chunks), and \texttt{C5\_kl\_anchor} (Full SFT + forward-KL $\beta=0.10$ on assistant tokens).
 
-On \texttt{llm-jp-3-150m} (3 seeds: $\{42,123,777\}$), we replicate the core head-treatment comparison using two unused reserved vocabulary slots (\texttt{99574}, \texttt{99575}) for \texttt{<user>}/\texttt{<assistant>} alongside native \texttt{</s>} (ID 2): \texttt{E0\_base}, \texttt{E1\_full\_sft\_3ep}, \texttt{E2\_lora\_r16\_3ep} (2.26M params = 1.48\%), \texttt{E3\_lora\_r16\_fullhead} (104.24M = 68.43\%, $1\times$ LR), \texttt{E3b\_lora\_r16\_fullhead\_lowlr} (68.43\%, $0.1\times$ LR), and \texttt{E4\_lora\_r16\_spectok} (LoRA + 5 control rows in both \texttt{embed\_tokens} and \texttt{lm\_head} $= +5{,}120$ floats $= 0.003\%$, verified $\Delta=0.0$ on all 99,579 lexical rows).
+On \texttt{llm-jp-3-150m} (seeds $\{42,123,777\}$), we test \texttt{E0\_base}, \texttt{E1\_full\_sft\_3ep}, \texttt{E2\_lora\_r16\_3ep} (1.48\%), \texttt{E3\_lora\_r16\_fullhead} ($1\times$ LR, 68.43\%), \texttt{E3b\_lora\_r16\_fullhead\_lowlr} ($0.1\times$ LR, 68.43\%), and \texttt{E4\_lora\_r16\_spectok} (LoRA + 5 control rows in both \texttt{embed\_tokens} and \texttt{lm\_head} $=+5{,}120$ floats $=0.003\%$, reusing reserved unused vocabulary slots \texttt{99574} and \texttt{99575} for \texttt{<user>}/\texttt{<assistant>} alongside native \texttt{</s>}).
 
-\subsection{Five-Axis Evaluation and Statistical Methodology}
-Every trained model (LoRA adapters merged into base weights, verified $<10^{-5}$ numerical parity in CI) is evaluated on:
-(1)~\textbf{Instruction Following}: Held-out Dolly-15k-ja assistant Val PPL (overall, structured sub-tasks, creative sub-tasks);
-(2)~\textbf{Autoregressive Decoding Stability}: Greedy generation (\texttt{max\_new\_tokens=96}, no repetition penalty) on 30 fixed held-out Dolly prompts, measuring clean \texttt{<eos>} stop rate (\%) and mean 4-gram repetition rate (\%);
-(3)~\textbf{JGLUE JCommonsenseQA v1.1}~\citep{kurihara2022jglue} ($1{,}119$ 5-choice items, raw and UTF-8 byte-normalized 0-shot log-likelihood accuracy);
-(4)~\textbf{JGLUE JNLI v1.1} ($2{,}434$ 3-choice items);
-(5)~\textbf{Distributional Knowledge Retention}: Tokenizer-agnostic bits-per-character (BPC) on strictly unseen modern web Japanese (FineWeb-2, 78,308 chars) and out-of-distribution literary Japanese (Aozora Bunko, 25,000 chars).
+\subsection{Evaluation Axes and Statistical Analysis}
+Each model is evaluated on: (1) Dolly-15k-ja held-out assistant Val PPL (overall, structured, creative); (2) 30 fixed held-out Dolly prompts under greedy decoding (\texttt{max\_new\_tokens=96}, no repetition penalty) measuring clean \texttt{<eos>} stop rate and mean 4-gram repetition rate (exploratory, without formal hypothesis tests); (3) JGLUE JCommonsenseQA v1.1 ($1{,}119$ items) and (4) JNLI v1.1 ($2{,}434$ items) via 0-shot choice log-likelihood (raw and UTF-8 byte-normalized); and (5) tokenizer-agnostic BPC on unseen FineWeb-2 (78,308 chars) and Aozora Bunko (25,000 chars).
 
-Across seeds, we report mean $\pm$ sample standard deviation ($n-1$). Because models are evaluated on identical items, we never claim equivalence from overlapping marginal standard errors; instead, we run \textbf{10,000-resample item-level paired bootstrap} over seed-averaged per-item accuracies (avoiding pseudo-replication across seeds) alongside \textbf{per-seed exact two-sided McNemar tests}~\citep{mcnemar1947note}.
+To account for \emph{both} training-seed stochasticity and item-sampling uncertainty on JGLUE, we perform \textbf{two-level hierarchical bootstrap} ($B=5{,}000$ resamples simultaneously resampling seeds with replacement and items with replacement) with conservative Phipson--Smyth two-sided $p$-values (never literal $0.0$; floor $2/(B+1)=0.0004$), followed by \textbf{Holm--Bonferroni} step-down adjustment ($p_{\text{holm}}$) within each comparison family, alongside per-seed exact two-sided McNemar tests~\citep{mcnemar1947note}.
 
-\section{Primary Results: \texttt{Mini-Llama3-125M} (5 Seeds)}
-Table~\ref{tab:main_125m} summarizes all nine conditions across five seeds, with Figure~\ref{fig:pareto} displaying the instruction--retention Pareto frontiers and Figure~\ref{fig:multiaxis} decomposing sub-task perplexity, forgetting deltas, external JGLUE scores, and greedy decoding stability.
+\section{Results on \texttt{Mini-Llama3-125M} (5 Seeds)}
+Table~\ref{tab:main_125m} summarizes all nine conditions across five seeds; Figure~\ref{fig:pareto} and Figure~\ref{fig:multiaxis} visualize the retention--adaptation trade-offs.
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Primary Study (\texttt{Mini-Llama3-125M}, tied embeddings, 2.5B pretraining, $n=5$ seeds).} Mean $\pm$ sample std across seeds $\{42,123,777,2025,9999\}$. \textbf{Bold} indicates best SFT result per column; \underline{underlined} values highlight catastrophic regression below the pretrained base model.}
+\caption{\textbf{Primary Study (\texttt{Mini-Llama3-125M}, 5 seeds).} Mean $\pm$ sample std ($n-1$) across seeds $\{42,123,777,2025,9999\}$. \textbf{Bold} indicates best SFT mean per column; \underline{underlined} entries indicate mean regression below the base model.}
 \label{tab:main_125m}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrr}
@@ -164,7 +136,7 @@ Condition & Trainable & Dolly PPL $\downarrow$ & Struct / Creat $\downarrow$ & F
 \texttt{C3\_lora\_r16\_3ep} & 2.77\% & $18.05\pm0.03$ & 8.71 / 29.72 & $2.574\pm0.003$ & $3.861\pm0.002$ & $\mathbf{47.36\pm0.17}$ & $53.34\pm1.55$ & $64.8\pm12.1$ & $31.3\pm13.6$ \\
 \texttt{C3b\_lora\_r16\_emb} ($1\times$ LR) & 22.39\% & $21.98\pm0.04$ & 10.00 / \underline{39.93} & \underline{$3.260\pm0.005$} & $4.573\pm0.006$ & \underline{$42.56\pm0.50$} & \underline{$42.51\pm2.30$} & $63.0\pm8.8$ & $38.0\pm11.2$ \\
 \texttt{C3d\_lora\_r16\_low} ($0.1\times$ LR) & 22.39\% & $\mathbf{18.00\pm0.01}$ & \textbf{8.67} / 30.11 & $2.644\pm0.004$ & $3.919\pm0.003$ & $47.29\pm0.23$ & $51.29\pm1.75$ & $63.2\pm11.0$ & $35.3\pm9.9$ \\
-\texttt{C3c\_lora\_r16\_spc} (\textbf{5SpecTok}) & \textbf{2.78\%} & $18.02\pm0.02$ & 8.70 / \textbf{29.70} & $\mathbf{2.565\pm0.009}$ & $\mathbf{3.858\pm0.004}$ & $46.74\pm0.44$ & $\mathbf{53.80\pm1.27}$ & $57.1\pm4.0$ & $43.3\pm6.2$ \\
+\texttt{C3c\_lora\_r16\_spc} (5SpecTok) & 2.78\% & $18.02\pm0.02$ & 8.70 / \textbf{29.70} & $\mathbf{2.565\pm0.009}$ & $\mathbf{3.858\pm0.004}$ & $46.74\pm0.44$ & $\mathbf{53.80\pm1.27}$ & $57.1\pm4.0$ & $43.3\pm6.2$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -173,38 +145,32 @@ Condition & Trainable & Dolly PPL $\downarrow$ & Struct / Creat $\downarrow$ & F
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig_sft_pareto_frontier.pdf}
-  \caption{Instruction-following (Dolly-15k-ja Val PPL) vs.\ distributional retention (FineWeb-2 unseen web BPC and Aozora literary OOD BPC) across 9 conditions and 5 seeds on \texttt{Mini-Llama3-125M}. Standard \texttt{modules\_to\_save} (\texttt{LoRA+FullHead 1x LR}) drifts even further in modern web BPC than 3-epoch Full SFT, whereas \texttt{LoRA+5SpecTok} sits at the Pareto optimum.}
+  \caption{Held-out Dolly-15k-ja Val PPL vs.\ unseen FineWeb-2 BPC and Aozora literary OOD BPC on \texttt{Mini-Llama3-125M} ($n=5$ seeds, mean $\pm$ std). Full embedding/head unfreezing at $1\times$ LR (\texttt{C3b}) degrades modern web BPC beyond 3-epoch Full SFT (\texttt{C1}).}
   \label{fig:pareto}
 \end{figure*}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig_sft_multiaxis_tradeoff.pdf}
-  \caption{Multi-axis trade-off decomposition on \texttt{Mini-Llama3-125M} ($n=5$ seeds, mean $\pm$ std). Panel~C shows \texttt{LoRA+Head 1x} collapsing below base on both JGLUE tasks; Panel~D exposes the hidden seed instability of frozen-head LoRA ($\pm 12.1\%$ repetition, $\pm 13.6\%$ stopping) and its $3\times$ variance reduction under \texttt{LoRA+5SpecTok}.}
+  \caption{Multi-axis comparison on \texttt{Mini-Llama3-125M} ($n=5$ seeds, mean $\pm$ std).}
   \label{fig:multiaxis}
 \end{figure*}
 
-\paragraph{Overfitting-Driven Forgetting in Full SFT and Classical Regularizers.}
-Standard 3-epoch Full SFT (\texttt{C1}) drives training cross-entropy down to $0.51$--$0.91$ and severely overfits: while structured Val PPL improves ($15.01\to10.23$), creative Val PPL worsens relative to base ($39.52\to43.56$), unseen FineWeb-2 BPC degrades by $+0.719$, and Aozora OOD BPC degrades by $+0.842$. Simply stopping at 1 epoch (\texttt{C2}) cuts FineWeb-2 forgetting by 61\% ($+0.277$), cuts Aozora forgetting by 69\% ($+0.263$), and lowers Dolly Val PPL from $23.58\to18.43$. Forward-KL anchoring (\texttt{C5}) reduces FineWeb-2 forgetting by 35\% relative to \texttt{C1} and improves JNLI by $+3.25$\,pt ($95\%$ CI $[+2.61,+3.89]$, $p<0.0001$; 5/5 seeds McNemar $p<0.05$).
+\paragraph{Full SFT, Early Stopping, KL Anchoring, and Small-Pool Replay.}
+Three-epoch Full SFT (\texttt{C1}) overfits creative responses ($39.52\to43.56$) and degrades FineWeb-2 BPC by $+0.719$ and Aozora BPC by $+0.842$. Early stopping at 1 epoch (\texttt{C2}) cuts FineWeb-2 and Aozora BPC increases by 61\% and 69\% while improving Dolly Val PPL ($23.58\to18.43$). KL anchoring (\texttt{C5}) reduces FineWeb-2 BPC degradation by 35\% relative to \texttt{C1} and improves JNLI over base ($+5.12$\,pt, hierarchical 95\% CI $[+2.57,+7.58]$, $p_{\text{holm}}=0.0032$).
+In contrast, 20\% pretraining replay (\texttt{C4}) barely improves unseen FineWeb-2 BPC ($3.136$ vs.\ $3.189$): drawing 10,560 replay chunks from an 884-chunk pool ($\sim$12 passes) drives auxiliary replay loss from $3.73\to0.52$, indicating pool memorization. Notably, \texttt{C4} still yields the lowest greedy 4-gram repetition ($45.3\%$) and highest \texttt{<eos>} stop rate ($52.0\%$).
 
-\paragraph{Diagnostic Negative Result: Small-Pool Replay Memorization.}
-Contrary to naive expectation, 20\% pretraining replay (\texttt{C4}) yields negligible BPC retention gain over \texttt{C1} ($3.136$ vs.\ $3.189$ on FineWeb-2; $4.616$ vs.\ $4.599$ on Aozora). Inspecting training trajectories diagnoses the exact mechanism: sampling 2 replay chunks per micro-batch across 1,320 steps ($10{,}560$ draws) cycles over our 884-chunk pool $\sim$12 times, driving auxiliary replay CE from $3.73\to0.52$. The model memorizes the finite replay pool rather than preserving general web statistics. Interestingly, \texttt{C4} achieves the lowest greedy 4-gram repetition ($45.3\pm6.4\%$) and highest \texttt{<eos>} stop rate ($52.0\pm7.3\%$), likely because mixing distinct document boundaries reinforces EOS transitions.
+\paragraph{Full vs.\ Selective Embedding/Head Updates.}
+Unfreezing the full tied embedding/head at $1\times$ LR (\texttt{C3b}) degrades unseen FineWeb-2 BPC to $3.260\pm0.005$ (worse than 3-epoch Full SFT's $3.189\pm0.007$) and reduces JNLI significantly below base ($-4.45$\,pt, hier.\ 95\% CI $[-7.02,-2.09]$, $p_{\text{holm}}=0.0032$, 5/5 seeds McNemar $p<0.05$). Reducing the embedding/head LR to $0.1\times$ (\texttt{C3d}) rescues Dolly PPL ($18.00$) and JCQA-N ($47.29\%$), but still incurs higher BPC increases than \texttt{C3c} ($+0.174$ vs.\ $+0.095$ FW2 BPC) and lower JNLI ($51.29\%$ vs.\ $53.80\%$, paired $\Delta=-2.51$\,pt, hier.\ 95\% CI $[-4.38,-0.55]$, $p_{\text{holm}}=0.0336$).
 
-\paragraph{The \texttt{modules\_to\_save} Forgetting Paradox and Likelihood--Generation Decoupling.}
-Frozen-head LoRA (\texttt{C3}) outperforms Full SFT across every static metric: Dolly Val PPL $18.05$, FineWeb-2 forgetting $+0.104$ ($-86\%$), JCommonsenseQA Byte-Norm $47.36\%$ ($+3.66$\,pt vs.\ Base, $95\%$ CI $[+2.00,+5.34]$, $p<0.0001$, 5/5 seeds McNemar $p<0.05$), and JNLI $53.34\%$ ($+6.38$\,pt vs.\ Base, $p<0.0001$). Yet Panel~D of Figure~\ref{fig:multiaxis} reveals a severe hidden failure: \texttt{C3} suffers the worst generation repetition of any SFT method ($64.8\pm12.1\%$) and the lowest, most erratic \texttt{<eos>} termination ($31.3\pm13.6\%$, dropping to $16.7\%$ on seeds 42 and 9999).
+Comparing 5-row control-token updates (\texttt{C3c}) directly against frozen-head LoRA (\texttt{C3}), downstream accuracy differences are small and non-significant after hierarchical resampling and Holm adjustment (JCQA-N $-0.63$\,pt, hier.\ 95\% CI $[-1.39,+0.13]$, $p_{\text{holm}}=0.200$; JNLI $+0.46$\,pt, $[-1.27,+2.20]$, $p_{\text{holm}}=0.569$), while BPC and Dolly PPL are nearly identical. On the exploratory 30-prompt greedy suite, \texttt{C3c} improved mean \texttt{<eos>} stopping ($31.3\pm13.6\% \to 43.3\pm6.2\%$) and lowered mean 4-gram repetition ($64.8\pm12.1\% \to 57.1\pm4.0\%$, a $3.0\times$ smaller sample standard deviation, corresponding to $\sim 9.2\times$ smaller sample variance). Per-seed inspection shows \texttt{C3c} improved over \texttt{C3} in 3 of 5 seeds (particularly seeds 42 and 9999 where \texttt{C3} stalled at $16.7\%$ stopping), whereas seeds 777 and 2025 showed slightly lower stopping ($40.0\%$ vs.\ $43.3\%$). Because these generation metrics are exploratory on 30 prompts, we treat this stabilization pattern as a promising observation requiring larger prompt suites rather than a proven variance theorem.
 
-Unfreezing the full tied embedding/head (\texttt{C3b}, standard \texttt{modules\_to\_save}) raises mean stopping modestly ($31.3\%\to38.0\%$) but triggers catastrophic lexical drift in 5/5 seeds: unseen FineWeb-2 BPC rises to $3.260\pm0.005$---\textbf{worse than 3-epoch Full SFT} ($3.189$)---while JCommonsenseQA drops below base ($42.56\%$, $-2.68$\,pt raw, $p=0.020$) and JNLI plunges to $42.51\%$ ($-4.45$\,pt vs.\ Base, $95\%$ CI $[-6.16,-2.74]$, $p<0.0001$, 5/5 seeds McNemar $p<0.05$).
-
-Crucially, the $0.1\times$ LR heuristic (\texttt{C3d}) does \emph{not} close the gap: compared to \texttt{C3c}, \texttt{C3d} still suffers $1.8\times$ larger FineWeb-2 forgetting ($+0.174$ vs.\ $+0.095$), $+60\%$ larger Aozora forgetting ($+0.162$ vs.\ $+0.101$), significantly lower JNLI ($51.29\%$ vs.\ $53.80\%$, paired $\Delta=-2.51$\,pt, $95\%$ CI $[-3.14,-1.89]$, $p<0.0001$, 5/5 seeds McNemar $p<0.05$), and retains unstable decoding ($63.2\pm11.0\%$ repetition, $35.3\pm9.9\%$ stopping).
-
-In contrast, \textbf{\texttt{C3c\_lora\_r16\_spc}} ($+3{,}840$ parameters) achieves the lowest BPC forgetting of all SFT conditions ($2.565$ FW2, $3.858$ Aozora), the highest JNLI ($53.80\%$, $+11.30$\,pt over \texttt{C3b}, $p<0.0001$), matches Full SFT \texttt{<eos>} stopping ($43.3\pm6.2\%$, $+12.0$\,pt over \texttt{C3}), and shrinks 4-gram repetition seed std by \textbf{3.0$\times$} ($\pm12.1\%\to\pm4.0\%$).
-
-\section{Cross-Model Generalization: \texttt{llm-jp-3-150m} (3 Seeds)}
-To test whether the \texttt{modules\_to\_save} paradox generalizes beyond our self-pretrained model, we replicate the experiment on the independently pretrained 2.1T-token, untied-embedding \texttt{llm-jp-3-150m} (Table~\ref{tab:ext_llmjp}, Figure~\ref{fig:cross}).
+\section{External Replication: \texttt{llm-jp-3-150m} (3 Seeds)}
+Table~\ref{tab:ext_llmjp} and Figure~\ref{fig:cross} report results on \texttt{llm-jp-3-150m} across three seeds.
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{External Cross-Model Replication (\texttt{llm-jp/llm-jp-3-150m}, untied embeddings, 2.1T pretraining, $n=3$ seeds).} Mean $\pm$ sample std across seeds $\{42,123,777\}$. Because untied \texttt{embed\_tokens}+\texttt{lm\_head} comprise 66.9\% of parameters, both $1\times$ LR and $0.1\times$ LR \texttt{modules\_to\_save} collapse JCommonsenseQA significantly below base.}
+\caption{\textbf{External Replication (\texttt{llm-jp/llm-jp-3-150m}, 3 seeds).} Mean $\pm$ sample std across seeds $\{42,123,777\}$. Both $1\times$ LR and $0.1\times$ LR full embedding/head updates degrade JCommonsenseQA significantly below base.}
 \label{tab:ext_llmjp}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrrrrr}
@@ -217,7 +183,7 @@ Condition & Trainable & Dolly PPL $\downarrow$ & Struct / Creat $\downarrow$ & F
 \texttt{E2\_lora\_r16\_3ep} & 1.48\% & $16.62\pm0.04$ & 7.63 / 28.69 & $2.662\pm0.005$ & $3.958\pm0.011$ & 53.56 / 37.83 & $30.65\pm0.85$ & $29.0\pm0.9$ & $72.2\pm3.9$ \\
 \texttt{E3\_lora\_fullhead} ($1\times$ LR) & 68.43\% & \underline{$33.75\pm0.22$} & 15.63 / \underline{62.32} & \underline{$3.954\pm0.002$} & \underline{$5.345\pm0.015$} & \underline{28.63} / \underline{27.82} & \underline{$26.25\pm3.33$} & $28.0\pm3.8$ & $76.7\pm6.7$ \\
 \texttt{E3b\_lora\_fullhead} ($0.1\times$ LR) & 68.43\% & $18.14\pm0.02$ & 8.33 / 32.08 & $2.904\pm0.003$ & $4.249\pm0.014$ & \underline{42.51} / \underline{33.84} & $\mathbf{30.71\pm0.91}$ & $\mathbf{23.5\pm3.6}$ & $\mathbf{77.8\pm1.9}$ \\
-\texttt{E4\_lora\_spectok} (\textbf{5SpecTok}) & \textbf{1.49\%} & $\mathbf{16.58\pm0.02}$ & \textbf{7.61} / \textbf{28.59} & $\mathbf{2.657\pm0.004}$ & $\mathbf{3.956\pm0.009}$ & \textbf{53.56} / \textbf{38.37} & $30.47\pm0.51$ & $31.0\pm6.7$ & $73.3\pm5.8$ \\
+\texttt{E4\_lora\_spectok} (5SpecTok) & 1.49\% & $\mathbf{16.58\pm0.02}$ & \textbf{7.61} / \textbf{28.59} & $\mathbf{2.657\pm0.004}$ & $\mathbf{3.956\pm0.009}$ & \textbf{53.56} / \textbf{38.37} & $30.47\pm0.51$ & $31.0\pm6.7$ & $73.3\pm5.8$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -226,49 +192,41 @@ Condition & Trainable & Dolly PPL $\downarrow$ & Struct / Creat $\downarrow$ & F
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig_cross_model_paradox.pdf}
-  \caption{\textbf{Cross-Model Generalization:} Tied \texttt{Mini-Llama3-125M} (2.5B tokens, $n=5$) vs.\ untied \texttt{llm-jp-3-150m} (2.1T tokens, $n=3$). On \texttt{llm-jp-3-150m}, even $0.1\times$ LR \texttt{modules\_to\_save} doubles BPC forgetting ($+0.48$ vs.\ $+0.24$) and drops JCQA $-3.9$\,pt below base ($p=0.0002$), whereas \texttt{LoRA+5SpecTok} achieves the strongest overall profile on both architectures.}
+  \caption{Cross-model comparison between \texttt{Mini-Llama3-125M} ($n=5$) and \texttt{llm-jp-3-150m} ($n=3$). Full embedding/head updates degrade unseen BPC and JCQA across both models, including under $0.1\times$ LR on \texttt{llm-jp-3-150m}.}
   \label{fig:cross}
 \end{figure*}
 
-\paragraph{Amplification of the Paradox on Untied Large-Vocabulary Models.}
-On \texttt{llm-jp-3-150m}, where untied \texttt{embed\_tokens} and \texttt{lm\_head} represent 66.9\% of parameters, standard \texttt{modules\_to\_save} (\texttt{E3}) replicates full-SFT-scale collapse: Dolly Val PPL deteriorates from $23.52\to33.75$ (worse than the untrained base model), FineWeb-2 BPC increases by $+1.533$, Aozora BPC increases by $+1.719$, and JCommonsenseQA collapses by $-22.76$\,pt raw / $-9.89$\,pt byte-normalized ($95\%$ CI $[-12.06,-7.66]$, $p<0.0001$, 3/3 seeds McNemar $p<0.05$).
+On \texttt{llm-jp-3-150m}, full embedding/head updates at $1\times$ LR (\texttt{E3}) degrade Dolly PPL ($23.52\to33.75$), FineWeb-2 BPC ($2.421\to3.954$), and byte-normalized JCommonsenseQA ($-9.89$\,pt vs.\ base, hier.\ 95\% CI $[-12.42,-7.39]$, $p_{\text{holm}}=0.0020$, 3/3 McNemar $p<0.05$). Notably, \textbf{even $0.1\times$ LR (\texttt{E3b}) still degrades JCommonsenseQA significantly below base} ($-3.87$\,pt byte-normalized, hier.\ 95\% CI $[-5.93,-1.88]$, $p_{\text{holm}}=0.0024$, 3/3 McNemar) and doubles FineWeb-2 BPC increase relative to \texttt{E4} ($+0.483$ vs.\ $+0.236$).
 
-Even more strikingly, \textbf{the $0.1\times$ LR heuristic (\texttt{E3b}) still fails severely on \texttt{llm-jp-3-150m}}:
-relative to \texttt{E0\_base}, \texttt{E3b} significantly degrades JCommonsenseQA by $-8.88$\,pt raw ($p<0.0001$) and $-3.87$\,pt byte-normalized ($95\%$ CI $[-5.72,-2.06]$, $p=0.0002$, 3/3 seeds McNemar $p<0.05$). Relative to \texttt{E4\_lora\_spectok}, \texttt{E3b} incurs $2.05\times$ larger modern-web forgetting ($+0.483$ vs.\ $+0.236$), $1.89\times$ larger Aozora forgetting ($+0.623$ vs.\ $+0.330$), worse Dolly Val PPL ($18.14$ vs.\ $16.58$), and $-4.53$\,pt lower byte-normalized JCommonsenseQA ($95\%$ CI $[-5.99,-3.10]$, $p<0.0001$, 3/3 seeds McNemar $p<0.05$).
+Comparing \texttt{E4} (5 control rows) against \texttt{E2} (frozen LoRA), differences are small and non-significant on JGLUE (JCQA-N $+0.54$\,pt, hier.\ 95\% CI $[-0.45,+1.49]$, $p_{\text{holm}}=0.283$; JNLI $-0.18$\,pt, $p_{\text{holm}}=1.000$), while \texttt{E4} has slightly higher greedy repetition ($31.0\%$ vs.\ $29.0\%$). Thus, on \texttt{llm-jp-3-150m}, the primary advantage of \texttt{E4} is over full-head unfreezing (\texttt{E3}, \texttt{E3b}), whereas frozen-head LoRA (\texttt{E2}) already achieves high stopping ($72.2\%$).
 
-\paragraph{Architectural Insight: Tied vs.\ Untied Decoding Stability.}
-Comparing Panel~C of Figure~\ref{fig:cross} across the two models reveals an important mechanistic nuance. On \texttt{llm-jp-3-150m}, frozen-head LoRA (\texttt{E2}) already achieves $72.2\pm3.9\%$ \texttt{<eos>} stopping and $29.0\pm0.9\%$ 4-gram repetition, because 2.1T tokens of pretraining with an \emph{untied} output head already endowed \texttt{</s>} with a well-separated output vector independent of its input embedding. On \texttt{Mini-Llama3-125M} (tied embeddings, 2.5B tokens), \texttt{<eos>} shares its representation with input embeddings and frozen-head LoRA stalls at $31.3\pm13.6\%$ stopping. Crucially, \texttt{LoRA+5SpecTok} (\texttt{C3c}/\texttt{E4}) is a strictly safe default in \emph{both} regimes: it rescues stopping and slashes variance $3\times$ when tied/under-trained, while yielding the #1 Dolly PPL ($16.58$), #1 BPC retention ($2.657$/$3.956$), and #1 JCommonsenseQA ($38.37\%$) on \texttt{llm-jp-3-150m} with zero lexical drift.
-
-\section{Mechanistic Analysis}
-\paragraph{Why \texttt{modules\_to\_save} Causes Worse Forgetting Than Full SFT.}
-In autoregressive language models, output logits are inner products $z_v = h^\top W_{\text{head}}[v]$. Under full fine-tuning at $\text{LR}=1.5\times10^{-4}$, hidden states $h$ and output rows $W_{\text{head}}$ co-adapt smoothly. Under LoRA with \texttt{modules\_to\_save}, practitioners use a higher LoRA learning rate ($3\times10^{-4}$) while constraining backbone capacity to rank $r=16$; consequently, the unconstrained full-rank $W_{\text{head}}$ absorbs the bulk of gradient updates. Because Dolly-15k-ja covers only a narrow slice of a 32k--99.6k vocabulary, softmax cross-entropy applies negative gradients to unvisited lexical rows and positive updates to high-frequency instruction words, rapidly skewing base log-probabilities across the entire vocabulary. Lowering head LR $10\times$ slows this drift but cannot eliminate it because \emph{all} 32k--99.6k rows remain exposed to biased gradients and weight decay, while simultaneously starving the 5 control rows of adaptation velocity.
-
-\paragraph{Silent Lexical Decay Under AdamW.}
-A subtle implementation pitfall arises when masking gradients on \texttt{embed\_tokens}/\texttt{lm\_head} ($g \leftarrow g \odot m$). Under AdamW's decoupled weight decay~\citep{loshchilov2019decoupled}, parameter updates follow $\theta_{t+1} = (1 - \eta_t\lambda)\theta_t - \eta_t\hat{m}_t/(\sqrt{\hat{v}_t}+\epsilon)$. Even when $g_i = 0$ for all lexical rows $i \notin \mathcal{S}$, the multiplicative factor $(1 - \eta_t\lambda)$ silently shrinks every frozen lexical vector at every step unless the masked embedding table is explicitly placed in a $\lambda = 0$ parameter group. Separating this group ensures provably zero lexical drift ($\max_{i\notin\mathcal{S}} \|\Delta W_i\|_\infty = 0.0$), which we enforce via automated assertions and unit tests.
+\section{Implementation Note: AdamW Weight Decay on Masked Embeddings}
+A practical engineering pitfall arises when masking gradients on an embedding table ($g \leftarrow g \odot m$). Under AdamW's decoupled weight decay~\citep{loshchilov2019decoupled}, parameter updates follow $\theta_{t+1} = (1 - \eta_t\lambda)\theta_t - \eta_t\hat{m}_t/(\sqrt{\hat{v}_t}+\epsilon)$. Even when $g_i = 0$ for all non-special rows $i \notin \mathcal{S}$, $(1 - \eta_t\lambda)$ shrinks frozen rows every step unless the masked embedding table is placed in a $\lambda = 0$ parameter group. Placing \texttt{token\_embedding} / \texttt{lm\_head} in a zero-decay group ensures bit-exact preservation of non-special weights ($\max_{i\notin\mathcal{S}} \|\Delta W_i\|_\infty = 0.0$), which we assert after every \texttt{C3c}/\texttt{E4} run and verify in unit tests. We note carefully that keeping non-special weights unchanged does \emph{not} imply invariant output probabilities, as LoRA adapters still modify hidden states entering the output head.
 
 \section{Limitations and Scope}
-We emphasize five clear boundaries of this work:
+We highlight key limitations of this study:
 \begin{enumerate}
-  \item \textbf{Model Scale:} Our experiments target small LLMs (125M--155M parameters), where embedding/head matrices constitute 20\%--67\% of total parameters. In 7B--70B models, embeddings represent a smaller parameter fraction (typically 2\%--8\%), so the absolute magnitude of lexical drift under \texttt{modules\_to\_save} may be attenuated and warrants future scaling verification.
-  \item \textbf{Single SFT Corpus:} Both models are fine-tuned on deduplicated \texttt{databricks-dolly-15k-ja} ($\sim$14k examples). Multi-turn or larger instruction corpora may shift optimal epoch counts and replay dynamics.
-  \item \textbf{Generation Evaluation Scope:} Greedy decoding stability is measured over 30 fixed held-out prompts without human preference ratings or LLM-as-a-judge factuality scoring; factual hallucination remains pervasive at 125M--155M scale across all conditions.
-  \item \textbf{Replay Pool Capacity:} Our \texttt{C4} negative result specifically diagnoses \emph{small-pool} replay (884 chunks); streaming fresh pretraining documents per step may recover BPC retention at higher I/O cost.
-  \item \textbf{Single-GPU Setting:} All runs were executed on a single RTX 4070 Ti (12\,GB) without multi-node distributed training.
+  \item \textbf{Non-Causal Cross-Model Comparison:} \texttt{Mini-Llama3-125M} and \texttt{llm-jp-3-150m} differ in pretraining scale, tokenizer, vocabulary size, corpus, and weight tying; controlled pretraining ablations are required to isolate individual mechanisms.
+  \item \textbf{Limited Learning-Rate Grid:} Only $1.0\times$ and $0.1\times$ head learning rates are reported here; finer grids (e.g., $0.03\times$, $0.01\times$) and decoupled weight-decay controls on full-head updates are needed to map the complete trade-off curve.
+  \item \textbf{Model Scale and Single SFT Dataset:} Results are restricted to 125M--155M Japanese models fine-tuned on \texttt{databricks-dolly-15k-ja} ($\sim$14k pairs); larger models (where embeddings are 2\%--8\% of parameters) and other instruction corpora may behave differently.
+  \item \textbf{Exploratory Generation Evaluation:} Greedy decoding is measured on 30 prompts without statistical tests, human ratings, or factuality scoring; hallucinations remain frequent at this scale.
+  \item \textbf{Reserved Token Reuse and Evaluation Harness:} On \texttt{llm-jp-3-150m}, unused vocabulary IDs were reused for role markers rather than resizing embeddings, and JGLUE 0-shot scoring was not cross-checked against \texttt{lm-evaluation-harness}.
 \end{enumerate}
 
 \section{Conclusion}
-Through 57 controlled fine-tuning runs across tied 125M (2.5B tokens, 5 seeds) and untied 152M (2.1T tokens, 3 seeds) Japanese language models, we demonstrated that the common PEFT recipe \texttt{modules\_to\_save=["embed\_tokens", "lm\_head"]} induces severe lexical forgetting and below-base benchmark collapse in small LLMs---an effect that persists even under $10\times$ learning-rate damping. Simultaneously, evaluating only static perplexity and multiple-choice scores masks severe autoregressive stopping instability in frozen-head LoRA on tied-embedding models. Restricting embedding/head updates strictly to the five special control tokens with zero decoupled weight decay (\texttt{LoRA+5SpecTok}) eliminates lexical drift bit-for-bit, cuts repetition seed variance $3\times$ where stopping is weak, and achieves Pareto-optimal instruction following and retention across both architectures. For practitioners post-training small LLMs with LoRA, we recommend avoiding full-table \texttt{modules\_to\_save} in favor of zero-decay index-masked special-token adaptation and always auditing greedy \texttt{<eos>} stopping alongside static benchmarks.
+Across the two Japanese language models examined in this study (55 fine-tuning runs and 2 pretrained baselines), updating full embedding and output-head matrices alongside LoRA consistently increased general-domain BPC and degraded downstream JGLUE accuracy relative to frozen-embedding LoRA. A tenfold reduction in the embedding/head learning rate mitigated, but did not eliminate, this degradation under the evaluated settings. Updating only five control-token rows with zero decoupled weight decay preserved the remaining embedding/head weights bit-for-bit and yielded retention metrics close to frozen-embedding LoRA on both models, while its effects on downstream accuracy and generation varied across models and metrics. Further experiments across finer learning-rate grids, larger generation suites, additional datasets, and larger model scales are needed to establish broader generality.
 
-\section*{Reproducibility and Open Artifacts}
-All code, exact dataset SHA-256 checksums, contamination audits, raw per-seed JSON logs, unit tests (\texttt{pytest}, 8/8 passing including LoRA merge parity and bit-exact lexical invariance), and pretrained 125M weights are released under the MIT license at \url{https://github.com/koheip/mini-llm} and \url{https://huggingface.co/koheip/mini-gpt-ja}.
+\section*{Reproducibility and Released Artifacts}
+We release our training and evaluation scripts, aggregate experimental summaries (\texttt{study\_summary.json}, \texttt{study\_summary\_external.json}), data audit reports (\texttt{data\_audit.json}), unit tests (\texttt{pytest}, 8/8 passing), and selected model checkpoints (\texttt{Mini-Llama3-125M} Base and SFT FP16 weights) under the MIT license at \url{https://github.com/koheip/mini-llm} and \url{https://huggingface.co/koheip/mini-gpt-ja}. Per-seed raw item-level logs and all 55 fine-tuned checkpoints are not hosted due to storage constraints.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
 
 \appendix
 \section{Data Audit and Reproducibility Commands}
-Table~\ref{tab:audit} records exact dataset checksums and 16-character $n$-gram contamination overlap rates. All experiments can be reproduced on a single 12\,GB GPU via:
+Table~\ref{tab:audit} summarizes dataset checksums and 16-character $n$-gram contamination overlap. All runs can be reproduced on a single 12\,GB GPU:
 \begin{verbatim}
+pytest -v tests/
 python sft_retention_study/prepare_data.py
 python sft_retention_study/run_sft_study.py \
   --seeds 42 123 777 2025 9999
@@ -279,7 +237,7 @@ python sft_retention_study/analyze_sft_study.py
 
 \begin{table}[h]
 \centering
-\caption{Evaluation dataset checksums (SHA-256 prefix) and 16-char $n$-gram benchmark contamination audit.}
+\caption{Evaluation dataset checksums (SHA-256 prefix) and 16-char $n$-gram contamination audit.}
 \label{tab:audit}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrl}

@@ -9,6 +9,8 @@ Compares 6 ISO-corpus conditions from the exact same pretrained `mini_llama3_ja_
   - C3_lora_r16_3ep:  From-Scratch LoRA SFT (r=16, alpha=32 on Q/K/V/O + SwiGLU, 2.77% params, 3 ep, lr=3e-4)
   - C3b_lora_r16_emb: Causal Ablation: LoRA r=16 + Unfrozen Tied Token Embedding / LM Head (22.39% params, 3 ep, lr=3e-4)
   - C3d_lora_r16_low: Reviewer Control: LoRA r=16 (3e-4) + Unfrozen Tied Token Embedding / LM Head at 1/10 LR (3e-5)
+  - C3e_lora_r16_003: LR Sweep Control: LoRA r=16 (3e-4) + Unfrozen Tied Token Embedding / LM Head at 0.03x LR (9e-6)
+  - C3f_lora_r16_001: LR Sweep Control: LoRA r=16 (3e-4) + Unfrozen Tied Token Embedding / LM Head at 0.01x LR (3e-6)
   - C3c_lora_r16_spc: Surgical Fix: LoRA r=16 + Gradient-Masked Special-Token Rows Only (IDs 0..4 = 3,840 params, 0 lexical drift)
   - C4_replay_20pct:  Full SFT + 20% FineWeb-2 Pretraining Replay (3 epochs, lr=1.5e-4)
   - C5_kl_anchor:     Full SFT + Forward-KL Anchor to Frozen Base (beta=0.10, 3 epochs, lr=1.5e-4)
@@ -413,14 +415,14 @@ def train_condition(
 
     # Condition-specific hyperparameters
     epochs = 1 if cond_name == "C2_full_sft_1ep" else 3
-    lr = 3.0e-4 if cond_name in ("C3_lora_r16_3ep", "C3b_lora_r16_emb", "C3d_lora_r16_low", "C3c_lora_r16_spc") else 1.5e-4
+    lr = 3.0e-4 if cond_name in ("C3_lora_r16_3ep", "C3b_lora_r16_emb", "C3d_lora_r16_low", "C3e_lora_r16_003", "C3f_lora_r16_001", "C3c_lora_r16_spc") else 1.5e-4
     replay_weight = 0.20 if cond_name == "C4_replay_20pct" else 0.0
     kl_beta = 0.10 if cond_name == "C5_kl_anchor" else 0.0
 
     special_hook = None
     if cond_name == "C3_lora_r16_3ep":
         trainable_params = inject_lora(model, r=16, alpha=32.0, unfreeze_embed=False)
-    elif cond_name in ("C3b_lora_r16_emb", "C3d_lora_r16_low"):
+    elif cond_name in ("C3b_lora_r16_emb", "C3d_lora_r16_low", "C3e_lora_r16_003", "C3f_lora_r16_001"):
         trainable_params = inject_lora(model, r=16, alpha=32.0, unfreeze_embed=True)
     elif cond_name == "C3c_lora_r16_spc":
         n_lora = inject_lora(model, r=16, alpha=32.0, unfreeze_embed=False)
@@ -448,13 +450,14 @@ def train_condition(
             {"params": [model.token_embedding.weight], "weight_decay": 0.0, "lr_mult": 1.0},
         ]
         optimizer = torch.optim.AdamW(groups, lr=lr, betas=(0.9, 0.95), eps=1e-8, fused=(device.type == "cuda"))
-    elif cond_name == "C3d_lora_r16_low":
-        # Reviewer control: standard Unsloth/PEFT heuristic (1/10 LR for full embed_tokens/lm_head)
+    elif cond_name in ("C3d_lora_r16_low", "C3e_lora_r16_003", "C3f_lora_r16_001"):
+        # Decoupled head LR controls: 0.1x (3e-5), 0.03x (9e-6), 0.01x (3e-6)
+        head_mult = {"C3d_lora_r16_low": 0.1, "C3e_lora_r16_003": 0.03, "C3f_lora_r16_001": 0.01}[cond_name]
         lora_decay = [p for n, p in model.named_parameters() if p.requires_grad and "token_embedding" not in n and "norm_f" not in n]
         groups = [
             {"params": lora_decay, "weight_decay": 0.01, "lr_mult": 1.0},
-            {"params": [model.token_embedding.weight], "weight_decay": 0.01, "lr_mult": 0.1},
-            {"params": [model.norm_f.weight], "weight_decay": 0.0, "lr_mult": 0.1},
+            {"params": [model.token_embedding.weight], "weight_decay": 0.01, "lr_mult": head_mult},
+            {"params": [model.norm_f.weight], "weight_decay": 0.0, "lr_mult": head_mult},
         ]
         optimizer = torch.optim.AdamW(groups, lr=lr, betas=(0.9, 0.95), eps=1e-8, fused=(device.type == "cuda"))
     else:
@@ -552,7 +555,7 @@ def train_condition(
         assert max_lex_drift == 0.0, f"Lexical embedding drift detected in C3c: {max_lex_drift}"
         del base_emb
 
-    if cond_name in ("C3_lora_r16_3ep", "C3b_lora_r16_emb", "C3d_lora_r16_low", "C3c_lora_r16_spc"):
+    if cond_name in ("C3_lora_r16_3ep", "C3b_lora_r16_emb", "C3d_lora_r16_low", "C3e_lora_r16_003", "C3f_lora_r16_001", "C3c_lora_r16_spc"):
         merge_lora_in_place(model)
 
     train_meta = {
@@ -575,7 +578,7 @@ def parse_args():
     p.add_argument("--seeds", type=int, nargs="+", default=[42], help="Seeds to run (e.g. --seeds 42 for pilot; --seeds 42 123 777 2025 9999 for full 5-seed)")
     p.add_argument(
         "--conditions", type=str, nargs="+",
-        default=["C0_base", "C1_full_sft_3ep", "C2_full_sft_1ep", "C3_lora_r16_3ep", "C3b_lora_r16_emb", "C3d_lora_r16_low", "C3c_lora_r16_spc", "C4_replay_20pct", "C5_kl_anchor"],
+        default=["C0_base", "C1_full_sft_3ep", "C2_full_sft_1ep", "C3_lora_r16_3ep", "C3b_lora_r16_emb", "C3d_lora_r16_low", "C3e_lora_r16_003", "C3f_lora_r16_001", "C3c_lora_r16_spc", "C4_replay_20pct", "C5_kl_anchor"],
     )
     p.add_argument("--force", action="store_true", help="Re-run even if result JSON already exists")
     return p.parse_args()
