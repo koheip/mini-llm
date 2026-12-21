@@ -1,7 +1,7 @@
 # Embedding and Output-Head Updates in LoRA Fine-Tuning of Small Japanese Language Models: An Empirical Study of Retention and Generation
 
 > **LaTeX Source (Overleaf / arXiv / Zenodo-ready)**: [`arxiv_paper/main.tex`](arxiv_paper/main.tex) | [`arxiv_paper/references.bib`](arxiv_paper/references.bib)
-> **Scope**: 55 fine-tuning runs + 2 pretrained baseline evaluations across two small Japanese Llama-style models (`Mini-Llama3-125M`, 40 runs + 1 base across 5 seeds; `llm-jp/llm-jp-3-150m`, 15 runs + 1 base across 3 seeds), all executed locally on a single RTX 4070 Ti (12 GB) at \$0 cloud cost.
+> **Scope**: 65 fine-tuning runs + 2 pretrained baseline evaluations across two small Japanese Llama-style models (`Mini-Llama3-125M`, 50 runs + 1 base across 5 seeds including a 5-point head-LR sweep `1.0x/0.1x/0.03x/0.01x/0x`; `llm-jp/llm-jp-3-150m`, 15 runs + 1 base across 3 seeds), all executed locally on a single RTX 4070 Ti (12 GB) at \$0 cloud cost.
 
 ---
 
@@ -59,8 +59,10 @@ Because the two models differ simultaneously in pretraining scale (`840×`), voc
 | `C5_kl_anchor` | 100.0% | `21.40 ± 0.10` | `9.51 / 38.53` | `2.934 ± 0.004` | `4.368 ± 0.007` | `45.36 ± 0.53%` | `52.08 ± 1.97%` | `59.6 ± 8.8%` | `33.3 ± 10.3%` |
 | `C3_lora_r16_3ep` | 2.77% | `18.05 ± 0.03` | `8.71 / 29.72` | `2.574 ± 0.003` | `3.861 ± 0.002` | **`47.36 ± 0.17%`** | `53.34 ± 1.55%` | `64.8 ± 12.1%` | `31.3 ± 13.6%` |
 | `C3b_lora_r16_emb` (`1×` LR) | 22.39% | `21.98 ± 0.04` | `10.00 / 39.93` | `3.260 ± 0.005` | `4.573 ± 0.006` | `42.56 ± 0.50%` | `42.51 ± 2.30%` | `63.0 ± 8.8%` | `38.0 ± 11.2%` |
-| `C3d_lora_r16_low` (`0.1×` LR) | 22.39% | **`18.00 ± 0.01`** | **`8.67`** / `30.11` | `2.644 ± 0.004` | `3.919 ± 0.003` | `47.29 ± 0.23%` | `51.29 ± 1.75%` | `63.2 ± 11.0%` | `35.3 ± 9.9%` |
-| `C3c_lora_r16_spc` (`5SpecTok`) | 2.78% | `18.02 ± 0.02` | `8.70` / **`29.70`** | **`2.565 ± 0.009`** | **`3.858 ± 0.004`** | `46.74 ± 0.44%` | **`53.80 ± 1.27%`** | `57.1 ± 4.0%` | `43.3 ± 6.2%` |
+| `C3d_lora_r16_low` (`0.1×` LR) | 22.39% | `18.00 ± 0.01` | `8.67 / 30.11` | `2.644 ± 0.004` | `3.919 ± 0.003` | `47.29 ± 0.23%` | `51.29 ± 1.75%` | `63.2 ± 11.0%` | `35.3 ± 9.9%` |
+| `C3e_lora_r16_003` (`0.03×` LR) | 22.39% | **`17.80 ± 0.03`** | **`8.62 / 29.46`** | `2.590 ± 0.003` | `3.876 ± 0.002` | **`47.74 ± 0.53%`** | `53.32 ± 1.14%` | `64.2 ± 13.1%` | `34.7 ± 13.7%` |
+| `C3f_lora_r16_001` (`0.01×` LR) | 22.39% | `17.88 ± 0.02` | `8.65 / 29.50` | `2.578 ± 0.004` | `3.866 ± 0.002` | `47.56 ± 0.30%` | `53.29 ± 1.31%` | `63.7 ± 11.1%` | `35.3 ± 12.8%` |
+| `C3c_lora_r16_spc` (`5SpecTok`) | 2.78% | `18.02 ± 0.02` | `8.70 / 29.70` | **`2.565 ± 0.009`** | **`3.858 ± 0.004`** | `46.74 ± 0.44%` | **`53.80 ± 1.27%`** | `57.1 ± 4.0%` | `43.3 ± 6.2%` |
 
 ![Pareto Frontier on Mini-Llama3-125M](figures/fig_sft_pareto_frontier.png)
 

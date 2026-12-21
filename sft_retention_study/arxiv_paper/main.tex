@@ -40,9 +40,9 @@
 \maketitle
 
 \begin{abstract}
-We investigate how updating token embeddings and output heads during LoRA-based supervised fine-tuning (SFT) affects distributional retention, downstream benchmark accuracy, and autoregressive generation behavior in small Japanese language models. We conduct 55 fine-tuning runs and evaluate two pretrained baselines using a self-pretrained 125.26M-parameter tied-embedding model (\texttt{Mini-Llama3-125M}, 5 seeds) and an independently pretrained 152.32M-parameter untied-embedding model (\texttt{llm-jp-3-150m}, 3 seeds).
-Under the tested configurations, updating the full embedding and output-head matrices alongside LoRA increased held-out FineWeb-2 bits per character (BPC) relative to frozen-embedding LoRA, from $2.574$ to $3.260$ on the 125M model and from $2.662$ to $3.954$ on \texttt{llm-jp-3-150m}, while significantly reducing JGLUE accuracy below the pretrained base model (JNLI $-4.45$\,pt, Holm-adjusted hierarchical bootstrap $p_{\text{holm}}=0.0032$ on 125M; byte-normalized JCommonsenseQA $-9.89$\,pt, $p_{\text{holm}}=0.0020$ on \texttt{llm-jp-3-150m}).
-Reducing the embedding and output-head learning rate by a factor of ten ($0.1\times$) mitigated these increases, although BPC remained higher than under frozen-embedding LoRA ($2.644$ and $2.904$) and \texttt{llm-jp-3-150m} JCommonsenseQA still fell below base ($-3.87$\,pt, $p_{\text{holm}}=0.0024$).
+We investigate how updating token embeddings and output heads during LoRA-based supervised fine-tuning (SFT) affects distributional retention, downstream benchmark accuracy, and autoregressive generation behavior in small Japanese language models. We conduct 65 fine-tuning runs and evaluate two pretrained baselines using a self-pretrained 125.26M-parameter tied-embedding model (\texttt{Mini-Llama3-125M}, 5 seeds across 10 trainable conditions including a 5-point head learning-rate sweep) and an independently pretrained 152.32M-parameter untied-embedding model (\texttt{llm-jp-3-150m}, 3 seeds).
+Under the tested configurations, updating the full embedding and output-head matrices alongside LoRA at $1.0\times$ LR increased held-out FineWeb-2 bits per character (BPC) relative to frozen-embedding LoRA, from $2.574$ to $3.260$ on the 125M model and from $2.662$ to $3.954$ on \texttt{llm-jp-3-150m}, while significantly reducing JGLUE accuracy below the pretrained base model (JNLI $-4.45$\,pt, Holm-adjusted hierarchical bootstrap $p_{\text{holm}}=0.0032$ on 125M; byte-normalized JCommonsenseQA $-9.89$\,pt, $p_{\text{holm}}=0.0020$ on \texttt{llm-jp-3-150m}).
+Reducing the embedding/head learning rate to $0.1\times$ mitigated these increases but still left \texttt{llm-jp-3-150m} JCommonsenseQA below base ($-3.87$\,pt, $p_{\text{holm}}=0.0024$). Further reducing head LR to $0.03\times$--$0.01\times$ on the 125M model recovered BPC ($2.590$--$2.578$) and achieved the best Dolly validation perplexity ($17.80$) and JCommonsenseQA ($47.74\%$), yet greedy generation across all five full-head LR settings ($1.0\times$--$0\times$) remained at high repetition ($63.0\%$--$64.8\%$, std $\pm 8.8\%$--$13.1\%$) and low \texttt{<eos>} stopping ($31.3\%$--$38.0\%$).
 Restricting additional updates to five control-token rows with zero decoupled weight decay preserved the remaining vocabulary weights bit-for-bit and produced BPC values close to frozen-embedding LoRA on both models ($2.565$ and $2.657$). On the 125M model, this configuration also exhibited a higher mean \texttt{<eos>} termination rate ($43.3\%$ vs.\ $31.3\%$) and lower mean 4-gram repetition ($57.1\%$ vs.\ $64.8\%$) across 30 greedy-generation prompts, though differences relative to frozen-embedding LoRA were small or mixed on \texttt{llm-jp-3-150m}.
 We release our training and evaluation scripts, aggregate experimental results, data audit reports, and selected model checkpoints. Our findings are limited to two small Japanese models, a single SFT dataset, and a 30-prompt greedy generation suite.
 \end{abstract}
@@ -91,7 +91,7 @@ Pretraining tokens & 2.50B (FineWeb-2 ja) & 2.1T (LLM-jp v3) \\
 Vocabulary size & 32,000 & 99,584 \\
 Weight tying & Tied & Untied \\
 Embed + LM-head share & 24.58M (19.6\%) & 101.97M (66.9\%) \\
-Fine-tuning runs (+ base) & 40 runs (+ 1 base) & 15 runs (+ 1 base) \\
+Fine-tuning runs (+ base) & 50 runs (+ 1 base) & 15 runs (+ 1 base) \\
 \bottomrule
 \end{tabular}%
 }
@@ -135,8 +135,10 @@ Condition & Trainable & Dolly PPL $\downarrow$ & Struct / Creat $\downarrow$ & F
 \midrule
 \texttt{C3\_lora\_r16\_3ep} & 2.77\% & $18.05\pm0.03$ & 8.71 / 29.72 & $2.574\pm0.003$ & $3.861\pm0.002$ & $\mathbf{47.36\pm0.17}$ & $53.34\pm1.55$ & $64.8\pm12.1$ & $31.3\pm13.6$ \\
 \texttt{C3b\_lora\_r16\_emb} ($1\times$ LR) & 22.39\% & $21.98\pm0.04$ & 10.00 / \underline{39.93} & \underline{$3.260\pm0.005$} & $4.573\pm0.006$ & \underline{$42.56\pm0.50$} & \underline{$42.51\pm2.30$} & $63.0\pm8.8$ & $38.0\pm11.2$ \\
-\texttt{C3d\_lora\_r16\_low} ($0.1\times$ LR) & 22.39\% & $\mathbf{18.00\pm0.01}$ & \textbf{8.67} / 30.11 & $2.644\pm0.004$ & $3.919\pm0.003$ & $47.29\pm0.23$ & $51.29\pm1.75$ & $63.2\pm11.0$ & $35.3\pm9.9$ \\
-\texttt{C3c\_lora\_r16\_spc} (5SpecTok) & 2.78\% & $18.02\pm0.02$ & 8.70 / \textbf{29.70} & $\mathbf{2.565\pm0.009}$ & $\mathbf{3.858\pm0.004}$ & $46.74\pm0.44$ & $\mathbf{53.80\pm1.27}$ & $57.1\pm4.0$ & $43.3\pm6.2$ \\
+\texttt{C3d\_lora\_r16\_low} ($0.1\times$ LR) & 22.39\% & $18.00\pm0.01$ & 8.67 / 30.11 & $2.644\pm0.004$ & $3.919\pm0.003$ & $47.29\pm0.23$ & $51.29\pm1.75$ & $63.2\pm11.0$ & $35.3\pm9.9$ \\
+\texttt{C3e\_lora\_r16\_003} ($0.03\times$ LR) & 22.39\% & $\mathbf{17.80\pm0.03}$ & \textbf{8.62} / \textbf{29.46} & $2.590\pm0.003$ & $3.876\pm0.002$ & $\mathbf{47.74\pm0.53}$ & $53.32\pm1.14$ & $64.2\pm13.1$ & $34.7\pm13.7$ \\
+\texttt{C3f\_lora\_r16\_001} ($0.01\times$ LR) & 22.39\% & $17.88\pm0.02$ & 8.65 / 29.50 & $2.578\pm0.004$ & $3.866\pm0.002$ & $47.56\pm0.30$ & $53.29\pm1.31$ & $63.7\pm11.1$ & $35.3\pm12.8$ \\
+\texttt{C3c\_lora\_r16\_spc} (5SpecTok) & 2.78\% & $18.02\pm0.02$ & 8.70 / 29.70 & $\mathbf{2.565\pm0.009}$ & $\mathbf{3.858\pm0.004}$ & $46.74\pm0.44$ & $\mathbf{53.80\pm1.27}$ & $57.1\pm4.0$ & $43.3\pm6.2$ \\
 \bottomrule
 \end{tabular}%
 }
