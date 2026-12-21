@@ -104,3 +104,33 @@ Because the two models differ simultaneously in pretraining scale (`840×`), voc
 - **AdamW Weight Decay on Masked Embeddings**: Masking gradients (`grad * mask`) alone does not prevent decoupled weight decay `(1 - lr * wd)` from shrinking frozen rows; placing the masked embedding table in a `weight_decay=0.0` parameter group guarantees `max |ΔW_lexical| = 0.0` (verified via assertions and `pytest`). Note that invariant lexical weights do **not** imply invariant output probabilities, since LoRA modifies hidden states entering the head.
 - **Limitations**: Non-causal cross-model differences; only `1.0×` and `0.1×` head LR reported here (finer `0.03× / 0.01×` sweep in progress); 125M–155M scale; single SFT dataset (`Dolly-15k-ja`); 30-prompt exploratory greedy generation without human evaluation; reserved token ID reuse on `llm-jp-3-150m`; JGLUE 0-shot scoring not cross-checked against `lm-evaluation-harness`.
 - **Released Artifacts**: Training/eval scripts, aggregate JSON summaries, data audit, unit tests (`pytest` 8/8), and `Mini-Llama3-125M` Base & SFT FP16 checkpoints. Per-seed raw item-level logs and all 65 fine-tuned checkpoints are not hosted due to storage constraints.
+
+
+---
+
+## Pre-Registered 300-Prompt Generation & Weight-Decay Isolation (`Mini-Llama3-125M`, 5 Seeds)
+
+To test whether the 30-prompt generation trends hold at scale and whether decoupled weight decay confounds full-head forgetting, we ran 25 additional evaluations (7,500 greedy generations across 300 stratified unseen prompts) and a 5-seed `WD=0` full-head isolation control (`C3g_lora_r16_emb_wd0`), bringing the full study to **70 fine-tuning runs + 2 baselines = 72 models**.
+
+### 1. Weight-Decay Isolation (`C3g` vs `C3b`, 5 seeds)
+| Condition | Dolly PPL ↓ | FW2 BPC ↓ | Aozora BPC ↓ | JCQA-N ↑ | JNLI ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `C3b_lora_r16_emb` (1.0x LR, WD=0.01) | 21.98 ± 0.04 | 3.2595 ± 0.0047 | 4.5729 ± 0.0061 | 42.56 ± 0.50% | 42.51 ± 2.30% |
+| `C3g_lora_r16_emb_wd0` (1.0x LR, WD=0.00) | 21.98 ± 0.04 | 3.2592 ± 0.0049 | 4.5727 ± 0.0064 | 42.61 ± 0.51% | 42.39 ± 2.12% |
+
+Setting embedding/head weight decay to `0.0` yields virtually identical forgetting, ruling out weight decay as the primary driver.
+
+### 2. Pre-Registered 300-Prompt Stratified Generation (5 seeds, 7,500 generations)
+| Condition | `<eos>` Stop % ↑ | MaxHit % ↓ | Empty % ↓ | Mean Len | Rep4 Full % ↓ | Rep4@32 % ↓ | Rep4@48 % ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `C3_lora_r16_3ep` (Frozen) | 31.73 ± 5.26 | 68.27 ± 5.26 | 3.80 ± 1.71 | 72.24 ± 4.39 | 64.62 ± 4.41 | 67.46 ± 4.06 | 77.86 ± 2.61 |
+| `C3c_lora_r16_spc` (5SpecTok) | 36.53 ± 3.47 | 63.47 ± 3.47 | 5.93 ± 2.38 | 68.48 ± 2.94 | 61.08 ± 2.47 | 66.02 ± 1.97 | 77.26 ± 1.40 |
+| `C3e_lora_r16_003` (0.03x) | 33.20 ± 4.42 | 66.80 ± 4.42 | 4.47 ± 1.82 | 71.27 ± 3.91 | 63.68 ± 4.31 | 66.79 ± 3.77 | 77.68 ± 2.30 |
+| `C3f_lora_r16_001` (0.01x) | 31.33 ± 5.43 | 68.67 ± 5.43 | 3.93 ± 2.11 | 72.57 ± 4.49 | 65.10 ± 4.44 | 67.69 ± 4.17 | 78.06 ± 2.76 |
+| `C3g_lora_r16_emb_wd0` (1x, WD=0) | 31.67 ± 2.62 | 68.33 ± 2.62 | 5.00 ± 1.67 | 72.95 ± 1.46 | 65.07 ± 1.37 | 63.69 ± 4.12 | 75.20 ± 2.80 |
+
+- **Paired hierarchical `(seed + prompt)` bootstrap (`B=5,000`) + Holm–Bonferroni (6 primary tests)**:
+  - `C3c vs C3`: `<eos>` `+4.80 pt` (95% CI `[+0.07, +9.33]`, `p_raw=0.0476`, `p_holm6=0.1428`); `Rep4` `-3.54 pt` (95% CI `[-7.06, -0.21]`, `p_raw=0.0344`, `p_holm6=0.1376`).
+  - `C3c vs C3e (0.03x)`: `<eos>` `+3.33 pt` (`p_raw=0.0936`, `p_holm6=0.1872`); `Rep4` `-2.60 pt` (`p_raw=0.1164`, `p_holm6=0.1872`).
+  - `C3c vs C3f (0.01x)`: `<eos>` `+5.20 pt` (`p_raw=0.0244`, `p_holm6=0.1220`); `Rep4` `-4.02 pt` (`p_raw=0.0176`, `p_holm6=0.1056`).
+- **Length-control finding**: Fixed-prefix `Rep4@32` and `Rep4@48` are virtually unchanged across `C3, C3c, C3e, C3f` (`p_raw >= 0.21`), indicating that the lower full-sequence repetition under `C3c` is primarily mediated by earlier `<eos>` termination (including a +2.13pt higher empty-response rate).
