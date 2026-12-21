@@ -180,12 +180,13 @@ def hierarchical_seed_item_bootstrap(mat_a: np.ndarray, mat_b: np.ndarray, n_boo
     return {
         "hier_ci95_lo_pct": round(ci_lo, 2),
         "hier_ci95_hi_pct": round(ci_hi, 2),
+        "hier_p_two_sided_raw": p_two,
         "hier_p_two_sided": round(p_two, 4),
     }
 
 
-def apply_holm_bonferroni(family_dict: dict, metric_key: str, p_field: str = "hier_p_two_sided", out_field: str = "hier_p_holm"):
-    """Apply Holm-Bonferroni step-down adjustment across all conditions in a comparison family."""
+def apply_holm_bonferroni(family_dict: dict, metric_key: str, p_field: str = "hier_p_two_sided_raw", out_field: str = "hier_p_holm"):
+    """Apply Holm-Bonferroni step-down adjustment to unrounded p-values, then round for display."""
     entries = [(k, v[metric_key][p_field]) for k, v in family_dict.items() if metric_key in v and p_field in v[metric_key]]
     m = len(entries)
     if m == 0:
@@ -196,6 +197,7 @@ def apply_holm_bonferroni(family_dict: dict, metric_key: str, p_field: str = "hi
         adj = min(1.0, pval * (m - rank))
         running_max = max(running_max, adj)
         family_dict[k][metric_key][out_field] = round(running_max, 4)
+        family_dict[k][metric_key].pop("hier_p_two_sided_raw", None)
 
 
 def extract_flat_metrics(payload: dict) -> dict:
@@ -646,7 +648,7 @@ def aggregate_study(by_cond: dict[str, dict[int, dict]], order: list[str], base_
 
     for fam in ("paired_tests_vs_base", "paired_tests_vs_full_sft", "paired_tests_special_vs_others"):
         for bk in bench_keys:
-            apply_holm_bonferroni(summary[fam], bk, "hier_p_two_sided", "hier_p_holm")
+            apply_holm_bonferroni(summary[fam], bk, "hier_p_two_sided_raw", "hier_p_holm")
     return summary
 
 

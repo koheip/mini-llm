@@ -69,10 +69,11 @@ Because the two models differ simultaneously in pretraining scale (`840×`), voc
 ![Multi-Axis Comparison on Mini-Llama3-125M](figures/fig_sft_multiaxis_tradeoff.png)
 
 ### Key Hierarchical Bootstrap + Holm–Bonferroni Results (`Mini-Llama3-125M`)
-- `C3b` (`1×` LR) vs. Base: `JNLI -4.45 pt` (`hier 95% CI [-7.02, -2.09]`, `p_holm = 0.0032`, 5/5 McNemar `p < 0.05`).
-- `C3c` (`5SpecTok`) vs. `C3b` (`1×` LR): `JCQA-N +4.18 pt` (`[+2.25, +6.24]`, `p_holm = 0.0012`), `JNLI +11.30 pt` (`[+8.69, +13.95]`, `p_holm = 0.0012`).
-- `C3c` (`5SpecTok`) vs. `C3d` (`0.1×` LR): `JNLI +2.51 pt` (`[+0.55, +4.38]`, `p_holm = 0.0336`); `JCQA-N -0.55 pt` (`p_holm = 0.390`, n.s.).
-- `C3c` (`5SpecTok`) vs. `C3` (frozen LoRA): `JCQA-N -0.63 pt` (`p_holm = 0.200`, n.s.); `JNLI +0.46 pt` (`p_holm = 0.569`, n.s.). On 30 greedy prompts (exploratory), `C3c` improved over `C3` in 3 of 5 seeds, with `3.0×` smaller sample std on 4-gram repetition (`±12.1% → ±4.0%`, `~9.2×` smaller sample variance).
+- `C3b` (`1×` LR) vs. Base: `JNLI -4.45 pt` (`hier 95% CI [-7.02, -2.09]`, `p_holm = 0.0040`, 5/5 McNemar `p < 0.05`).
+- `C3c` (`5SpecTok`) vs. `C3b` (`1×` LR): `JCQA-N +4.18 pt` (`[+2.25, +6.24]`, `p_holm = 0.0020`), `JNLI +11.30 pt` (`[+8.69, +13.95]`, `p_holm = 0.0020`).
+- `C3c` (`5SpecTok`) vs. `C3d` (`0.1×` LR): `JNLI +2.51 pt` (`[+0.55, +4.38]`, uncorrected `p = 0.0168`, **`p_holm = 0.0672` — not significant after Holm correction**); `JCQA-N -0.55 pt` (`p_holm = 0.390`, n.s.).
+- `C3e` (`0.03×` LR) & `C3f` (`0.01×` LR): Recover unseen BPC (`2.590` and `2.578`) and achieve the lowest Dolly Val PPL (`17.80`) and highest JCQA-N (`47.74%`), showing that head LR largely accounts for static retention degradation on the 125M model, while exploratory greedy generation remains at `63.7–64.2%` repetition / `34.7–35.3%` `<eos>` stop.
+- `C3c` (`5SpecTok`) vs. `C3` (frozen LoRA): `JCQA-N -0.63 pt` (`p_holm = 0.2064`, n.s.); `JNLI +0.46 pt` (`p_holm = 1.0000`, n.s.). On 30 greedy prompts (exploratory), `C3c` improved over `C3` in 3 of 5 seeds, with `3.0×` smaller sample std on 4-gram repetition (`±12.1% → ±4.0%`, `~9.2×` smaller sample variance).
 - **Negative Result (`C4_replay_20pct`)**: Cycling 10,560 draws over 884 replay chunks (~12 passes) drove replay loss `3.73 → 0.52` (pool memorization), failing to preserve unseen BPC (`3.136` vs `3.189`), though achieving the best greedy decoding (`Rep4 45.3%`, `EOS 52.0%`).
 
 ---
@@ -102,4 +103,4 @@ Because the two models differ simultaneously in pretraining scale (`840×`), voc
 
 - **AdamW Weight Decay on Masked Embeddings**: Masking gradients (`grad * mask`) alone does not prevent decoupled weight decay `(1 - lr * wd)` from shrinking frozen rows; placing the masked embedding table in a `weight_decay=0.0` parameter group guarantees `max |ΔW_lexical| = 0.0` (verified via assertions and `pytest`). Note that invariant lexical weights do **not** imply invariant output probabilities, since LoRA modifies hidden states entering the head.
 - **Limitations**: Non-causal cross-model differences; only `1.0×` and `0.1×` head LR reported here (finer `0.03× / 0.01×` sweep in progress); 125M–155M scale; single SFT dataset (`Dolly-15k-ja`); 30-prompt exploratory greedy generation without human evaluation; reserved token ID reuse on `llm-jp-3-150m`; JGLUE 0-shot scoring not cross-checked against `lm-evaluation-harness`.
-- **Released Artifacts**: Training/eval scripts, aggregate JSON summaries, data audit, unit tests (`pytest` 8/8), and `Mini-Llama3-125M` Base & SFT FP16 checkpoints. Per-seed raw item-level logs and all 55 fine-tuned checkpoints are not hosted due to storage constraints.
+- **Released Artifacts**: Training/eval scripts, aggregate JSON summaries, data audit, unit tests (`pytest` 8/8), and `Mini-Llama3-125M` Base & SFT FP16 checkpoints. Per-seed raw item-level logs and all 65 fine-tuned checkpoints are not hosted due to storage constraints.
