@@ -1,13 +1,13 @@
 # Embedding and Output-Head Updates in LoRA Fine-Tuning of Small Japanese Language Models: An Empirical Study of Retention and Generation
 
 > **LaTeX Source (Overleaf / arXiv / Zenodo-ready)**: [`arxiv_paper/main.tex`](arxiv_paper/main.tex) | [`arxiv_paper/references.bib`](arxiv_paper/references.bib)
-> **Scope**: 65 fine-tuning runs + 2 pretrained baseline evaluations across two small Japanese Llama-style models (`Mini-Llama3-125M`, 50 runs + 1 base across 5 seeds including a 5-point head-LR sweep `1.0x/0.1x/0.03x/0.01x/0x`; `llm-jp/llm-jp-3-150m`, 15 runs + 1 base across 3 seeds), all executed locally on a single RTX 4070 Ti (12 GB) at \$0 cloud cost.
+> **Scope**: 70 fine-tuning runs (65 runs in the main study + 5 additional weight-decay control runs) + 2 pretrained baseline evaluations across two small Japanese Llama-style models (`Mini-Llama3-125M`, 55 runs + 1 base across 5 seeds; `llm-jp/llm-jp-3-150m`, 15 runs + 1 base across 3 seeds), all executed locally on a single RTX 4070 Ti (12 GB) at \$0 cloud cost. Note: main-study aggregates are in `study_summary.json` / `study_summary_external.json`, and follow-up 300-prompt generation & `WD=0` control aggregates are in `gen300_wd0_summary.json`.
 
 ---
 
 ## Abstract
 
-We investigate how updating token embeddings and output heads during LoRA-based supervised fine-tuning (SFT) affects distributional retention, downstream benchmark accuracy, and autoregressive generation behavior in small Japanese language models. Across **55 fine-tuning runs and 2 pretrained baseline evaluations** using a self-pretrained 125.26M tied-embedding model (`Mini-Llama3-125M`, 5 seeds) and an independently pretrained 152.32M untied-embedding model (`llm-jp/llm-jp-3-150m`, 3 seeds):
+We investigate how updating token embeddings and output heads during LoRA-based supervised fine-tuning (SFT) affects distributional retention, downstream benchmark accuracy, and autoregressive generation behavior in small Japanese language models. Across **70 fine-tuning runs (65 main + 5 weight-decay control) and 2 pretrained baseline evaluations** using a self-pretrained 125.26M tied-embedding model (`Mini-Llama3-125M`, 5 seeds) and an independently pretrained 152.32M untied-embedding model (`llm-jp/llm-jp-3-150m`, 3 seeds):
 
 - **Full embedding and output-head updates (`1×` LR) degrade retention and downstream accuracy**: Relative to frozen-embedding LoRA, full embedding/head updates increased held-out FineWeb-2 BPC from `2.574 → 3.260` on `Mini-Llama3-125M` (higher than 3-epoch full SFT's `3.189`) and from `2.662 → 3.954` on `llm-jp-3-150m`, while reducing JGLUE accuracy significantly below the pretrained base model (JNLI `-4.45 pt`, Holm-adjusted hierarchical bootstrap `p_holm = 0.0032` on 125M; byte-normalized JCommonsenseQA `-9.89 pt`, `p_holm = 0.0020` on `llm-jp-3-150m`).
 - **Tenfold LR reduction (`0.1×` LR) mitigates but does not eliminate degradation**: Under `0.1×` head LR, FineWeb-2 BPC remained higher than frozen-embedding LoRA (`2.644` and `2.904`), and `llm-jp-3-150m` JCommonsenseQA still dropped significantly below base (`-3.87 pt`, `p_holm = 0.0024`).
@@ -39,7 +39,7 @@ Because the two models differ simultaneously in pretraining scale (`840×`), voc
 | Vocabulary size | `32,000` (BPE) | `99,584` (SentencePiece) |
 | Weight tying | Tied | Untied |
 | Embedding + LM-head share | 24.58M (19.6%) | 101.97M (66.9%) |
-| Runs (+ baseline) | 40 SFT runs (+ 1 base, 5 seeds) | 15 SFT runs (+ 1 base, 3 seeds) |
+| Runs (+ baseline) | 55 SFT runs (+ 1 base, 5 seeds) | 15 SFT runs (+ 1 base, 3 seeds) |
 
 ### 2.2 Deduplication, Checksums & Contamination Audit (`data_audit.json`)
 - SFT corpus: `kunishou/databricks-dolly-15k-ja`, NFKC-normalized & prompt-deduplicated (`15,015 → 14,798`, `-217` duplicates), fixed 95/5 split (`14,059` train / `739` val, seed 42), prompt tokens masked (`-100`).
