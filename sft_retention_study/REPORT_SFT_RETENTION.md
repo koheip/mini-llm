@@ -103,7 +103,7 @@ Because the two models differ simultaneously in pretraining scale (`840×`), voc
 
 - **AdamW Weight Decay on Masked Embeddings**: Masking gradients (`grad * mask`) alone does not prevent decoupled weight decay `(1 - lr * wd)` from shrinking frozen rows; placing the masked embedding table in a `weight_decay=0.0` parameter group guarantees `max |ΔW_lexical| = 0.0` (verified via assertions and `pytest`). Note that invariant lexical weights do **not** imply invariant output probabilities, since LoRA modifies hidden states entering the head.
 - **Limitations**: Non-causal cross-model differences; only `1.0×` and `0.1×` head LR reported here (finer `0.03× / 0.01×` sweep in progress); 125M–155M scale; single SFT dataset (`Dolly-15k-ja`); 30-prompt exploratory greedy generation without human evaluation; reserved token ID reuse on `llm-jp-3-150m`; JGLUE 0-shot scoring not cross-checked against `lm-evaluation-harness`.
-- **Released Artifacts**: Training/eval scripts, aggregate JSON summaries, data audit, unit tests (`pytest` 8/8), and `Mini-Llama3-125M` Base & SFT FP16 checkpoints. Per-seed raw item-level logs and all 65 fine-tuned checkpoints are not hosted due to storage constraints.
+- **Released Artifacts**: Training/eval scripts, aggregate JSON summaries, data audit, unit tests (`pytest` 8/8), and `Mini-Llama3-125M` Base & SFT FP16 checkpoints. Per-seed raw item-level logs and all 70 fine-tuned checkpoints are not hosted due to storage constraints.
 
 
 ---
