@@ -418,3 +418,57 @@ def test_lora_merge_numerical_parity_and_grad_checkpoint():
     assert float((m_spc.token_embedding.weight.detach()[:5] - base_emb[:5]).abs().max().item()) > 0.0
 
 
+
+
+def test_125m_kv_cache_prefill_and_multitoken_parity():
+    """Prefill with empty KV cache and chunked multi-turn prefill must match uncached forward logits and greedy generation."""
+    from pretrain_125m_ddp import MiniLlama3Scale, ScaleLlama3Config
+
+    torch.manual_seed(123)
+    cfg = ScaleLlama3Config(vocab_size=128, n_layer=2, n_head=4, n_kv_head=2, n_embd=64, block_size=64, dropout=0.0)
+    m = MiniLlama3Scale(cfg).eval()
+
+    prompt = torch.randint(0, cfg.vocab_size, (4, 16))
+    with torch.no_grad():
+        logits_ref, _ = m(prompt)
+
+        # 1. Empty KV-cache prefill (the exact path used by generate())
+        x = m.token_embedding(prompt)
+        cos, sin = m.rope_cos[:16], m.rope_sin[:16]
+        caches = []
+        for blk in m.blocks:
+            empty_c = (
+                torch.empty(4, cfg.n_kv_head, 0, cfg.n_embd // cfg.n_head),
+                torch.empty(4, cfg.n_kv_head, 0, cfg.n_embd // cfg.n_head),
+            )
+            x, c = blk(x, cos, sin, empty_c)
+            caches.append(c)
+        logits_prefill = m.lm_head(m.norm_f(x))
+        max_diff_prefill = float((logits_ref - logits_prefill).abs().max().item())
+        assert max_diff_prefill < 1e-5, f"Prefill KV-cache mismatch: {max_diff_prefill}"
+
+        # 2. Multi-token chunked prefill (past_len > 0, T > 1)
+        x1 = m.token_embedding(prompt[:, :10])
+        c1 = []
+        for blk in m.blocks:
+            empty_c = (
+                torch.empty(4, cfg.n_kv_head, 0, cfg.n_embd // cfg.n_head),
+                torch.empty(4, cfg.n_kv_head, 0, cfg.n_embd // cfg.n_head),
+            )
+            x1, c = blk(x1, m.rope_cos[:10], m.rope_sin[:10], empty_c)
+            c1.append(c)
+        x2 = m.token_embedding(prompt[:, 10:])
+        for i, blk in enumerate(m.blocks):
+            x2, _ = blk(x2, m.rope_cos[10:16], m.rope_sin[10:16], c1[i])
+        logits_c2 = m.lm_head(m.norm_f(x2))
+        max_diff_chunk = float((logits_ref[:, 10:, :] - logits_c2).abs().max().item())
+        assert max_diff_chunk < 1e-5, f"Chunked prefill KV-cache mismatch: {max_diff_chunk}"
+
+        # 3. End-to-end generate() greedy parity vs uncached forward
+        gen_cached = m.generate(prompt.clone(), max_new_tokens=6, temperature=0.0, top_k=0, eos_token_id=None)
+        cur = prompt.clone()
+        for _ in range(6):
+            ref_l, _ = m(cur)
+            nxt = ref_l[:, -1, :].argmax(dim=-1, keepdim=True)
+            cur = torch.cat([cur, nxt], dim=1)
+        assert torch.equal(gen_cached, cur), "End-to-end greedy generate() mismatch vs uncached forward!"

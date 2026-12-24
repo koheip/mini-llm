@@ -137,6 +137,7 @@ class GQAAttention(nn.Module):
         q = apply_rope(q, cos, sin)
         k = apply_rope(k, cos, sin)
 
+        past_len = 0 if kv_cache is None else kv_cache[0].size(2)
         new_cache = None
         if kv_cache is not None:
             k_prev, v_prev = kv_cache
@@ -150,10 +151,22 @@ class GQAAttention(nn.Module):
         else:
             k_exp, v_exp = k, v
 
-        is_causal = (kv_cache is None) and (T > 1)
+        if T > 1 and past_len == 0:
+            attn_mask = None
+            is_causal = True
+        elif T > 1 and past_len > 0:
+            total_k = past_len + T
+            q_pos = torch.arange(past_len, past_len + T, device=q.device)[:, None]
+            k_pos = torch.arange(total_k, device=q.device)[None, :]
+            attn_mask = k_pos <= q_pos
+            is_causal = False
+        else:
+            attn_mask = None
+            is_causal = False
+
         y = F.scaled_dot_product_attention(
             q, k_exp, v_exp,
-            attn_mask=None,
+            attn_mask=attn_mask,
             dropout_p=self.dropout if self.training else 0.0,
             is_causal=is_causal,
         )
